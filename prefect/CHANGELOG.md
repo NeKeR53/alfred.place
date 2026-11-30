@@ -1,3 +1,23 @@
+## 2.2.1 — 2026-11-27
+
+- Règles de `check` d’Alfred du 2026-11-27 soir (e2550fa) : la liste des échecs montre sa relecture (`isLoading` suit `refreshing`) ; l’historique d’un déploiement montre une erreur de lecture même quand des données restent affichées.
+
+## 2.2.0 — 2026-11-27
+
+- Chaque écriture dit ce qu’elle change (`touches`) : lancer un déploiement ou annuler une exécution relit « executions » et « etats-deploiements » ; l’analyse d’un échec et la surveillance ne relisent rien.
+- Âge maximal des états (`maxAge`) : dernières exécutions et logs 30 s, exécutions 1 min, déploiements 5 min, comptes 15 min.
+- L’analyse des logs (`lib/analyse.ts`) est sortie du fichier des rapports, que les pages importent : une page ne lit plus Prefect, même par un fichier voisin.
+- Le filtre d’état des déploiements (Tous, En échec, En cours, Suspendus, avec leur nombre) passe dans un choix de la barre d’outils, plus des onglets dans le contenu.
+- Déploiements part de la recette Tableau de suivi ; Échecs, de la recette File de tri.
+
+## 2.1.0 — 2026-11-27
+
+- Entités « deploiement » et « execution » : la liste des déploiements et la fiche d’un déploiement partagent le même objet, comme l’historique et la fiche d’une exécution. Une suspension met à jour la carte et le panneau sans relecture.
+- « lire-execution » et « lire-deploiement » rendent l’objet à plat (avec « taches », ou « introuvable ») ; les états « execution » et « deploiement » sont remplacés par ces entités.
+- La fenêtre d’une exécution et ses logs s’abonnent aux états partagés ; ils ne relisent plus Prefect eux-mêmes.
+- La barre (filtres, recherche) et les actions s’affichent tout de suite ; seul le bloc des déploiements attend, la première fois.
+- Politique : déploiements toutes les 5 minutes, historique toutes les minutes, dernières exécutions toutes les 30 secondes, comptes toutes les 15 minutes.
+
 ## 2.0.4 — 2026-11-27
 
 - La barre d’avancement et la ligne d’état s’affichent de nouveau avec un Alfred plus ancien (socle-ui avant 1.25.0) : elles restent dans le bloc, sous la note. Avec socle-ui 1.25.0 ou plus récente, elles sont collées en bas du bloc, comme avant.

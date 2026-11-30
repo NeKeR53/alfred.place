@@ -1,5 +1,5 @@
 import { Stack, Text } from "@alfred/kit";
-import { functions, shell, useAsync } from "@alfred/sdk";
+import { functions, shell, useAlfredState } from "@alfred/sdk";
 import { Ban, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -29,6 +29,7 @@ interface Tache {
   duree: number | null;
 }
 
+/** Une exécution en détail (entité « execution ») : la fiche ajoute ses tâches à l’exécution de la liste. */
 interface FicheExecution extends Execution {
   flux: string;
   deploiement: string | null;
@@ -39,6 +40,7 @@ interface FicheExecution extends Execution {
   file: string | null;
   creePar: string | null;
   cree: string | null;
+  taches?: Tache[];
 }
 
 interface Logs {
@@ -51,21 +53,17 @@ interface Logs {
 /** Niveau Prefect (10 à 50) vers le niveau d’une ligne du journal. */
 const niveauDe = (niveau: number): LogLevel => (niveau >= 40 ? "error" : niveau >= 30 ? "warning" : "info");
 
-const lireFiche = (instance: string, id: string) =>
-  functions.call<{ execution: FicheExecution; taches: Tache[] }>("lire-execution", { ...avecInstance(instance), execution: id });
-
 /** Logs d’une exécution, relus toutes les trois secondes tant qu’elle tourne ; filtre de niveau du journal. */
 function JournalExecution({ instance, id }: { instance: string; id: string }) {
-  const logs = useAsync(
-    () => functions.call<Logs>("lire-logs-execution", { ...avecInstance(instance), execution: id }),
-    [instance, id],
-  );
+  const logs = useAlfredState<Logs>("logs-execution", { params: { execution: id }, ...avecInstance(instance) });
+  // Une exécution qui tourne : la fenêtre ouverte demande une relecture toutes les trois secondes.
   const enCours = logs.data?.enCours ?? false;
+  const relireLogs = logs.refresh;
   useEffect(() => {
     if (!enCours) return;
-    const minuterie = setInterval(logs.reload, 3000);
+    const minuterie = setInterval(() => void relireLogs(), 3000);
     return () => clearInterval(minuterie);
-  }, [enCours, logs.reload]);
+  }, [enCours, relireLogs]);
 
   const lignes: LogLine[] = [
     ...(logs.data?.tronque
@@ -83,7 +81,7 @@ function JournalExecution({ instance, id }: { instance: string; id: string }) {
       lines={lignes}
       levels
       live={enCours}
-      loading={!logs.data && !logs.error}
+      loading={logs.loading}
       empty={
         <EmptyState
           size="compact"
@@ -96,11 +94,12 @@ function JournalExecution({ instance, id }: { instance: string; id: string }) {
 }
 
 /** Contenu de la fenêtre d’une exécution : logs, tâches et détails. */
-function DetailExecution({ fiche, instance }: { fiche: { execution: FicheExecution; taches: Tache[] }; instance: string }) {
+function DetailExecution({ fiche, instance }: { fiche: FicheExecution; instance: string }) {
   const [onglet, setOnglet] = useState("logs");
-  const { execution: e, taches } = fiche;
+  const e = fiche;
+  const taches = fiche.taches ?? [];
   const etat = etatAffiche(e.etat, e.etatNom);
-  const parametres = Object.keys(e.parametres).length > 0 ? JSON.stringify(e.parametres, null, 2) : "";
+  const parametres = Object.keys(e.parametres ?? {}).length > 0 ? JSON.stringify(e.parametres, null, 2) : "";
 
   const details = (
     <Stack gap="md">
@@ -115,7 +114,7 @@ function DetailExecution({ fiche, instance }: { fiche: { execution: FicheExecuti
         <PropertyRow label="Tentatives" value={String(e.tentatives || 1)} />
         <PropertyRow label="Pool de workers" value={[e.pool, e.file].filter(Boolean).join(" · ") || undefined} />
         <PropertyRow label="Lancée par" value={e.creePar ?? undefined} />
-        <PropertyRow label="Étiquettes" value={e.tags.length ? e.tags.join(", ") : undefined} />
+        <PropertyRow label="Étiquettes" value={e.tags?.length ? e.tags.join(", ") : undefined} />
       </Stack>
       {e.message ? (
         <Stack gap="xs">
@@ -141,7 +140,9 @@ function DetailExecution({ fiche, instance }: { fiche: { execution: FicheExecuti
   );
 
   const listeTaches =
-    taches.length === 0 ? (
+    fiche.taches === undefined ? (
+      <Skeleton shape="rect" width="100%" height={120} />
+    ) : taches.length === 0 ? (
       <EmptyState size="compact" title="Aucune tâche" description="Cette exécution n’a lancé aucune tâche pour l’instant." />
     ) : (
       <Table<Tache>
@@ -201,15 +202,23 @@ export function ExecutionDialog({
   onClose: () => void;
 }) {
   const confirm = useConfirm();
-  const fiche = useAsync(() => lireFiche(instance, id), [instance, id]);
-  const enCours = ACTIFS.has(fiche.data?.execution.etat ?? "");
+  // L’entité « execution » : la même que dans l’historique, qui suit donc chaque relecture de la fiche.
+  const fiche = useAlfredState<FicheExecution>("execution", { key: id, ...avecInstance(instance) });
+  const enCours = ACTIFS.has(fiche.data?.etat ?? "");
+  const relireFiche = fiche.refresh;
   useEffect(() => {
     if (!enCours) return;
-    const minuterie = setInterval(fiche.reload, 5000);
+    const minuterie = setInterval(() => void relireFiche(), 5000);
     return () => clearInterval(minuterie);
-  }, [enCours, fiche.reload]);
+  }, [enCours, relireFiche]);
 
-  const e = fiche.data?.execution;
+  // Ouverte depuis l’historique, l’exécution est déjà connue sans sa fiche (tâches, pool…) : elle est lue une fois.
+  const sansFiche = Boolean(fiche.data) && fiche.data?.taches === undefined;
+  useEffect(() => {
+    if (sansFiche) void relireFiche();
+  }, [sansFiche, id, relireFiche]);
+
+  const e = fiche.data;
   const actif = e ? ACTIFS.has(e.etat) || e.etat === "SCHEDULED" || e.etat === "PAUSED" : false;
   const etat = e ? etatAffiche(e.etat, e.etatNom) : null;
   const contexte = e
@@ -278,7 +287,7 @@ export function ExecutionDialog({
           size="compact"
           title="L’exécution n’a pas pu être lue"
           description={fiche.error.message}
-          action={<Button onPress={fiche.reload}>Réessayer</Button>}
+          action={<Button onPress={() => void fiche.refresh()}>Réessayer</Button>}
         />
       ) : fiche.data ? (
         <DetailExecution fiche={fiche.data} instance={instance} />

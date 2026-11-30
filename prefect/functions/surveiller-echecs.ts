@@ -1,5 +1,6 @@
 import { db, functions, shell } from "@alfred/sdk";
-import { analyserExecution, recompterNonLus } from "../lib/rapport";
+import { analyserExecution } from "../lib/analyse";
+import { recompterNonLus } from "../lib/rapport";
 
 /** Seuls les échecs récents sont analysés d’eux-mêmes : les plus anciens restent à la demande. */
 const FENETRE = 24 * 3600_000;

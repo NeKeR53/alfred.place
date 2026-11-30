@@ -40,25 +40,26 @@ export default function Historique() {
   const openForm = useOpenForm();
   const etats = FILTRES.find((f) => f.id === filtre)?.etats;
 
-  // Le déploiement, son bilan et ses exécutions sont des états partagés : le panneau reçoit chaque changement.
+  // Le déploiement (entité partagée avec la liste), son bilan et ses exécutions sont des états partagés : le panneau
+  // reçoit chaque changement.
   const compte = instance || undefined;
-  const fiche = useAlfredState<{ deploiement: Deploiement | null }>(id ? "prefect/deploiement" : null, {
+  const fiche = useAlfredState<Deploiement & { introuvable?: boolean }>(id ? "prefect/deploiement" : null, {
     instance: compte,
-    params: { deploiement: id },
+    key: id,
   });
   // Bilan des exécutions précédentes et prochaine exécution, retirés de la carte pour la garder courte.
   const bilan = useAlfredState<{ deploiements: EtatDeploiement[] }, EtatDeploiement | null>(
     id ? "prefect/etats-deploiements" : null,
     { instance: compte, params: { deploiements: [id] }, select: (r) => r.deploiements[0] ?? null },
   );
-  const runs = useAlfredState<{ total: number; executions: Execution[] }>(id ? "prefect/executions" : null, {
+  const runs = useAlfredState<Execution[]>(id ? "prefect/executions" : null, {
     instance: compte,
     params: { deploiement: id, limite, ...(etats ? { etats } : {}) },
   });
 
   useEffect(() => setLimite(PAS), [id]);
   // Une exécution tourne : l’historique est relu toutes les 5 s (sinon, l’état se relit seul toutes les 30 s).
-  const uneTourne = (runs.data?.executions ?? []).some((r) => ACTIFS.has(r.etat));
+  const uneTourne = (runs.data ?? []).some((r) => ACTIFS.has(r.etat));
   useEffect(() => {
     if (!id || !uneTourne) return;
     const minuterie = setInterval(() => void runs.refresh(), 5_000);
@@ -78,8 +79,8 @@ export default function Historique() {
     void shell.send({ type: "execution-modifiee" });
   };
 
-  const d = fiche.data?.deploiement ?? null;
-  const dernier = runs.data?.executions[0];
+  const d = fiche.data && !fiche.data.introuvable ? fiche.data : null;
+  const dernier = runs.data?.[0];
   const actions: Action[] = d
     ? [
         {
@@ -118,8 +119,9 @@ export default function Historique() {
     : [];
 
   const parametres = d && Object.keys(d.parametres).length > 0 ? JSON.stringify(d.parametres, null, 2) : "";
-  const total = runs.data?.total ?? 0;
-  const lignes = runs.data?.executions ?? [];
+  const lignes = runs.data ?? [];
+  // La liste rend au plus `limite` exécutions : pleine, il en reste sans doute d’autres.
+  const encoreDAutres = lignes.length >= limite && limite < 200;
   const prochaine = bilan.data?.prochaine?.debutPrevu;
 
   return (
@@ -160,13 +162,17 @@ export default function Historique() {
               {
                 id: "executions",
                 title: "Exécutions",
-                summary: runs.data ? `${total} exécution${total > 1 ? "s" : ""}${filtre === "tous" ? " au total" : ""}` : undefined,
+                summary: runs.data
+                  ? encoreDAutres
+                    ? `${lignes.length} dernières exécutions`
+                    : `${lignes.length} exécution${lignes.length > 1 ? "s" : ""}${filtre === "tous" ? " au total" : ""}`
+                  : undefined,
                 actions: [
                   {
                     id: "plus",
                     label: "Voir plus d’exécutions",
                     icon: <ChevronsDown size={16} />,
-                    isHidden: total <= lignes.length,
+                    isHidden: !encoreDAutres,
                     onPress: () => setLimite(Math.min(limite + PAS, 200)),
                   },
                 ],
@@ -209,7 +215,7 @@ export default function Historique() {
                       label="Exécutions du déploiement"
                       selectionMode="none"
                       isLoading={!runs.data}
-                      hasError={Boolean(runs.error && !runs.data)}
+                      hasError={Boolean(runs.error)}
                       onRetry={() => void runs.refresh()}
                       items={lignes.map((r) => ({
                         id: r.id,
@@ -248,7 +254,7 @@ export default function Historique() {
           : undefined
       }
       isLoading={Boolean(id) && !fiche.data && !fiche.error}
-      hasError={Boolean(fiche.error && !fiche.data)}
+      hasError={Boolean(fiche.error)}
       onRetry={() => void fiche.refresh()}
       isNotFound={Boolean(id) && Boolean(fiche.data) && !d}
       emptyMessage="Ouvrez l’historique d’un déploiement pour voir toutes ses exécutions ici."

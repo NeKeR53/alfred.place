@@ -1,3 +1,4 @@
+// Recette : TrackingBoard (déploiements suivis, état, dernière exécution et actions dans chaque bloc)
 import { Row } from "@alfred/kit";
 import {
   functions,
@@ -11,7 +12,7 @@ import {
 } from "@alfred/sdk";
 import { Pause, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { type Action, Page, PageGrid, PageSection, SearchInput, Tabs, useOpenForm } from "socle-ui";
+import { type Action, Page, PageGrid, PageSection, SearchInput, SegmentedControl, useOpenForm } from "socle-ui";
 import { CarteDeploiement } from "../lib/CarteDeploiement";
 import { type Fenetre, Fenetres, ouvrirRapport } from "../lib/ouvrir-rapport";
 import { type Rapport, rapportsParExecution } from "../lib/rapport";
@@ -84,10 +85,10 @@ export default function Deploiements() {
   const [historiqueDemande, setHistoriqueDemande] = usePageState<boolean>("historique.demande", false);
 
   // Les déploiements et leurs dernières exécutions sont des états partagés : la page reçoit chaque changement.
-  const liste = useAlfredState<{ total: number; deploiements: Deploiement[] }>("prefect/deploiements", {
+  const liste = useAlfredState<Deploiement[]>("prefect/deploiements", {
     instance: compte || undefined,
   });
-  const deploiements = liste.data?.deploiements ?? [];
+  const deploiements = liste.data ?? [];
 
   const cleIds = deploiements.map((d) => d.id).join("|");
   const lots = useMemo(() => {
@@ -229,25 +230,25 @@ export default function Deploiements() {
           deploiement: d.id,
           suspendre: !d.enPause,
         });
+        // La suspension rendue met à jour l’entité « deploiement » : la carte et le panneau suivent sans relecture.
         shell.notify({ title: d.enPause ? "Déploiement repris" : "Déploiement suspendu", tone: "success" });
-        void liste.refresh();
       },
     },
   ];
 
-  const barre =
-    deploiements.length > 0 ? (
-      <Row gap="md" wrap>
-        {/* Les nombres sont dans les onglets : la barre tient dans une fenêtre étroite. */}
-        <Tabs
-          pageTitle="Déploiements Prefect"
-          items={FILTRES.map((f) => ({ id: f.id, label: `${f.label} (${compteDe[f.id]})` }))}
-          selectedId={filtre}
-          onSelectionChange={setFiltre}
-        />
-        <SearchInput label="les déploiements" onChange={({ text }) => setRecherche(text)} />
-      </Row>
-    ) : undefined;
+  // Filtres et recherche s’affichent tout de suite ; les nombres arrivent avec la liste.
+  const barre = (
+    <Row gap="md" wrap>
+      {/* Le filtre d’état, avec ses nombres (recette Tableau de suivi). */}
+      <SegmentedControl
+        label="Déploiements montrés"
+        options={FILTRES.map((f) => ({ value: f.id, label: liste.data ? `${f.label} (${compteDe[f.id]})` : f.label }))}
+        value={filtre}
+        onChange={setFiltre}
+      />
+      <SearchInput label="les déploiements" onChange={({ text }) => setRecherche(text)} />
+    </Row>
+  );
 
   const actions: Action[] = [
     {
@@ -262,15 +263,17 @@ export default function Deploiements() {
   ];
 
   return (
-    <Page
-      toolbar={barre}
-      actions={actions}
-      onActionError={notifyActionError}
-      state={liste.error && !liste.data ? "error" : !liste.data ? "loading" : "ready"}
-      onRetry={() => void liste.refresh()}
-      loadingLabel="Chargement des déploiements…"
-    >
-      {deploiements.length === 0 ? (
+    <Page toolbar={barre} actions={actions} onActionError={notifyActionError}>
+      {!liste.data ? (
+        // Seul ce bloc attend, et seulement la première fois : ensuite la liste reste affichée pendant chaque relecture.
+        <PageSection
+          title="Déploiements"
+          state={liste.error ? "error" : "loading"}
+          onRetry={() => void liste.refresh()}
+        >
+          {null}
+        </PageSection>
+      ) : deploiements.length === 0 ? (
         <PageSection
           title="Déploiements"
           empty={{

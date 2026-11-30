@@ -23,19 +23,18 @@ export default async function (input: { instance?: string; execution?: string })
     ),
   ]);
 
+  // L’exécution elle-même, avec ses tâches : elle met à jour l’entité « execution », donc l’historique qui la montre.
   return {
-    execution: {
-      ...execution(run),
-      flux: flows.get(run.flow_id) ?? "",
-      deploiement,
-      parametres: run.parameters ?? {},
-      tags: run.tags ?? [],
-      tentatives: run.run_count ?? 0,
-      pool: run.work_pool_name ?? null,
-      file: run.work_queue_name ?? null,
-      creePar: run.created_by?.display_value ?? null,
-      cree: run.created ?? null,
-    },
+    ...execution(run),
+    flux: flows.get(run.flow_id) ?? "",
+    deploiement,
+    parametres: run.parameters ?? {},
+    tags: run.tags ?? [],
+    tentatives: run.run_count ?? 0,
+    pool: run.work_pool_name ?? null,
+    file: run.work_queue_name ?? null,
+    creePar: run.created_by?.display_value ?? null,
+    cree: run.created ?? null,
     taches: taches.map((tache) => {
       const t = execution(tache);
       return { id: t.id, nom: t.nom, etat: t.etat, etatNom: t.etatNom, debut: t.debut, fin: t.fin, duree: t.duree };

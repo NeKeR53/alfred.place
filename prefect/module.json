@@ -1,50 +1,110 @@
 {
-  "clients": [
+  "id": "prefect",
+  "name": "Prefect",
+  "version": "2.2.1",
+  "description": "Déploiements Prefect en cartes : dernière exécution, lancement, historique, tâches et logs.",
+  "sections": [
     {
-      "client": {
-        "headers": {
-          "Accept": "application/json"
-        },
-        "label": "Prefect",
-        "methods": [
-          {
-            "help": "Dans Prefect Cloud : votre profil, puis « API keys » et « Create API key ». Copiez la clé tout de suite : elle ne s’affiche qu’une fois.",
-            "id": "cle-api",
-            "label": "Prefect Cloud (clé d’API)",
-            "tokenPage": "https://app.prefect.cloud/my/api-keys",
-            "type": "bearer",
-            "urlExample": "https://api.prefect.cloud/api/accounts/…/workspaces/…"
-          },
-          {
-            "help": "L’adresse de votre serveur Prefect, suivie de /api. L’identifiant et le mot de passe vous sont donnés par la personne qui gère ce serveur.",
-            "id": "identifiant",
-            "label": "Serveur de l’entreprise (identifiant et mot de passe)",
-            "type": "basic",
-            "urlExample": "https://prefect.entreprise.fr/api"
-          },
-          {
-            "id": "ouvert",
-            "label": "Serveur de l’entreprise, sans mot de passe",
-            "type": "none",
-            "urlExample": "https://prefect.entreprise.fr/api"
-          }
-        ],
-        "testPath": "/block_types/slug/secret"
-      },
-      "help": "Indiquez l’adresse de l’API : pour Prefect Cloud, https://api.prefect.cloud/api/accounts/<compte>/workspaces/<espace> avec une clé d’API (Profil → Clés d’API) ; pour un serveur Prefect, son adresse suivie de /api.",
-      "id": "prefect",
-      "label": "Prefect"
+      "id": "principal",
+      "label": "Prefect",
+      "icon": "icons/principal.svg",
+      "color": "blue",
+      "perInstance": "prefect",
+      "instancesAs": "tabs"
     }
   ],
-  "description": "Déploiements Prefect en cartes : dernière exécution, lancement, historique, tâches et logs.",
+  "pages": [
+    {
+      "id": "deploiements",
+      "title": "Déploiements",
+      "icon": "rocket",
+      "description": "Cartes des déploiements Prefect d’un compte : état et durée de la dernière exécution, lancement, logs en modale ; un clic sur une carte ouvre son détail et son historique dans le panneau.",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "uses": {
+        "clients": [
+          "prefect"
+        ],
+        "functions": [
+          "lister-deploiements",
+          "lire-dernieres-executions",
+          "lire-execution",
+          "lire-logs-execution",
+          "lancer-deploiement",
+          "suspendre-deploiement",
+          "annuler-execution"
+        ]
+      }
+    },
+    {
+      "id": "historique",
+      "title": "Historique",
+      "icon": "history",
+      "description": "Panneau d’un déploiement : planification, bilan des exécutions précédentes, prochaine exécution prévue, puis l’historique des exécutions avec leur état, leurs tâches et leurs logs.",
+      "placement": {
+        "kind": "panel",
+        "page": "prefect/deploiements"
+      },
+      "uses": {
+        "clients": [
+          "prefect"
+        ],
+        "functions": [
+          "lire-deploiement",
+          "lister-executions",
+          "lire-execution",
+          "lire-logs-execution",
+          "lancer-deploiement",
+          "annuler-execution",
+          "lire-dernieres-executions"
+        ]
+      }
+    },
+    {
+      "id": "echecs",
+      "title": "Échecs",
+      "icon": "stethoscope",
+      "description": "Rapports d’analyse des exécutions en échec : pourquoi l’exécution a échoué, ce qui s’est passé et comment corriger.",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      }
+    }
+  ],
   "functions": [
     {
+      "id": "comptes-prefect",
       "description": "Liste les comptes Prefect reliés à l’espace (nom et identifiant, sans adresse ni secret).",
+      "input": {
+        "type": "object"
+      },
+      "output": null,
+      "tool": false,
+      "uses": {
+        "clients": [
+          "prefect"
+        ]
+      },
       "effect": "read",
+      "state": "comptes",
+      "tests": [
+        {
+          "name": "Liste les comptes Prefect",
+          "input": {},
+          "expect": {
+            "schema": true,
+            "has": [
+              "comptes"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
-          "input": {},
           "name": "Un compte Prefect",
+          "input": {},
           "output": {
             "comptes": [
               {
@@ -56,47 +116,124 @@
           }
         },
         {
+          "name": "Aucun compte relié",
           "input": {
             "aucun": true
           },
-          "name": "Aucun compte relié",
           "output": {
             "comptes": []
           }
         }
-      ],
-      "id": "comptes-prefect",
+      ]
+    },
+    {
+      "id": "lister-deploiements",
+      "description": "Liste tous les déploiements d’une instance Prefect, page par page (200 par demande, 2 000 au plus), filtrables par nom : flow, pool de workers, étiquettes, planifications, paramètres par défaut, suspension et disponibilité. Les déploiements suspendus ou jamais lancés y sont.",
       "input": {
         "type": "object"
       },
       "output": null,
-      "state": "comptes",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "comptes"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Liste les comptes Prefect"
-        }
-      ],
       "tool": false,
       "uses": {
         "clients": [
           "prefect"
         ]
-      }
-    },
-    {
-      "description": "Liste tous les déploiements d’une instance Prefect, page par page (200 par demande, 2 000 au plus), filtrables par nom : flow, pool de workers, étiquettes, planifications, paramètres par défaut, suspension et disponibilité. Les déploiements suspendus ou jamais lancés y sont.",
+      },
       "effect": "read",
+      "state": "deploiements",
+      "tests": [
+        {
+          "name": "Liste les déploiements de l’instance",
+          "input": {
+            "limite": 20
+          },
+          "expect": {
+            "schema": true,
+            "has": [
+              "deploiements",
+              "total"
+            ]
+          }
+        },
+        {
+          "name": "Liste les 260 déploiements, au-delà de 200 (faux Prefect)",
+          "input": {
+            "simulation": true
+          },
+          "expect": {
+            "schema": true,
+            "equals": {
+              "deploiements.258.id": "dep-259",
+              "deploiements.259.id": "dep-260",
+              "deploiements.259.nom": "export-quotidien",
+              "incomplet": false,
+              "total": 260
+            }
+          }
+        },
+        {
+          "name": "Garde les suspendus et les flows au-delà de 200 (faux Prefect)",
+          "input": {
+            "simulation": true
+          },
+          "expect": {
+            "schema": true,
+            "equals": {
+              "deploiements.200.enPause": true,
+              "deploiements.200.flux": "flux-201",
+              "deploiements.200.id": "dep-201"
+            }
+          }
+        },
+        {
+          "name": "Garde les déploiements sans exécution ni planification (faux Prefect)",
+          "input": {
+            "simulation": true
+          },
+          "expect": {
+            "schema": true,
+            "equals": {
+              "deploiements.230.flux": "flux-1",
+              "deploiements.230.id": "dep-231",
+              "deploiements.230.statut": "NOT_READY"
+            }
+          }
+        },
+        {
+          "name": "Signale une liste coupée par la limite (faux Prefect)",
+          "input": {
+            "limite": 250,
+            "simulation": true
+          },
+          "expect": {
+            "schema": true,
+            "equals": {
+              "deploiements.249.id": "dep-250",
+              "incomplet": true,
+              "total": 260
+            }
+          }
+        },
+        {
+          "name": "Garde deux déploiements de même nom (faux Prefect)",
+          "input": {
+            "simulation": true,
+            "texte": "export"
+          },
+          "expect": {
+            "schema": true,
+            "equals": {
+              "deploiements.0.id": "dep-259",
+              "deploiements.1.id": "dep-260",
+              "total": 2
+            }
+          }
+        }
+      ],
       "examples": [
         {
-          "input": {},
           "name": "Quatre déploiements",
+          "input": {},
           "output": {
             "deploiements": [
               {
@@ -222,10 +359,10 @@
           }
         },
         {
+          "name": "Recherche « factures »",
           "input": {
             "texte": "factures"
           },
-          "name": "Recherche « factures »",
           "output": {
             "deploiements": [
               {
@@ -256,124 +393,50 @@
           }
         },
         {
+          "name": "Aucun déploiement trouvé",
           "input": {
             "texte": "zzz"
           },
-          "name": "Aucun déploiement trouvé",
           "output": {
             "deploiements": [],
             "incomplet": false,
             "total": 0
           }
         }
-      ],
-      "id": "lister-deploiements",
+      ]
+    },
+    {
+      "id": "lire-dernieres-executions",
+      "description": "Lit, pour plusieurs déploiements Prefect, la dernière exécution, les huit plus récentes, le nombre en cours, la durée habituelle et la prochaine exécution planifiée.",
       "input": {
         "type": "object"
       },
       "output": null,
-      "state": "deploiements",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "deploiements",
-              "total"
-            ],
-            "schema": true
-          },
-          "input": {
-            "limite": 20
-          },
-          "name": "Liste les déploiements de l’instance"
-        },
-        {
-          "expect": {
-            "equals": {
-              "deploiements.258.id": "dep-259",
-              "deploiements.259.id": "dep-260",
-              "deploiements.259.nom": "export-quotidien",
-              "incomplet": false,
-              "total": 260
-            },
-            "schema": true
-          },
-          "input": {
-            "simulation": true
-          },
-          "name": "Liste les 260 déploiements, au-delà de 200 (faux Prefect)"
-        },
-        {
-          "expect": {
-            "equals": {
-              "deploiements.200.enPause": true,
-              "deploiements.200.flux": "flux-201",
-              "deploiements.200.id": "dep-201"
-            },
-            "schema": true
-          },
-          "input": {
-            "simulation": true
-          },
-          "name": "Garde les suspendus et les flows au-delà de 200 (faux Prefect)"
-        },
-        {
-          "expect": {
-            "equals": {
-              "deploiements.230.flux": "flux-1",
-              "deploiements.230.id": "dep-231",
-              "deploiements.230.statut": "NOT_READY"
-            },
-            "schema": true
-          },
-          "input": {
-            "simulation": true
-          },
-          "name": "Garde les déploiements sans exécution ni planification (faux Prefect)"
-        },
-        {
-          "expect": {
-            "equals": {
-              "deploiements.249.id": "dep-250",
-              "incomplet": true,
-              "total": 260
-            },
-            "schema": true
-          },
-          "input": {
-            "limite": 250,
-            "simulation": true
-          },
-          "name": "Signale une liste coupée par la limite (faux Prefect)"
-        },
-        {
-          "expect": {
-            "equals": {
-              "deploiements.0.id": "dep-259",
-              "deploiements.1.id": "dep-260",
-              "total": 2
-            },
-            "schema": true
-          },
-          "input": {
-            "simulation": true,
-            "texte": "export"
-          },
-          "name": "Garde deux déploiements de même nom (faux Prefect)"
-        }
-      ],
       "tool": false,
       "uses": {
         "clients": [
           "prefect"
         ]
-      }
-    },
-    {
-      "description": "Lit, pour plusieurs déploiements Prefect, la dernière exécution, les huit plus récentes, le nombre en cours, la durée habituelle et la prochaine exécution planifiée.",
+      },
       "effect": "read",
+      "state": "etats-deploiements",
+      "tests": [
+        {
+          "name": "Lit une liste vide",
+          "input": {
+            "deploiements": []
+          },
+          "expect": {
+            "schema": true,
+            "has": [
+              "deploiements"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Quatre déploiements",
           "input": {
             "deploiements": [
               "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01",
@@ -382,7 +445,6 @@
               "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a04"
             ]
           },
-          "name": "Quatre déploiements",
           "output": {
             "deploiements": [
               {
@@ -558,49 +620,50 @@
           }
         },
         {
+          "name": "Aucun déploiement",
           "input": {
             "deploiements": []
           },
-          "name": "Aucun déploiement",
           "output": {
             "deploiements": []
           }
         }
-      ],
-      "id": "lire-dernieres-executions",
+      ]
+    },
+    {
+      "id": "lister-executions",
+      "description": "Historique des exécutions (flow runs) d’une instance Prefect, les plus récentes d’abord, filtrable par déploiement, états et nom, avec pagination.",
       "input": {
         "type": "object"
       },
       "output": null,
-      "state": "etats-deploiements",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "deploiements"
-            ],
-            "schema": true
-          },
-          "input": {
-            "deploiements": []
-          },
-          "name": "Lit une liste vide"
-        }
-      ],
       "tool": false,
       "uses": {
         "clients": [
           "prefect"
         ]
-      }
-    },
-    {
-      "description": "Historique des exécutions (flow runs) d’une instance Prefect, les plus récentes d’abord, filtrable par déploiement, états et nom, avec pagination.",
+      },
       "effect": "read",
+      "state": "executions",
+      "tests": [
+        {
+          "name": "Lit les cinq dernières exécutions",
+          "input": {
+            "limite": 5
+          },
+          "expect": {
+            "schema": true,
+            "has": [
+              "executions",
+              "total"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
-          "input": {},
           "name": "Dernières exécutions de l’instance",
+          "input": {},
           "output": {
             "executions": [
               {
@@ -712,10 +775,10 @@
           }
         },
         {
+          "name": "Historique du déploiement quotidien",
           "input": {
             "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01"
           },
-          "name": "Historique du déploiement quotidien",
           "output": {
             "executions": [
               {
@@ -777,83 +840,79 @@
           }
         },
         {
+          "name": "Aucune exécution plantée",
           "input": {
             "etats": [
               "CRASHED"
             ]
           },
-          "name": "Aucune exécution plantée",
           "output": {
             "executions": [],
             "total": 0
           }
         }
-      ],
-      "id": "lister-executions",
+      ]
+    },
+    {
+      "id": "lire-execution",
+      "description": "Lit une exécution Prefect en détail (la plus récente si aucune n’est donnée) : état et message, flow, déploiement, horaires, durée, paramètres, étiquettes, tentatives, pool, auteur, et ses tâches avec leur état et leur durée. Rend l’exécution elle-même (champs à plat) avec ses tâches dans « taches ».",
       "input": {
         "type": "object"
       },
       "output": null,
-      "state": "executions",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "executions",
-              "total"
-            ],
-            "schema": true
-          },
-          "input": {
-            "limite": 5
-          },
-          "name": "Lit les cinq dernières exécutions"
-        }
-      ],
       "tool": false,
       "uses": {
         "clients": [
           "prefect"
         ]
-      }
-    },
-    {
-      "description": "Lit une exécution Prefect en détail (la plus récente si aucune n’est donnée) : état et message, flow, déploiement, horaires, durée, paramètres, étiquettes, tentatives, pool, auteur, et ses tâches avec leur état et leur durée.",
+      },
       "effect": "read",
+      "param": "execution",
+      "tests": [
+        {
+          "name": "Lit la dernière exécution de l’instance",
+          "input": {},
+          "expect": {
+            "schema": true,
+            "has": [
+              "id",
+              "taches"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Exécution réussie de etl-ventes",
           "input": {
             "execution": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e01"
           },
-          "name": "Exécution réussie de etl-ventes",
           "output": {
-            "execution": {
-              "cree": "2026-11-18T05:00:12.000Z",
-              "creePar": "Planification",
-              "debut": "2026-11-19T05:00:04.000Z",
-              "debutPrevu": "2026-11-19T05:00:00.000Z",
-              "deploiement": "quotidien",
-              "deploiementId": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01",
-              "duree": 447,
-              "etat": "COMPLETED",
-              "etatNom": "Completed",
-              "file": "default",
-              "fin": "2026-11-19T05:07:31.000Z",
-              "flux": "etl-ventes",
-              "id": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e01",
-              "message": "All states completed.",
-              "nom": "brave-falcon",
-              "parametres": {
-                "date": null,
-                "pays": "FR"
-              },
-              "pool": "k8s-prod",
-              "tags": [
-                "prod",
-                "ventes"
-              ],
-              "tentatives": 1
+            "cree": "2026-11-18T05:00:12.000Z",
+            "creePar": "Planification",
+            "debut": "2026-11-19T05:00:04.000Z",
+            "debutPrevu": "2026-11-19T05:00:00.000Z",
+            "deploiement": "quotidien",
+            "deploiementId": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01",
+            "duree": 447,
+            "etat": "COMPLETED",
+            "etatNom": "Completed",
+            "file": "default",
+            "fin": "2026-11-19T05:07:31.000Z",
+            "flux": "etl-ventes",
+            "id": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e01",
+            "message": "All states completed.",
+            "nom": "brave-falcon",
+            "parametres": {
+              "date": null,
+              "pays": "FR"
             },
+            "pool": "k8s-prod",
+            "tags": [
+              "prod",
+              "ventes"
+            ],
+            "tentatives": 1,
             "taches": [
               {
                 "debut": "2026-11-19T05:00:06.000Z",
@@ -886,34 +945,32 @@
           }
         },
         {
+          "name": "Exécution en échec de export-factures",
           "input": {
             "execution": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e02"
           },
-          "name": "Exécution en échec de export-factures",
           "output": {
-            "execution": {
-              "cree": "2026-10-31T01:00:09.000Z",
-              "creePar": "Planification",
-              "debut": "2026-11-01T01:00:02.000Z",
-              "debutPrevu": "2026-11-01T01:00:00.000Z",
-              "deploiement": "mensuel",
-              "deploiementId": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a02",
-              "duree": 132,
-              "etat": "FAILED",
-              "etatNom": "Failed",
-              "file": "default",
-              "fin": "2026-11-01T01:02:14.000Z",
-              "flux": "export-factures",
-              "id": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e02",
-              "message": "Flow run encountered an exception: KeyError: 'montant_ttc'",
-              "nom": "quiet-otter",
-              "parametres": {},
-              "pool": "k8s-prod",
-              "tags": [
-                "finance"
-              ],
-              "tentatives": 1
-            },
+            "cree": "2026-10-31T01:00:09.000Z",
+            "creePar": "Planification",
+            "debut": "2026-11-01T01:00:02.000Z",
+            "debutPrevu": "2026-11-01T01:00:00.000Z",
+            "deploiement": "mensuel",
+            "deploiementId": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a02",
+            "duree": 132,
+            "etat": "FAILED",
+            "etatNom": "Failed",
+            "file": "default",
+            "fin": "2026-11-01T01:02:14.000Z",
+            "flux": "export-factures",
+            "id": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e02",
+            "message": "Flow run encountered an exception: KeyError: 'montant_ttc'",
+            "nom": "quiet-otter",
+            "parametres": {},
+            "pool": "k8s-prod",
+            "tags": [
+              "finance"
+            ],
+            "tentatives": 1,
             "taches": [
               {
                 "debut": "2026-11-01T01:00:04.000Z",
@@ -946,37 +1003,35 @@
           }
         },
         {
+          "name": "Entraînement en cours",
           "input": {
             "execution": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e03"
           },
-          "name": "Entraînement en cours",
           "output": {
-            "execution": {
-              "cree": "2026-11-19T06:51:40.000Z",
-              "creePar": "Alexandre",
-              "debut": "2026-11-19T06:52:00.000Z",
-              "debutPrevu": "2026-11-19T06:51:40.000Z",
-              "deploiement": "manuel",
-              "deploiementId": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a03",
-              "duree": 540,
-              "etat": "RUNNING",
-              "etatNom": "Running",
-              "file": "default",
-              "fin": null,
-              "flux": "entrainement-modele",
-              "id": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e03",
-              "message": null,
-              "nom": "swift-heron",
-              "parametres": {
-                "epochs": 12,
-                "jeu": "v3"
-              },
-              "pool": "gpu",
-              "tags": [
-                "ml"
-              ],
-              "tentatives": 1
+            "cree": "2026-11-19T06:51:40.000Z",
+            "creePar": "Alexandre",
+            "debut": "2026-11-19T06:52:00.000Z",
+            "debutPrevu": "2026-11-19T06:51:40.000Z",
+            "deploiement": "manuel",
+            "deploiementId": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a03",
+            "duree": 540,
+            "etat": "RUNNING",
+            "etatNom": "Running",
+            "file": "default",
+            "fin": null,
+            "flux": "entrainement-modele",
+            "id": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e03",
+            "message": null,
+            "nom": "swift-heron",
+            "parametres": {
+              "epochs": 12,
+              "jeu": "v3"
             },
+            "pool": "gpu",
+            "tags": [
+              "ml"
+            ],
+            "tentatives": 1,
             "taches": [
               {
                 "debut": "2026-11-19T06:52:03.000Z",
@@ -1000,42 +1055,42 @@
           }
         }
       ],
-      "id": "lire-execution",
+      "entity": "execution"
+    },
+    {
+      "id": "lire-logs-execution",
+      "description": "Lit les logs d’une exécution Prefect (la plus récente si aucune n’est donnée) dans l’ordre, les 1 000 dernières lignes au plus, avec leur niveau, leur tâche et leur source, filtrables par niveau minimal, et dit si l’exécution tourne encore.",
       "input": {
         "type": "object"
       },
       "output": null,
-      "param": "execution",
-      "state": "execution",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "execution.id",
-              "taches"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Lit la dernière exécution de l’instance"
-        }
-      ],
       "tool": false,
       "uses": {
         "clients": [
           "prefect"
         ]
-      }
-    },
-    {
-      "description": "Lit les logs d’une exécution Prefect (la plus récente si aucune n’est donnée) dans l’ordre, les 1 000 dernières lignes au plus, avec leur niveau, leur tâche et leur source, filtrables par niveau minimal, et dit si l’exécution tourne encore.",
+      },
       "effect": "read",
+      "state": "logs-execution",
+      "tests": [
+        {
+          "name": "Lit les logs de la dernière exécution",
+          "input": {},
+          "expect": {
+            "schema": true,
+            "has": [
+              "lignes",
+              "etat"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Logs d’une exécution réussie",
           "input": {
             "execution": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e01"
           },
-          "name": "Logs d’une exécution réussie",
           "output": {
             "enCours": false,
             "etat": "COMPLETED",
@@ -1087,10 +1142,10 @@
           }
         },
         {
+          "name": "Logs d’une exécution en échec",
           "input": {
             "execution": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e02"
           },
-          "name": "Logs d’une exécution en échec",
           "output": {
             "enCours": false,
             "etat": "FAILED",
@@ -1128,10 +1183,10 @@
           }
         },
         {
+          "name": "Logs d’un entraînement en cours",
           "input": {
             "execution": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e03"
           },
-          "name": "Logs d’un entraînement en cours",
           "output": {
             "enCours": true,
             "etat": "RUNNING",
@@ -1161,70 +1216,11 @@
             "tronque": false
           }
         }
-      ],
-      "id": "lire-logs-execution",
-      "input": {
-        "type": "object"
-      },
-      "output": null,
-      "state": "logs-execution",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "lignes",
-              "etat"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Lit les logs de la dernière exécution"
-        }
-      ],
-      "tool": false,
-      "uses": {
-        "clients": [
-          "prefect"
-        ]
-      }
+      ]
     },
     {
-      "description": "Lance une exécution d’un déploiement Prefect, avec ses paramètres par défaut ou ceux donnés (fusionnés avec les valeurs par défaut).",
-      "effect": "write",
-      "examples": [
-        {
-          "input": {
-            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01"
-          },
-          "name": "Lancement du déploiement quotidien",
-          "output": {
-            "execution": {
-              "etat": "SCHEDULED",
-              "id": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e20",
-              "nom": "happy-panda"
-            },
-            "lance": true
-          }
-        },
-        {
-          "input": {
-            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a03",
-            "parametres": {
-              "epochs": 20
-            }
-          },
-          "name": "Entraînement avec d’autres paramètres",
-          "output": {
-            "execution": {
-              "etat": "SCHEDULED",
-              "id": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e21",
-              "nom": "noble-yak"
-            },
-            "lance": true
-          }
-        }
-      ],
       "id": "lancer-deploiement",
+      "description": "Lance une exécution d’un déploiement Prefect, avec ses paramètres par défaut ou ceux donnés (fusionnés avec les valeurs par défaut).",
       "input": {
         "properties": {
           "deploiement": {
@@ -1275,56 +1271,71 @@
         ],
         "type": "object"
       },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "lance": true
-            },
-            "schema": true
-          },
-          "input": {},
-          "name": "Lance un déploiement de test",
-          "target": {
-            "field": "deploiement",
-            "hint": "identifiant d’un déploiement sans danger à lancer",
-            "label": "Déploiement de test"
-          }
-        }
-      ],
       "tool": true,
       "uses": {
         "clients": [
           "prefect"
         ]
-      }
-    },
-    {
-      "description": "Annule une exécution Prefect planifiée, en attente ou en cours.",
+      },
       "effect": "write",
-      "examples": [
+      "tests": [
         {
-          "input": {
-            "execution": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e03"
+          "name": "Lance un déploiement de test",
+          "input": {},
+          "target": {
+            "field": "deploiement",
+            "label": "Déploiement de test",
+            "hint": "identifiant d’un déploiement sans danger à lancer"
           },
-          "name": "Annulation d’un entraînement en cours",
-          "output": {
-            "annulee": true,
-            "etat": "CANCELLING"
-          }
-        },
-        {
-          "input": {
-            "execution": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e09"
-          },
-          "name": "Annulation d’une exécution planifiée",
-          "output": {
-            "annulee": true,
-            "etat": "CANCELLED"
+          "expect": {
+            "schema": true,
+            "equals": {
+              "lance": true
+            }
           }
         }
       ],
+      "examples": [
+        {
+          "name": "Lancement du déploiement quotidien",
+          "input": {
+            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01"
+          },
+          "output": {
+            "execution": {
+              "etat": "SCHEDULED",
+              "id": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e20",
+              "nom": "happy-panda"
+            },
+            "lance": true
+          }
+        },
+        {
+          "name": "Entraînement avec d’autres paramètres",
+          "input": {
+            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a03",
+            "parametres": {
+              "epochs": 20
+            }
+          },
+          "output": {
+            "execution": {
+              "etat": "SCHEDULED",
+              "id": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e21",
+              "nom": "noble-yak"
+            },
+            "lance": true
+          }
+        }
+      ],
+      "touches": [
+        "executions",
+        "etats-deploiements"
+      ]
+    },
+    {
       "id": "annuler-execution",
+      "description": "Annule une exécution Prefect planifiée, en attente ou en cours.",
       "input": {
         "properties": {
           "execution": {
@@ -1356,56 +1367,60 @@
         ],
         "type": "object"
       },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "annulee": true
-            },
-            "schema": true
-          },
-          "input": {},
-          "name": "Annule une exécution de test",
-          "target": {
-            "field": "execution",
-            "hint": "identifiant d’un flow run planifié ou en cours, sans danger à annuler",
-            "label": "Exécution de test"
-          }
-        }
-      ],
       "tool": true,
       "uses": {
         "clients": [
           "prefect"
         ]
-      }
-    },
-    {
-      "description": "Suspend ou reprend un déploiement Prefect : suspendu, ses planifications ne créent plus d’exécutions.",
+      },
       "effect": "write",
-      "examples": [
+      "tests": [
         {
-          "input": {
-            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01",
-            "suspendre": true
+          "name": "Annule une exécution de test",
+          "input": {},
+          "target": {
+            "field": "execution",
+            "label": "Exécution de test",
+            "hint": "identifiant d’un flow run planifié ou en cours, sans danger à annuler"
           },
-          "name": "Suspension du déploiement quotidien",
-          "output": {
-            "enPause": true
-          }
-        },
-        {
-          "input": {
-            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a04",
-            "suspendre": false
-          },
-          "name": "Reprise du nettoyage hebdomadaire",
-          "output": {
-            "enPause": false
+          "expect": {
+            "schema": true,
+            "equals": {
+              "annulee": true
+            }
           }
         }
       ],
+      "examples": [
+        {
+          "name": "Annulation d’un entraînement en cours",
+          "input": {
+            "execution": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e03"
+          },
+          "output": {
+            "annulee": true,
+            "etat": "CANCELLING"
+          }
+        },
+        {
+          "name": "Annulation d’une exécution planifiée",
+          "input": {
+            "execution": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e09"
+          },
+          "output": {
+            "annulee": true,
+            "etat": "CANCELLED"
+          }
+        }
+      ],
+      "touches": [
+        "executions",
+        "etats-deploiements"
+      ]
+    },
+    {
       "id": "suspendre-deploiement",
+      "description": "Suspend ou reprend un déploiement Prefect : suspendu, ses planifications ne créent plus d’exécutions. Rend l’identifiant et la suspension : chaque liste qui montre ce déploiement suit.",
       "input": {
         "properties": {
           "deploiement": {
@@ -1428,189 +1443,216 @@
       },
       "output": {
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "Identifiant du déploiement."
+          },
           "enPause": {
             "type": "boolean"
           }
         },
         "required": [
+          "id",
           "enPause"
         ],
         "type": "object"
       },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "enPause": false
-            },
-            "schema": true
-          },
-          "input": {
-            "suspendre": false
-          },
-          "name": "Reprend un déploiement de test",
-          "target": {
-            "field": "deploiement",
-            "hint": "identifiant d’un déploiement sans danger",
-            "label": "Déploiement de test"
-          }
-        }
-      ],
       "tool": true,
       "uses": {
         "clients": [
           "prefect"
         ]
-      }
-    },
-    {
-      "description": "Lit un déploiement Prefect (le premier par ordre alphabétique si aucun n’est donné) : flow, description, pool de workers, étiquettes, planifications, paramètres par défaut, suspension et disponibilité ; null s’il n’existe pas.",
-      "effect": "read",
-      "examples": [
+      },
+      "effect": "write",
+      "tests": [
         {
+          "name": "Reprend un déploiement de test",
           "input": {
-            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01"
+            "suspendre": false
           },
-          "name": "Déploiement quotidien de etl-ventes",
-          "output": {
-            "deploiement": {
-              "description": "Charge les ventes de la veille dans l’entrepôt.",
-              "enPause": false,
-              "flux": "etl-ventes",
-              "fluxId": "b2a7d1c4-8e3f-4a6b-9c2d-1e0f3a4b5f01",
-              "id": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01",
-              "misAJour": "2026-11-12T09:14:00.000Z",
-              "nom": "quotidien",
-              "parametres": {
-                "date": null,
-                "pays": "FR"
-              },
-              "planifications": [
-                "cron 0 6 * * * (Europe/Paris)"
-              ],
-              "pool": "k8s-prod",
-              "schemaParametres": {
-                "properties": {
-                  "date": {
-                    "format": "date",
-                    "type": "string"
-                  },
-                  "pays": {
-                    "default": "FR",
-                    "type": "string"
-                  }
-                },
-                "type": "object"
-              },
-              "statut": "READY",
-              "tags": [
-                "prod",
-                "ventes"
-              ]
-            }
-          }
-        },
-        {
-          "input": {
-            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a02"
+          "target": {
+            "field": "deploiement",
+            "label": "Déploiement de test",
+            "hint": "identifiant d’un déploiement sans danger"
           },
-          "name": "Déploiement mensuel de export-factures",
-          "output": {
-            "deploiement": {
-              "description": null,
-              "enPause": false,
-              "flux": "export-factures",
-              "fluxId": "b2a7d1c4-8e3f-4a6b-9c2d-1e0f3a4b5f02",
-              "id": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a02",
-              "misAJour": "2026-10-28T16:40:00.000Z",
-              "nom": "mensuel",
-              "parametres": {},
-              "planifications": [
-                "cron 0 2 1 * * (Europe/Paris)"
-              ],
-              "pool": "k8s-prod",
-              "schemaParametres": {
-                "properties": {},
-                "type": "object"
-              },
-              "statut": "READY",
-              "tags": [
-                "finance"
-              ]
-            }
-          }
-        },
-        {
-          "input": {
-            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a03"
-          },
-          "name": "Entraînement manuel",
-          "output": {
-            "deploiement": {
-              "description": "Réentraîne le modèle de prévision à la demande.",
-              "enPause": false,
-              "flux": "entrainement-modele",
-              "fluxId": "b2a7d1c4-8e3f-4a6b-9c2d-1e0f3a4b5f03",
-              "id": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a03",
-              "misAJour": "2026-11-18T14:02:00.000Z",
-              "nom": "manuel",
-              "parametres": {
-                "epochs": 10,
-                "jeu": "v3"
-              },
-              "planifications": [],
-              "pool": "gpu",
-              "schemaParametres": {
-                "properties": {
-                  "epochs": {
-                    "default": 10,
-                    "type": "integer"
-                  },
-                  "jeu": {
-                    "default": "v3",
-                    "type": "string"
-                  }
-                },
-                "type": "object"
-              },
-              "statut": "READY",
-              "tags": [
-                "ml"
-              ]
+          "expect": {
+            "schema": true,
+            "equals": {
+              "enPause": false
             }
           }
         }
       ],
+      "examples": [
+        {
+          "name": "Suspension du déploiement quotidien",
+          "input": {
+            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01",
+            "suspendre": true
+          },
+          "output": {
+            "id": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01",
+            "enPause": true
+          }
+        },
+        {
+          "name": "Reprise du nettoyage hebdomadaire",
+          "input": {
+            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a04",
+            "suspendre": false
+          },
+          "output": {
+            "id": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a04",
+            "enPause": false
+          }
+        }
+      ],
+      "entity": "deploiement"
+    },
+    {
       "id": "lire-deploiement",
+      "description": "Lit un déploiement Prefect (le premier par ordre alphabétique si aucun n’est donné) : flow, description, pool de workers, étiquettes, planifications, paramètres par défaut, suspension et disponibilité ; null s’il n’existe pas. Rend le déploiement lui-même (champs à plat) ; « introuvable » vaut vrai s’il n’existe plus.",
       "input": {
         "type": "object"
       },
       "output": null,
-      "param": "deploiement",
-      "state": "deploiement",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "deploiement"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Lit un déploiement de l’instance"
-        }
-      ],
       "tool": false,
       "uses": {
         "clients": [
           "prefect"
         ]
-      }
+      },
+      "effect": "read",
+      "param": "deploiement",
+      "tests": [
+        {
+          "name": "Lit un déploiement de l’instance",
+          "input": {},
+          "expect": {
+            "schema": true,
+            "has": [
+              "id"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Déploiement quotidien de etl-ventes",
+          "input": {
+            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01"
+          },
+          "output": {
+            "description": "Charge les ventes de la veille dans l’entrepôt.",
+            "enPause": false,
+            "flux": "etl-ventes",
+            "fluxId": "b2a7d1c4-8e3f-4a6b-9c2d-1e0f3a4b5f01",
+            "id": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01",
+            "misAJour": "2026-11-12T09:14:00.000Z",
+            "nom": "quotidien",
+            "parametres": {
+              "date": null,
+              "pays": "FR"
+            },
+            "planifications": [
+              "cron 0 6 * * * (Europe/Paris)"
+            ],
+            "pool": "k8s-prod",
+            "schemaParametres": {
+              "properties": {
+                "date": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "pays": {
+                  "default": "FR",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "statut": "READY",
+            "tags": [
+              "prod",
+              "ventes"
+            ],
+            "introuvable": false
+          }
+        },
+        {
+          "name": "Déploiement mensuel de export-factures",
+          "input": {
+            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a02"
+          },
+          "output": {
+            "description": null,
+            "enPause": false,
+            "flux": "export-factures",
+            "fluxId": "b2a7d1c4-8e3f-4a6b-9c2d-1e0f3a4b5f02",
+            "id": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a02",
+            "misAJour": "2026-10-28T16:40:00.000Z",
+            "nom": "mensuel",
+            "parametres": {},
+            "planifications": [
+              "cron 0 2 1 * * (Europe/Paris)"
+            ],
+            "pool": "k8s-prod",
+            "schemaParametres": {
+              "properties": {},
+              "type": "object"
+            },
+            "statut": "READY",
+            "tags": [
+              "finance"
+            ],
+            "introuvable": false
+          }
+        },
+        {
+          "name": "Entraînement manuel",
+          "input": {
+            "deploiement": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a03"
+          },
+          "output": {
+            "description": "Réentraîne le modèle de prévision à la demande.",
+            "enPause": false,
+            "flux": "entrainement-modele",
+            "fluxId": "b2a7d1c4-8e3f-4a6b-9c2d-1e0f3a4b5f03",
+            "id": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a03",
+            "misAJour": "2026-11-18T14:02:00.000Z",
+            "nom": "manuel",
+            "parametres": {
+              "epochs": 10,
+              "jeu": "v3"
+            },
+            "planifications": [],
+            "pool": "gpu",
+            "schemaParametres": {
+              "properties": {
+                "epochs": {
+                  "default": 10,
+                  "type": "integer"
+                },
+                "jeu": {
+                  "default": "v3",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "statut": "READY",
+            "tags": [
+              "ml"
+            ],
+            "introuvable": false
+          }
+        }
+      ],
+      "entity": "deploiement"
     },
     {
-      "description": "Analyse les logs d’une exécution Prefect en échec (la plus récente si aucune n’est donnée) et rend un rapport : pourquoi elle a échoué, ce qui s’est passé, pistes de correction et lignes des logs en cause. Le rapport est rangé dans l’onglet Échecs ; un rapport déjà fait pour cette exécution est refait.",
-      "effect": "write",
       "id": "analyser-echec",
+      "description": "Analyse les logs d’une exécution Prefect en échec (la plus récente si aucune n’est donnée) et rend un rapport : pourquoi elle a échoué, ce qui s’est passé, pistes de correction et lignes des logs en cause. Le rapport est rangé dans l’onglet Échecs ; un rapport déjà fait pour cette exécution est refait.",
       "input": {
         "properties": {
           "execution": {
@@ -1720,33 +1762,34 @@
         ],
         "type": "object"
       },
+      "tool": true,
+      "effect": "write",
       "tests": [
         {
+          "name": "Analyse une exécution en échec",
+          "input": {},
+          "target": {
+            "field": "execution",
+            "label": "Exécution en échec",
+            "hint": "identifiant d’un flow run en échec"
+          },
           "expect": {
-            "equals": {
-              "statut": "prete"
-            },
+            "schema": true,
             "has": [
               "cause",
               "titre"
             ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Analyse une exécution en échec",
-          "target": {
-            "field": "execution",
-            "hint": "identifiant d’un flow run en échec",
-            "label": "Exécution en échec"
+            "equals": {
+              "statut": "prete"
+            }
           }
         }
       ],
-      "tool": true
+      "touches": []
     },
     {
-      "description": "Surveille les exécutions Prefect de chaque compte : quand une exécution a échoué ou planté (dans les dernières 24 heures) et n’a pas encore de rapport, analyse ses logs, prévient l’utilisateur avec la cause de l’échec et met le nombre de rapports non lus sur l’onglet Échecs. Deux analyses au plus par passage.",
-      "effect": "write",
       "id": "surveiller-echecs",
+      "description": "Surveille les exécutions Prefect de chaque compte : quand une exécution a échoué ou planté (dans les dernières 24 heures) et n’a pas encore de rapport, analyse ses logs, prévient l’utilisateur avec la cause de l’échec et met le nombre de rapports non lus sur l’onglet Échecs. Deux analyses au plus par passage.",
       "input": {
         "properties": {},
         "type": "object"
@@ -1779,262 +1822,271 @@
         ],
         "type": "object"
       },
+      "tool": false,
+      "effect": "write",
       "tests": [
         {
+          "name": "Relève les échecs récents",
+          "input": {},
           "expect": {
+            "schema": true,
             "has": [
               "analyses",
               "enAttente",
               "nonLus"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Relève les échecs récents"
+            ]
+          }
         }
       ],
-      "tool": false
+      "touches": []
     }
   ],
-  "id": "prefect",
-  "name": "Prefect",
-  "pages": [
+  "clients": [
     {
-      "description": "Cartes des déploiements Prefect d’un compte : état et durée de la dernière exécution, lancement, logs en modale ; un clic sur une carte ouvre son détail et son historique dans le panneau.",
-      "icon": "rocket",
-      "id": "deploiements",
-      "placement": {
-        "kind": "tab",
-        "section": "principal"
-      },
-      "title": "Déploiements",
-      "uses": {
-        "clients": [
-          "prefect"
+      "id": "prefect",
+      "label": "Prefect",
+      "help": "Indiquez l’adresse de l’API : pour Prefect Cloud, https://api.prefect.cloud/api/accounts/<compte>/workspaces/<espace> avec une clé d’API (Profil → Clés d’API) ; pour un serveur Prefect, son adresse suivie de /api.",
+      "client": {
+        "headers": {
+          "Accept": "application/json"
+        },
+        "label": "Prefect",
+        "methods": [
+          {
+            "help": "Dans Prefect Cloud : votre profil, puis « API keys » et « Create API key ». Copiez la clé tout de suite : elle ne s’affiche qu’une fois.",
+            "id": "cle-api",
+            "label": "Prefect Cloud (clé d’API)",
+            "tokenPage": "https://app.prefect.cloud/my/api-keys",
+            "type": "bearer",
+            "urlExample": "https://api.prefect.cloud/api/accounts/…/workspaces/…"
+          },
+          {
+            "help": "L’adresse de votre serveur Prefect, suivie de /api. L’identifiant et le mot de passe vous sont donnés par la personne qui gère ce serveur.",
+            "id": "identifiant",
+            "label": "Serveur de l’entreprise (identifiant et mot de passe)",
+            "type": "basic",
+            "urlExample": "https://prefect.entreprise.fr/api"
+          },
+          {
+            "id": "ouvert",
+            "label": "Serveur de l’entreprise, sans mot de passe",
+            "type": "none",
+            "urlExample": "https://prefect.entreprise.fr/api"
+          }
         ],
-        "functions": [
-          "lister-deploiements",
-          "lire-dernieres-executions",
-          "lire-execution",
-          "lire-logs-execution",
-          "lancer-deploiement",
-          "suspendre-deploiement",
-          "annuler-execution"
-        ]
+        "testPath": "/block_types/slug/secret"
       }
-    },
-    {
-      "description": "Panneau d’un déploiement : planification, bilan des exécutions précédentes, prochaine exécution prévue, puis l’historique des exécutions avec leur état, leurs tâches et leurs logs.",
-      "icon": "history",
-      "id": "historique",
-      "placement": {
-        "kind": "panel",
-        "page": "prefect/deploiements"
-      },
-      "title": "Historique",
-      "uses": {
-        "clients": [
-          "prefect"
-        ],
-        "functions": [
-          "lire-deploiement",
-          "lister-executions",
-          "lire-execution",
-          "lire-logs-execution",
-          "lancer-deploiement",
-          "annuler-execution",
-          "lire-dernieres-executions"
-        ]
-      }
-    },
-    {
-      "description": "Rapports d’analyse des exécutions en échec : pourquoi l’exécution a échoué, ce qui s’est passé et comment corriger.",
-      "icon": "stethoscope",
-      "id": "echecs",
-      "placement": {
-        "kind": "tab",
-        "section": "principal"
-      },
-      "title": "Échecs"
     }
   ],
   "schedules": [
     {
+      "id": "echecs",
       "description": "Toutes les deux minutes, analyse les logs des exécutions Prefect qui viennent d’échouer et prévient avec la cause de l’échec.",
-      "everyMinutes": 2,
       "function": "surveiller-echecs",
-      "id": "echecs"
-    }
-  ],
-  "sections": [
-    {
-      "color": "blue",
-      "icon": "icons/principal.svg",
-      "id": "principal",
-      "instancesAs": "tabs",
-      "label": "Prefect",
-      "perInstance": "prefect"
+      "everyMinutes": 2
     }
   ],
   "setup": {
     "welcome": "Suivez vos déploiements Prefect d’un coup d’œil : dernière exécution, lancement en un clic, historique, tâches et logs. Il vous faut l’adresse de l’API Prefect et, pour Prefect Cloud, une clé d’API."
   },
-  "states": [
+  "entities": [
     {
-      "description": "Les comptes Prefect reliés à l’espace : nom et identifiant, sans adresse ni secret.",
-      "id": "comptes",
+      "id": "deploiement",
+      "key": "id",
+      "version": 1,
+      "description": "Un déploiement Prefect : flow, pool, étiquettes, planifications, paramètres par défaut et suspension. Partagé par la liste des déploiements et la fiche d’un déploiement.",
       "schema": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "flux": {
+            "type": "string"
+          },
+          "enPause": {
+            "type": "boolean"
+          },
+          "introuvable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ]
       }
     },
     {
-      "description": "Les déploiements d’un compte Prefect, avec leur flow, leur pool, leurs étiquettes, leurs planifications et leur suspension.",
+      "id": "execution",
+      "key": "id",
+      "version": 1,
+      "description": "Une exécution Prefect (flow run) : état, horaires, durée, flow, déploiement et paramètres ; la fiche ajoute ses tâches, étiquettes, tentatives, pool et auteur. Partagée par l’historique et la fiche d’une exécution.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "etat": {
+            "type": "string"
+          },
+          "etatNom": {
+            "type": "string"
+          },
+          "taches": {
+            "type": "array"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  ],
+  "states": [
+    {
+      "id": "comptes",
+      "description": "Les comptes Prefect reliés à l’espace : nom et identifiant, sans adresse ni secret.",
+      "schema": {
+        "type": "object"
+      },
+      "refresh": {
+        "function": "comptes-prefect",
+        "every": 900
+      },
+      "maxAge": 900
+    },
+    {
       "id": "deploiements",
+      "description": "Les déploiements d’un compte Prefect (liste d’entités « deploiement »), avec leur flow, leur pool, leurs étiquettes, leurs planifications et leur suspension.",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
       "params": [
         {
+          "id": "texte",
           "description": "Partie du nom du déploiement ; omis, tous.",
-          "example": "factures",
-          "id": "texte"
+          "example": "factures"
         },
         {
+          "id": "limite",
           "description": "Nombre de déploiements rendus au plus (2 000 par défaut).",
-          "example": 200,
-          "id": "limite"
+          "example": 200
         },
         {
+          "id": "simulation",
           "description": "Réservé aux tests : les déploiements d’un faux Prefect en mémoire.",
-          "example": true,
-          "id": "simulation"
+          "example": true
         }
       ],
       "refresh": {
-        "every": 120,
-        "function": "lister-deploiements"
+        "function": "lister-deploiements",
+        "every": 300
       },
-      "schema": {
-        "type": "object"
-      }
+      "entity": "deploiement",
+      "items": "deploiements",
+      "maxAge": 300
     },
     {
-      "description": "Pour un lot de déploiements (60 au plus) : la dernière exécution, les huit plus récentes, le nombre en cours, la durée habituelle et la prochaine exécution prévue.",
       "id": "etats-deploiements",
+      "description": "Pour un lot de déploiements (60 au plus) : la dernière exécution, les huit plus récentes, le nombre en cours, la durée habituelle et la prochaine exécution prévue.",
+      "schema": {
+        "type": "object"
+      },
       "params": [
         {
+          "id": "deploiements",
           "description": "Identifiants des déploiements suivis, 60 au plus.",
           "example": [
             "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01"
-          ],
-          "id": "deploiements"
+          ]
         }
       ],
       "refresh": {
-        "every": 30,
-        "function": "lire-dernieres-executions"
+        "function": "lire-dernieres-executions",
+        "every": 30
       },
-      "schema": {
-        "type": "object"
-      }
+      "maxAge": 30
     },
     {
-      "description": "Historique des exécutions d’un compte Prefect, les plus récentes d’abord, filtré par déploiement, états et nom.",
       "id": "executions",
+      "description": "Historique des exécutions d’un compte Prefect (liste d’entités « execution »), les plus récentes d’abord, filtré par déploiement, états et nom.",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
       "params": [
         {
+          "id": "deploiement",
           "description": "Identifiant du déploiement ; omis, tous.",
-          "example": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01",
-          "id": "deploiement"
+          "example": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01"
         },
         {
+          "id": "etats",
           "description": "Types d’état gardés ; omis, tous.",
           "example": [
             "FAILED",
             "CRASHED"
-          ],
-          "id": "etats"
+          ]
         },
         {
+          "id": "texte",
           "description": "Partie du nom de l’exécution.",
-          "example": "brave",
-          "id": "texte"
+          "example": "brave"
         },
         {
+          "id": "limite",
           "description": "Nombre d’exécutions, 50 par défaut, 200 au plus.",
-          "example": 25,
-          "id": "limite"
+          "example": 25
         },
         {
+          "id": "decalage",
           "description": "Nombre d’exécutions sautées, pour la pagination.",
-          "example": 0,
-          "id": "decalage"
+          "example": 0
         }
       ],
       "refresh": {
-        "every": 30,
-        "function": "lister-executions"
+        "function": "lister-executions",
+        "every": 60
       },
-      "schema": {
-        "type": "object"
-      }
+      "entity": "execution",
+      "items": "executions",
+      "maxAge": 60
     },
     {
-      "description": "Une exécution Prefect en détail, avec ses tâches.",
-      "id": "execution",
-      "params": [
-        {
-          "description": "Identifiant de l’exécution (flow run) ; omis, la plus récente.",
-          "example": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e01",
-          "id": "execution"
-        }
-      ],
-      "refresh": {
-        "every": 60,
-        "function": "lire-execution"
-      },
-      "schema": {
-        "type": "object"
-      }
-    },
-    {
-      "description": "Les logs d’une exécution Prefect, les 1 000 dernières lignes au plus, et si elle tourne encore.",
       "id": "logs-execution",
+      "description": "Les logs d’une exécution Prefect, les 1 000 dernières lignes au plus, et si elle tourne encore.",
+      "schema": {
+        "type": "object"
+      },
       "params": [
         {
+          "id": "execution",
           "description": "Identifiant de l’exécution (flow run) ; omis, la plus récente.",
-          "example": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e01",
-          "id": "execution"
+          "example": "9d4e7c21-5a6b-4c8d-8e9f-0a1b2c3d4e01"
         },
         {
+          "id": "niveauMin",
           "description": "Niveau minimal : 10 debug, 20 info, 30 avertissement, 40 erreur.",
-          "example": 30,
-          "id": "niveauMin"
+          "example": 30
         }
       ],
       "refresh": {
-        "every": 30,
-        "function": "lire-logs-execution"
+        "function": "lire-logs-execution",
+        "every": 30
       },
-      "schema": {
-        "type": "object"
-      }
-    },
-    {
-      "description": "Un déploiement Prefect en détail : flow, pool, planifications, paramètres par défaut, suspension et disponibilité.",
-      "id": "deploiement",
-      "params": [
-        {
-          "description": "Identifiant du déploiement ; omis, le plus récent.",
-          "example": "6f1c2a8e-3b1d-4e57-9a10-4c2d7f0e1a01",
-          "id": "deploiement"
-        }
-      ],
-      "refresh": {
-        "every": 300,
-        "function": "lire-deploiement"
-      },
-      "schema": {
-        "type": "object"
-      }
+      "maxAge": 30
     }
-  ],
-  "version": "2.0.4"
+  ]
 }

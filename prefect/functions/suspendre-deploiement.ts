@@ -6,5 +6,5 @@ export default async function (input: { instance?: string; deploiement: string; 
     paused: Boolean(input.suspendre),
   });
   if (!reponse.ok) throw erreurPrefect(reponse.status, "ce déploiement", reponse.body);
-  return { enPause: Boolean(input.suspendre) };
+  return { id: input.deploiement, enPause: Boolean(input.suspendre) };
 }
