@@ -92,11 +92,32 @@ export function ouvrirDepot(instance: string, depot: Depot) {
   }).catch((error) => notifyActionError({ label: "Ouvrir le dépôt" }, error));
 }
 
-export function lireVueDepot(params: Record<string, unknown> | null | undefined): Ouverture | null {
-  const { instance, depot } = params ?? {};
+/** Rubriques d’un dépôt ouvert : chacune est un onglet ouvert de la barre du haut (pas d’onglets dans le contenu). */
+export const RUBRIQUES_DEPOT = [
+  { id: "code", label: "Code" },
+  { id: "prs", label: "Pull requests" },
+  { id: "branches", label: "Branches" },
+  { id: "commits", label: "Commits" },
+] as const;
+export type RubriqueDepot = (typeof RUBRIQUES_DEPOT)[number]["id"];
+
+/** Ouvre une rubrique d’un dépôt dans son onglet (« Code » : l’onglet du dépôt lui-même). */
+export function ouvrirRubriqueDepot(instance: string, cle: string, nom: string, rubrique: RubriqueDepot) {
+  const libelle = RUBRIQUES_DEPOT.find((r) => r.id === rubrique)?.label ?? rubrique;
+  void views.open({
+    page: "depot-ouvert",
+    id: rubrique === "code" ? `${instance}|${cle}` : `${instance}|${cle}|${rubrique}`,
+    label: rubrique === "code" ? nom : `${nom} · ${libelle}`,
+    params: { instance, depot: cle, rubrique },
+  }).catch((error) => notifyActionError({ label: `Ouvrir ${libelle}` }, error));
+}
+
+export function lireVueDepot(params: Record<string, unknown> | null | undefined): (Ouverture & { rubrique: RubriqueDepot }) | null {
+  const { instance, depot, rubrique } = params ?? {};
   if (typeof instance !== "string" || !instance || typeof depot !== "string") return null;
   const cle = separerDepot(depot);
-  return cle.projet && cle.depot ? { instance, depot } : null;
+  const choisie = RUBRIQUES_DEPOT.find((r) => r.id === rubrique)?.id ?? "code";
+  return cle.projet && cle.depot ? { instance, depot, rubrique: choisie } : null;
 }
 
 // ——— Compte Bitbucket, commun aux onglets ———
@@ -117,13 +138,15 @@ export function useCompteBitbucket() {
     choix.reload();
   }
 
-  /** Écran à afficher tant que le compte n’est pas connu (chargement, erreur, aucun compte). */
+  /** Compte pas encore connu : la page s’affiche quand même ; seul le bloc qui attend montre son chargement. */
+  const enAttente = !pret && !(comptes.error && !comptes.data);
+  /** Écran à afficher à la place de la page : comptes illisibles, ou aucun compte. */
   const attente: ReactNode =
-    comptes.error || !pret ? (
-      <Page state={comptes.error ? "error" : "loading"} onRetry={comptes.reload}>
+    comptes.error && !comptes.data ? (
+      <Page state="error" onRetry={comptes.reload}>
         {null}
       </Page>
-    ) : liste.length === 0 ? (
+    ) : pret && liste.length === 0 ? (
       <Page>
         <PageSection
           title="Bitbucket"
@@ -150,7 +173,7 @@ export function useCompteBitbucket() {
       />
     ) : null;
 
-  return { compte, liste, attente, selecteur };
+  return { compte, liste, attente, enAttente, selecteur };
 }
 
 // ——— Listes ———

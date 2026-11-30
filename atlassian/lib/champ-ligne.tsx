@@ -1,9 +1,10 @@
-import { functions, matchesSearch, notifyActionError, useAsync } from "@alfred/sdk";
+import { matchesSearch, notifyActionError } from "@alfred/sdk";
 import { ChevronDown, Pencil } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type ComboBoxItem, DropdownMenu, InlineEdit, PropertyRow, useOpenForm } from "socle-ui";
 import { versJira, versLocal } from "./editeur-champ";
 import type { ChampTicket } from "./jira-champs";
+import { useEtat, useRechercheEtat } from "./etat";
 
 interface Personne {
   id: string;
@@ -31,19 +32,16 @@ const MENUS = new Set(["choix", "choixMultiple", "sprint"]);
 /** Personnes assignables et sprints du projet, lus une fois pour tout le panneau. */
 export function useListesDuPanneau(instance: string | undefined, projet: string, champs: readonly ChampTicket[]) {
   const sprints = champs.some((c) => c.modifiable && c.editeur === "sprint");
-  const listes = useAsync(async () => {
-    const [p, s] = await Promise.all([
-      Promise.resolve({ utilisateurs: [] as Personne[] }),
-      sprints && projet
-        ? functions.call<{ sprints: Sprint[] }>("lister-sprints", { instance, projet })
-        : Promise.resolve({ sprints: [] as Sprint[] }),
-    ]);
-    return {
-      personnes: p.utilisateurs.map((u) => ({ id: u.id, label: u.nom })),
-      sprints: s.sprints.map((sprint) => ({ id: sprint.id, label: `${sprint.nom} · ${sprint.etat}` })),
-    };
-  }, [instance, projet, sprints]);
-  return listes.data ?? { personnes: [] as Choix[], sprints: [] as Choix[] };
+  // Les sprints du projet : état partagé « sprints », lu une fois pour toutes les fiches du projet.
+  const lecture = useEtat<{ sprints: Sprint[] }>("sprints", sprints && projet ? { instance, projet } : null);
+  const liste = lecture.data?.sprints;
+  return useMemo(
+    () => ({
+      personnes: [] as Choix[],
+      sprints: (liste ?? []).map((sprint) => ({ id: sprint.id, label: `${sprint.nom} · ${sprint.etat}` })),
+    }),
+    [liste],
+  );
 }
 
 function verifier(champ: ChampTicket) {
@@ -216,15 +214,21 @@ function LignePersonne({
 
   const sansPersonne = !multiple && !champ.requis;
   // Les personnes déjà choisies restent proposées : leur nom s’affiche dès l’ouverture.
-  const chercher = useCallback(async (texte: string): Promise<ComboBoxItem[]> => {
-    const { utilisateurs } = await functions.call<{ utilisateurs: Personne[] }>("lister-assignables", { instance, projet, recherche: texte });
+  const lirePersonnes = useRechercheEtat<{ utilisateurs: Personne[] }, Personne>(
+    "assignables",
+    { instance, projet },
+    "recherche",
+    (reponse) => reponse.utilisateurs ?? [],
+  );
+  const chercher = useCallback(async (texte: string, signal?: AbortSignal): Promise<ComboBoxItem[]> => {
+    const utilisateurs = await lirePersonnes(texte, signal);
     const trouves = utilisateurs
       .filter((p) => matchesSearch(texte, [p.nom, p.email, p.id]))
       .map((p) => ({ id: p.id, label: p.nom, description: p.email || undefined }));
     for (const item of trouves) connus.current.set(item.id, item);
     const actuels = choisis.filter((c) => !trouves.some((t) => t.id === c.id) && matchesSearch(texte, [c.label, c.id]));
     return [...actuels, ...trouves, ...(sansPersonne ? [{ id: AUCUN, label: "Non assigné" }] : [])];
-  }, [instance, projet, sansPersonne, choisis]);
+  }, [lirePersonnes, sansPersonne, choisis]);
 
   async function choisir(ids: string[]) {
     const nets = ids.filter((id) => id !== AUCUN);

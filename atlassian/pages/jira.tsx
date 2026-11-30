@@ -1,3 +1,4 @@
+// Recette : ListDetail (tickets, fiche au panneau, ticket entier dans un onglet)
 import { Row, Stack, Text } from "@alfred/kit";
 import { ai, db, functions, notifyActionError, shell, useAsync, usePageContext, usePageState, views } from "@alfred/sdk";
 import { Bookmark, Bot, ChevronLeft, ChevronRight, ExternalLink, Plus, RefreshCw, Shuffle, Trash2 } from "lucide-react";
@@ -12,7 +13,7 @@ import {
   PageSection,
   SearchInput,
   Select,
-  Tabs,
+  SegmentedControl,
   Table,
   type TableColumn,
   useOpenForm,
@@ -31,16 +32,14 @@ import {
 import { badge, discret, tonCategorie, tonPriorite } from "../lib/affichage";
 import { ChoixEtat, FicheTicket, lireTransitions, type Transition } from "../lib/fiche-ticket";
 import { useEtat } from "../lib/etat";
-import { useJugements } from "../lib/progressif";
-import { instructionAgent, OUTILS_AGENT, type Regle } from "../lib/regles";
+import { useJugementsGardes } from "../lib/progressif";
+import { decisionConnue, lireReglesActives, type ReglesTicket, reglesDesTickets } from "../lib/jugements";
+import { instructionAgent, OUTILS_AGENT, type Regle, type TicketRegle } from "../lib/regles";
 import { formulaireRegle } from "../lib/regles-ui";
+import { useNouveautesVues } from "../lib/nouveautes";
 
 const TAILLE = 40;
 
-interface ReglesTicket {
-  cle: string;
-  regles: Array<{ id: string; nom: string; action: string; aVerifier: boolean }>;
-}
 
 interface TicketOuvert {
   compte: string;
@@ -64,6 +63,7 @@ type Fenetre =
 const plier = (texte: string) => texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("fr");
 
 export default function JiraPage() {
+  useNouveautesVues("jira");
   const contexte = usePageContext();
   const vue = contexte?.view;
   const panneauVisible = contexte ? Boolean(vue) : undefined;
@@ -72,7 +72,9 @@ export default function JiraPage() {
     if (panneauVisible !== undefined) void shell.setPanelVisible(panneauVisible);
   }, [panneauVisible]);
 
-  if (!contexte) return <Page state="loading">{null}</Page>;
+  // Le contexte de la page (vue ouverte ou liste) arrive au premier rendu : rien à montrer avant, et aucune donnée
+  // n’est attendue ici.
+  if (!contexte) return null;
   if (vue && typeof vue.params?.cle === "string") {
     const ticket = vue.params as unknown as TicketOuvert;
     return <JiraTicket ouvert={ticket} retour={() => shell.navigate(contexte.reference)} />;
@@ -205,10 +207,8 @@ function JiraTicket({ ouvert, retour }: { ouvert: TicketOuvert; retour: () => Pr
 }
 
 function JiraListe() {
-  // En ouvrant la page, la pastille du menu se remet à jour (sans notification : vous avez la liste sous les yeux).
-  useEffect(() => {
-    functions.call("relever-jira", { notifier: false }).catch(() => undefined);
-  }, []);
+  // La pastille du menu suit la relève planifiée du module : ouvrir la page ne lance aucune écriture, donc aucune
+  // relecture des états affichés.
 
   const [compteChoisi, setCompteChoisi] = usePageState<string>("jira.compte", "");
   const [tags, setTags] = usePageState<string[]>("jira.tags", []);
@@ -225,19 +225,13 @@ function JiraListe() {
 
   const referentiels = useEtat<Referentiels>("referentiels-jira", compte ? { instance: compte } : null);
 
-  const tickets = useEtat<{ tickets: Ticket[]; total: number }>(
+  // Une page de tickets (liste d’entités « ticket », partagées avec la fiche) et leur nombre total, mêmes filtres.
+  const recherche = { ...criteres, vue, tri: tri === "criticite" ? "maj" : tri };
+  const tickets = useEtat<Ticket[]>(
     "tickets",
-    compte
-      ? {
-          instance: compte,
-          ...criteres,
-          vue,
-          tri: tri === "criticite" ? "maj" : tri,
-          debut: (page - 1) * TAILLE,
-          limite: TAILLE,
-        }
-      : null,
+    compte ? { instance: compte, ...recherche, debut: (page - 1) * TAILLE, limite: TAILLE } : null,
   );
+  const nombre = useEtat<{ total: number }>("nombre-tickets", compte ? { instance: compte, ...recherche } : null);
 
   const filtres = useAsync(
     () =>
@@ -256,18 +250,22 @@ function JiraListe() {
     [],
   );
   const nbRegles = versionRegles.data?.[0]?.n ?? 0;
-  const reglesTickets = useJugements<ReglesTicket>(
-    "evaluer-regles",
-    { instance: compte, moi: referentiels.data?.moi?.id ?? null, version: `${nbRegles}|${versionRegles.data?.[0]?.maj ?? ""}` },
-    "tickets",
-    nbRegles === 0 ? [] : (tickets.data?.tickets ?? []).map((t) => ({ ...t, misAJour: t.misAJour })),
-    10,
-  );
-  const lignes: LigneTicket[] = (tickets.data?.tickets ?? []).map((ticket) => ({
+  // Règles de chaque ticket affiché : critères et réponses gardées tout de suite ; « Vérifier les règles » pose les
+  // questions qui manquent (sur l’ordinateur).
+  const moi = referentiels.data?.moi?.id ?? null;
+  const ticketsRegles: TicketRegle[] = nbRegles === 0 ? [] : (tickets.data ?? []).map((t) => ({ ...t, misAJour: t.misAJour }));
+  const reglesTickets = useJugementsGardes<ReglesTicket, TicketRegle>({
+    signature: JSON.stringify([compte, moi, nbRegles, versionRegles.data?.[0]?.maj ?? "", ticketsRegles.map((t) => [t.cle, t.misAJour ?? ""])]),
+    lire: async () => reglesDesTickets(await lireReglesActives(), compte, moi, ticketsRegles, decisionConnue),
+    fonction: "evaluer-regles",
+    entree: (lot) => ({ instance: compte, moi, tickets: lot }),
+    taille: 10,
+  });
+  const lignes: LigneTicket[] = (tickets.data ?? []).map((ticket) => ({
     ...ticket,
     miseAJour: dateRelative(ticket.misAJour),
   }));
-  const total = tickets.data?.total ?? 0;
+  const total = nombre.data?.total ?? lignes.length;
   const pages = Math.max(1, Math.ceil(total / TAILLE));
   const filtreActuel = filtres.data?.find((filtre) => filtre.id === filtreId);
   const projets = referentiels.data?.projets ?? [];
@@ -393,9 +391,8 @@ function JiraListe() {
     });
   }
 
-  if (comptes.loading && !comptes.data) return <Page state="loading">{null}</Page>;
-
-  if (comptes.error || listeComptes.length === 0) {
+  // Comptes pas encore lus : la page de la liste s’affiche (barre, filtres, actions) ; seul le bloc des tickets attend.
+  if (comptes.data && listeComptes.length === 0) {
     return (
       <Page state={comptes.error ? "error" : "ready"} onRetry={comptes.reload}>
         <PageSection
@@ -434,7 +431,7 @@ function JiraListe() {
         return badge(ligne.priorite, tonPriorite(ligne.priorite));
       case "regles": {
         const trouvees = reglesTickets.resultats.get(ligne.cle)?.regles;
-        if (!trouvees) return discret(nbRegles > 0 && reglesTickets.enCours ? "…" : "");
+        if (!trouvees) return discret(nbRegles > 0 ? "…" : "");
         if (trouvees.length === 0) return discret("");
         return (
           <Row gap="xs">
@@ -450,14 +447,14 @@ function JiraListe() {
     }
   };
 
-  const toutesSuggestions = construireSuggestions(referentiels.data, tickets.data?.tickets ?? []);
+  const toutesSuggestions = construireSuggestions(referentiels.data, tickets.data ?? []);
   const barre = (
     <Row gap="sm">
-      <Tabs
-        pageTitle="Jira"
-        items={VUES.map((element) => ({ id: element.value, label: element.label }))}
-        selectedId={vue}
-        onSelectionChange={changerVue}
+      <SegmentedControl
+        label="Tickets montrés"
+        options={VUES.map((element) => ({ value: element.value, label: element.label }))}
+        value={vue}
+        onChange={changerVue}
       />
       <SearchInput
         label="les tickets"
@@ -593,8 +590,23 @@ function JiraListe() {
       {reglages}
       <PageSection
         title="Tickets"
-        state={tickets.error ? "error" : "ready"}
-        onRetry={tickets.reload}
+        actions={
+          reglesTickets.aJuger
+            ? [
+                {
+                  id: "verifier-regles",
+                  label: `Vérifier les règles (${reglesTickets.aJuger})`,
+                  isDisabled: reglesTickets.enCours,
+                  onPress: reglesTickets.juger,
+                },
+              ]
+            : undefined
+        }
+        state={(tickets.error && !tickets.data) || (comptes.error && !comptes.data) ? "error" : "ready"}
+        onRetry={() => {
+          comptes.reload();
+          tickets.reload();
+        }}
         empty={
           tickets.data && lignes.length === 0
             ? { title: tags.length > 0 || vue !== "tous" ? "Aucun résultat" : "Aucun ticket" }
@@ -619,7 +631,7 @@ function JiraListe() {
             renderCell={cellule}
             selectionMode="none"
             onAction={ouvrir}
-            isLoading={tickets.loading}
+            isLoading={tickets.refreshing || comptes.refreshing}
           />
         </Stack>
       </PageSection>

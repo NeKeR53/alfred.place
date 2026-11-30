@@ -1,5 +1,5 @@
 import { Row, Stack, Text } from "@alfred/kit";
-import { functions, shell, useAsync, usePeerMessage } from "@alfred/sdk";
+import { functions, shell } from "@alfred/sdk";
 import { Clock, ExternalLink, Eye, EyeOff, Link2, MessageSquare, Pencil, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
@@ -21,6 +21,13 @@ import {
 import { dateRelative, tailleLisible } from "./jira";
 import type { ChampTicket } from "./jira-champs";
 import { tonCategorie, tonPriorite } from "./affichage";
+import { lireEtat, useEntite } from "./etat";
+import { LecteursEtats } from "./lecteur";
+
+/** Le ticket ouvert, par l’entité « ticket » partagée avec la liste ; lu en entier s’il n’en vient que le résumé. */
+export function useTicket(instance: string | undefined, cle: string | null | undefined) {
+  return useEntite<FicheComplete & { introuvable?: boolean }>("ticket", cle, instance, (ticket) => "champs" in ticket);
+}
 
 /** Prévient la fiche ouverte qu’un changement fait ailleurs dans la page (l’état, depuis l’en-tête) doit être relu. */
 const abonnes = new Set<(cle: string) => void>();
@@ -145,11 +152,8 @@ const resumeTicket = (ticket: Resume, relation?: string): ListItemData => ({
 });
 
 function TicketLieModale({ instance, resume, onClose }: { instance?: string; resume: Resume; onClose: () => void }) {
-  const fiche = useAsync(
-    () => functions.call<{ ticket: FicheComplete | null }>("lire-ticket", { instance, cle: resume.cle }),
-    [instance, resume.cle],
-  );
-  const ticket = fiche.data?.ticket;
+  const fiche = useTicket(instance, resume.cle);
+  const ticket = fiche.data && !fiche.data.introuvable ? fiche.data : undefined;
   return (
     <Modal
       isOpen
@@ -161,9 +165,9 @@ function TicketLieModale({ instance, resume, onClose }: { instance?: string; res
     >
       <PageSection
         title="Description"
-        state={fiche.error ? "error" : fiche.loading ? "loading" : "ready"}
+        state={fiche.error && !fiche.data ? "error" : ticket || fiche.data?.introuvable ? "ready" : "loading"}
         onRetry={fiche.reload}
-        empty={!fiche.loading && !fiche.error && !ticket ? { title: "Ticket introuvable" } : undefined}
+        empty={fiche.data?.introuvable ? { title: "Ticket introuvable" } : undefined}
       >
         {ticket?.descriptionHtml ? (
           <HtmlContent html={ticket.descriptionHtml} label="Description du ticket lié" onLink={(url) => void shell.openExternal(url)} />
@@ -184,14 +188,8 @@ export function FicheTicket({ instance, cle }: { instance?: string; cle: string 
   const [pieceOuverte, setPieceOuverte] = useState<FicheComplete["pieces"][number] | null>(null);
   const openForm = useOpenForm();
   const confirm = useConfirm();
-  const fiche = useAsync(
-    () => functions.call<{ ticket: FicheComplete | null }>("lire-ticket", { instance, cle }),
-    [instance, cle],
-  );
-  // La colonne Détails, à droite, prévient quand elle modifie un champ.
-  usePeerMessage((message) => {
-    if ((message as { type?: string })?.type === "ticket-modifie") fiche.reload();
-  });
+  // L’entité « ticket » : la colonne Détails, à droite, et la liste suivent le même objet, sans message entre elles.
+  const fiche = useTicket(instance, cle);
   useEffect(() => {
     const abonne = (modifie: string) => {
       if (modifie === cle) fiche.reload();
@@ -201,7 +199,7 @@ export function FicheTicket({ instance, cle }: { instance?: string; cle: string 
       abonnes.delete(abonne);
     };
   }, [cle]);
-  const ticket = fiche.data?.ticket;
+  const ticket = fiche.data && !fiche.data.introuvable && "champs" in fiche.data ? fiche.data : undefined;
   const recharger = () => fiche.reload();
   const appeler = async (fonction: string, entree: Record<string, unknown>) => {
     await functions.call(fonction, { instance, cle, ...entree });
@@ -214,9 +212,9 @@ export function FicheTicket({ instance, cle }: { instance?: string; cle: string 
     return (
       <PageSection
         title="Ticket"
-        state={fiche.error ? "error" : fiche.loading ? "loading" : "ready"}
+        state={fiche.error && !fiche.data ? "error" : fiche.data?.introuvable ? "ready" : "loading"}
         onRetry={recharger}
-        empty={!fiche.error && !fiche.loading ? { title: "Ticket introuvable" } : undefined}
+        empty={fiche.data?.introuvable ? { title: "Ticket introuvable" } : undefined}
       >
         {null}
       </PageSection>
@@ -257,10 +255,9 @@ export function FicheTicket({ instance, cle }: { instance?: string; cle: string 
     });
 
   async function lier() {
-    const { types } = await functions.call<{ types: Array<{ nom: string; sortant: string; entrant: string }> }>(
-      "lister-types-liens",
-      { instance },
-    );
+    const { types } = await lireEtat<{ types: Array<{ nom: string; sortant: string; entrant: string }> }>("types-liens", {
+      instance,
+    });
     const options = types.flatMap((t) => [
       { id: `${t.nom}|sortant`, label: t.sortant },
       { id: `${t.nom}|entrant`, label: t.entrant },
@@ -474,6 +471,8 @@ export function FicheTicket({ instance, cle }: { instance?: string; cle: string 
 
   return (
     <>
+      {/* Les lectures d’un geste (types de liens) passent par les états partagés. */}
+      <LecteursEtats />
       <PageSection
         title="Résumé"
         description={[

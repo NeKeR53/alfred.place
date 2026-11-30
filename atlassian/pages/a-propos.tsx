@@ -71,7 +71,7 @@ export default function AProposDepot() {
             ]
           : undefined
       }
-      isLoading={info.loading && !fiche}
+      isLoading={info.refreshing}
       hasError={Boolean(info.error)}
       onRetry={info.reload}
       isNotFound={Boolean(projet && depot) && !info.loading && !info.error && !fiche}

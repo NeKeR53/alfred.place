@@ -1,6 +1,7 @@
 import { ai, db } from "@alfred/sdk";
 import { erreurDecision } from "../lib/ia";
-import { correspond, lireTags, type Regle, type TicketRegle } from "../lib/regles";
+import { decisionConnue, empreinteRegle, lireReglesActives, reglesDesTickets } from "../lib/jugements";
+import type { Regle, TicketRegle } from "../lib/regles";
 
 interface Reponse {
   answer?: boolean | string;
@@ -10,12 +11,9 @@ interface Reponse {
 
 /** Pose la question d’une règle sur un ticket, sur l’ordinateur ; la réponse est gardée tant que rien ne change. */
 async function trancher(regle: Regle, instance: string, ticket: TicketRegle) {
-  const empreinte = `${ticket.misAJour ?? ""}|${regle.maj_le}`;
-  const [connue] = await db.query<{ empreinte: string; oui: number; confiance: number }>(
-    "SELECT empreinte, oui, confiance FROM atlassian_regles_decisions WHERE regle = ? AND instance = ? AND cle = ?",
-    [regle.id, instance, ticket.cle],
-  );
-  if (connue && connue.empreinte === empreinte) return { oui: connue.oui === 1, confiance: connue.confiance };
+  const empreinte = empreinteRegle(regle, ticket);
+  const connue = await decisionConnue(regle, instance, ticket);
+  if (connue) return connue;
 
   let reponse: Reponse;
   try {
@@ -56,26 +54,8 @@ export default async function ({
   tickets?: TicketRegle[];
   regle?: string;
 }) {
-  const regles = await db.query<Regle>(
-    seule
-      ? "SELECT * FROM atlassian_regles WHERE id = ?"
-      : "SELECT * FROM atlassian_regles WHERE active = 1 ORDER BY nom",
-    seule ? [seule] : [],
-  );
-  const resultats: Array<{ cle: string; regles: Array<{ id: string; nom: string; action: string; aVerifier: boolean }> }> = [];
-  for (const ticket of (Array.isArray(tickets) ? tickets : []).slice(0, 10)) {
-    const trouvees = [];
-    for (const regle of regles) {
-      if (!correspond(ticket, lireTags(regle.criteres), moi)) continue;
-      let aVerifier = false;
-      if (regle.question.trim()) {
-        const { oui, confiance } = await trancher(regle, instance, ticket);
-        if (!oui) continue;
-        aVerifier = confiance < 0.8;
-      }
-      trouvees.push({ id: regle.id, nom: regle.nom, action: regle.action, aVerifier });
-    }
-    resultats.push({ cle: ticket.cle, regles: trouvees });
-  }
-  return { resultats };
+  const regles = await lireReglesActives(seule);
+  const liste = (Array.isArray(tickets) ? tickets : []).slice(0, 10);
+  const { resultats } = await reglesDesTickets(regles, instance, moi, liste, trancher);
+  return { resultats: liste.flatMap((ticket) => resultats.get(ticket.cle) ?? []) };
 }

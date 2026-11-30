@@ -1,10 +1,12 @@
 import { Row, Stack, Text } from "@alfred/kit";
-import { ai, functions, notifyActionError, shell, useAsync } from "@alfred/sdk";
+import { ai, functions, notifyActionError, shell } from "@alfred/sdk";
 import { Bot, Check, ExternalLink, GitMerge, ListChecks, MessageSquare, Send, ShieldAlert, X } from "lucide-react";
 import { useState } from "react";
 import { type Action, ActionBar, Button, Modal, List, PageSection, Badge, Tabs, useOpenForm } from "socle-ui";
 import { Markdown } from "socle-ui/markdown";
 import { quand } from "./affichage";
+import { lireEtat, useEtat } from "./etat";
+import { LecteursEtats } from "./lecteur";
 import { analyserPr, type ContextePr, redigerDescriptionPr, revuePr } from "./assistant";
 import { type CommentairePr, type Pr, RISQUES } from "./bitbucket-commun";
 import { AVIS, type Commit, DiffFichier, ETATS_PR, ListeCommits } from "./bitbucket-vues";
@@ -40,20 +42,11 @@ export function PullRequestModale({
     null,
   );
 
-  const detail = useAsync(
-    () => functions.call<{ pr: Pr | null; commentaires: CommentairePr[]; commits: Commit[] }>("lire-pr", entreePr),
-    [compte, prProjet, prDepot, prNumero],
-  );
-
-  const changements = useAsync(
-    () =>
-      ongletPr === "fichiers"
-        ? functions.call<{ fichiers: Array<{ chemin: string; nature: string }> }>("lister-changements-pr", {
-            instance: compte,
-            pr: prCible,
-          })
-        : Promise.resolve({ fichiers: [] as Array<{ chemin: string; nature: string }> }),
-    [compte, prCible, ongletPr],
+  // La pull request et ses fichiers sont des états partagés : la liste et la fenêtre suivent la même lecture.
+  const detail = useEtat<{ pr: Pr | null; commentaires: CommentairePr[]; commits: Commit[] }>("pull-request", entreePr);
+  const changements = useEtat<{ fichiers: Array<{ chemin: string; nature: string }> }>(
+    "changements-pr",
+    ongletPr === "fichiers" ? { instance: compte, pr: prCible } : null,
   );
 
 
@@ -71,15 +64,15 @@ export function PullRequestModale({
   const ouverte = pr?.etat === "OPEN";
 
   async function contextePr(): Promise<ContextePr> {
-    const { fichiers: liste } = await functions.call<{ fichiers: Array<{ chemin: string; nature: string }> }>(
-      "lister-changements-pr",
-      { instance: compte, pr: prCible },
-    );
+    const { fichiers: liste } = await lireEtat<{ fichiers: Array<{ chemin: string; nature: string }> }>("changements-pr", {
+      instance: compte,
+      pr: prCible,
+    });
     const diffs = [];
     for (const f of liste.slice(0, 15)) {
-      const d = await functions
-        .call<{ texte: string }>("lire-diff-pr", { instance: compte, pr: prCible, chemin: f.chemin })
-        .catch(() => ({ texte: "" }));
+      const d = await lireEtat<{ texte: string }>("diff-pr", { instance: compte, pr: prCible, chemin: f.chemin }).catch(() => ({
+        texte: "",
+      }));
       diffs.push({ chemin: f.chemin, nature: f.nature, texte: d.texte });
     }
     return {
@@ -346,6 +339,9 @@ export function PullRequestModale({
 
   const titre = pr ? `#${pr.id} · ${pr.titre}` : `Pull request #${prNumero}`;
   return (
+    <>
+    {/* Les lectures de la revue (changements, différences) passent par les états partagés. */}
+    <LecteursEtats />
     <Modal
       isOpen
       size="lg"
@@ -359,9 +355,9 @@ export function PullRequestModale({
       {detail.error || !pr ? (
         <PageSection
           title="Détails"
-          state={detail.error ? "error" : detail.loading ? "loading" : "ready"}
+          state={detail.error && !detail.data ? "error" : !detail.data ? "loading" : "ready"}
           onRetry={detail.reload}
-          empty={!detail.loading && !detail.error ? { title: "Pull request introuvable" } : undefined}
+          empty={detail.data && !detail.data.pr ? { title: "Pull request introuvable" } : undefined}
         />
       ) : (
         <Stack gap="md">
@@ -388,5 +384,6 @@ export function PullRequestModale({
         </Stack>
       )}
     </Modal>
+    </>
   );
 }

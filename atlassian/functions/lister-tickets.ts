@@ -1,18 +1,10 @@
-import { client } from "@alfred/sdk";
+import { client, states } from "@alfred/sdk";
 import { aucunCompte } from "../lib/comptes-api";
-import { echapperJql, erreurAtlassian, urlTicket } from "../lib/jira-api";
+import { erreurAtlassian, urlTicket } from "../lib/jira-api";
+import { conditionsRecherche, type RechercheTickets } from "../lib/recherche-tickets";
 
-interface Entree {
+interface Entree extends RechercheTickets {
   instance?: string;
-  texte?: string;
-  projet?: string;
-  statuts?: string[];
-  assignes?: string[];
-  priorites?: string[];
-  types?: string[];
-  etiquettes?: string[];
-  vue?: "ouverts" | "mes" | "tous";
-  tri?: "maj" | "priorite" | "echeance" | "creation";
   debut?: number;
   limite?: number;
 }
@@ -49,21 +41,7 @@ export default async function (entree: Entree) {
   const limite = Math.min(100, Math.max(1, entree.limite ?? 50));
   if (await aucunCompte("jira")) return { tickets: [], total: 0, debut, limite };
 
-  const conditions: string[] = [];
-  if (entree.projet) conditions.push(`project = ${echapperJql(entree.projet)}`);
-  if (entree.texte?.trim()) conditions.push(`text ~ ${echapperJql(entree.texte.trim())}`);
-  if (entree.statuts?.length) conditions.push(`status IN (${entree.statuts.map(echapperJql).join(", ")})`);
-  if (entree.priorites?.length) conditions.push(`priority IN (${entree.priorites.map(echapperJql).join(", ")})`);
-  if (entree.types?.length) conditions.push(`issuetype IN (${entree.types.map(echapperJql).join(", ")})`);
-  if (entree.etiquettes?.length) conditions.push(`labels IN (${entree.etiquettes.map(echapperJql).join(", ")})`);
-  if (entree.vue === "ouverts" || entree.vue === "mes") conditions.push("resolution = EMPTY");
-  if (entree.vue === "mes") conditions.push("assignee = currentUser()");
-  if (entree.assignes?.length) {
-    const valeurs = entree.assignes.map((assigne) => (assigne.toLowerCase() === "moi" ? "currentUser()" : echapperJql(assigne)));
-    conditions.push(`assignee IN (${valeurs.join(", ")})`);
-  }
-  if (conditions.length === 0) conditions.push("created >= 1970-01-01");
-
+  const conditions = conditionsRecherche(entree);
   const jql = `${conditions.join(" AND ")} ORDER BY ${ORDRES[entree.tri ?? "maj"] ?? ORDRES.maj}`;
   const reponse = await client("jira", { instance: entree.instance }).get<{
     issues?: TicketJira[];
@@ -101,5 +79,9 @@ export default async function (entree: Entree) {
     };
   });
 
-  return { tickets, total: reponse.body?.total ?? tickets.length, debut, limite };
+  const total = reponse.body?.total ?? tickets.length;
+  // Le nombre total suit la liste : l’état « nombre-tickets » a les mêmes filtres, sans la pagination.
+  const { instance, debut: _debut, limite: _limite, ...filtres } = entree;
+  await states.publish("nombre-tickets", { total }, { params: filtres, ...(instance ? { instance } : {}) }).catch(() => undefined);
+  return { tickets, total, debut, limite };
 }

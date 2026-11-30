@@ -1,10 +1,11 @@
 import { Notice, Row, Stack, Text } from "@alfred/kit";
-import { functions, shell, useAsync } from "@alfred/sdk";
+import { shell } from "@alfred/sdk";
 import { FileText, Folder } from "lucide-react";
 import { useState } from "react";
 import { Avatar, Button, Code, ComboBox, Modal, DiffView, EmptyState, List, Skeleton, Badge, Table } from "socle-ui";
 import { Markdown } from "socle-ui/markdown";
 import { quand } from "./affichage";
+import { useEtat, useRechercheEtat } from "./etat";
 
 export interface Fichier {
   nom: string;
@@ -121,6 +122,12 @@ export function AllerAuFichier({
   branche: string;
   onChoisir: (fichier: { chemin: string; nom: string }) => void;
 }) {
+  const chercher = useRechercheEtat<{ fichiers: Array<{ chemin: string; nom: string }> }, { id: string; label: string; description: string }>(
+    "recherche-fichiers",
+    { instance, projet, depot, branche: branche || undefined },
+    "recherche",
+    (reponse) => (reponse.fichiers ?? []).map((f) => ({ id: f.chemin, label: f.chemin, description: f.nom })),
+  );
   return (
     <ComboBox
       label="Aller au fichier"
@@ -128,16 +135,7 @@ export function AllerAuFichier({
       width="md"
       placeholder="Aller au fichier…"
       value={null}
-      loadItems={async (recherche) => {
-        const reponse = await functions.call<{ fichiers: Array<{ chemin: string; nom: string }> }>("chercher-fichier", {
-          instance,
-          projet,
-          depot,
-          branche: branche || undefined,
-          recherche,
-        });
-        return reponse.fichiers.map((f) => ({ id: f.chemin, label: f.chemin, description: f.nom }));
-      }}
+      loadItems={chercher}
       onChange={(chemin) => {
         if (chemin) onChoisir({ chemin, nom: chemin.split("/").pop() ?? chemin });
       }}
@@ -163,17 +161,13 @@ export function ContenuFichier({
   nom: string;
   discret?: boolean;
 }) {
-  const fichier = useAsync(
-    () =>
-      functions.call<{ contenu: string; lignes: number; tronque: boolean }>("lire-fichier", {
-        instance,
-        projet,
-        depot,
-        chemin,
-        branche: branche || undefined,
-      }),
-    [instance, projet, depot, chemin, branche],
-  );
+  const fichier = useEtat<{ contenu: string; lignes: number; tronque: boolean }>("fichier-depot", {
+    instance,
+    projet,
+    depot,
+    chemin,
+    branche: branche || undefined,
+  });
   if (fichier.loading && !fichier.data) return <Skeleton shape="rect" width="100%" height={160} />;
   if (fichier.error) return <Notice tone="danger">{fichier.error.message}</Notice>;
   const contenu = fichier.data?.contenu ?? "";
@@ -210,18 +204,14 @@ export function DernierCommit({
   branche: string;
   chemin: string;
 }) {
-  const commits = useAsync(
-    () =>
-      functions.call<{ commits: Commit[] }>("lister-commits", {
-        instance,
-        projet,
-        depot,
-        branche: branche || undefined,
-        chemin: chemin || undefined,
-        limite: 1,
-      }),
-    [instance, projet, depot, branche, chemin],
-  );
+  const commits = useEtat<{ commits: Commit[] }>("commits", {
+    instance,
+    projet,
+    depot,
+    branche: branche || undefined,
+    chemin: chemin || undefined,
+    limite: 1,
+  });
   const dernier = commits.data?.commits[0];
   if (!dernier) return null;
   return (
@@ -295,14 +285,11 @@ export function DiffFichier({
   chemin: string;
   nature: string;
 }) {
-  const diff = useAsync(
-    () =>
-      functions.call<{ texte: string; ajouts: number; retraits: number; binaire: boolean; tronque: boolean }>(
-        "lire-diff-pr",
-        { instance, pr, chemin },
-      ),
-    [instance, pr, chemin],
-  );
+  const diff = useEtat<{ texte: string; ajouts: number; retraits: number; binaire: boolean; tronque: boolean }>("diff-pr", {
+    instance,
+    pr,
+    chemin,
+  });
   return (
     <Stack gap="xs">
       <Row gap="sm">

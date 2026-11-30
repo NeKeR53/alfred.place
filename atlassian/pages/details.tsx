@@ -1,8 +1,7 @@
-import { functions, shell, usePageContext, usePeerMessage } from "@alfred/sdk";
+import { functions, shell, usePageContext } from "@alfred/sdk";
 import { Drawer, PropertyRow } from "socle-ui";
 import { LigneChamp, useListesDuPanneau } from "../lib/champ-ligne";
-import { useEtat } from "../lib/etat";
-import type { FicheComplete } from "../lib/fiche-ticket";
+import { useTicket } from "../lib/fiche-ticket";
 
 function separer(identifiant: string): { instance: string; cle: string } {
   const texte = String(identifiant ?? "");
@@ -15,23 +14,19 @@ function separer(identifiant: string): { instance: string; cle: string } {
 export default function DetailsTicket() {
   const { instance, cle } = separer(usePageContext()?.view?.id ?? "");
 
-  const fiche = useEtat<{ ticket: FicheComplete | null }>("ticket", cle ? { instance, cle } : null);
-  // La fiche du centre prévient quand elle change le ticket (état, temps passé…).
-  usePeerMessage((message) => {
-    if ((message as { type?: string })?.type === "ticket-modifie") fiche.reload();
-  });
-
-  const ticket = fiche.data?.ticket ?? null;
+  // L’entité « ticket », la même que la fiche du centre : un changement fait d’un côté se voit de l’autre.
+  const fiche = useTicket(instance || undefined, cle || null);
+  const ticket = fiche.data && !fiche.data.introuvable && "champs" in fiche.data ? fiche.data : null;
   const champs = ticket?.champs ?? [];
   const listes = useListesDuPanneau(instance || undefined, ticket?.projet ?? "", champs);
 
   if (!ticket) {
     return (
       <Drawer
-        isLoading={fiche.loading}
+        isLoading={fiche.refreshing}
         hasError={Boolean(fiche.error)}
         onRetry={fiche.reload}
-        isNotFound={Boolean(cle) && !fiche.loading && !fiche.error}
+        isNotFound={Boolean(cle) && Boolean(fiche.data?.introuvable)}
         emptyMessage="Ouvrez un ticket pour voir et modifier ses champs ici."
       />
     );

@@ -1,13 +1,15 @@
+// Recette : TriageQueue (demandes de support par file)
 import { Row, Stack, Text } from "@alfred/kit";
-import { functions, notifyActionError, shell, usePageContext, usePageState, views } from "@alfred/sdk";
+import { notifyActionError, shell, usePageContext, usePageState, views } from "@alfred/sdk";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useEffect } from "react";
-import { DetailPage, Page, PageSection, Select, Table, Tabs } from "socle-ui";
+import { DetailPage, Page, PageSection, Select, Table } from "socle-ui";
 import { badge, discret, tonCategorie } from "../lib/affichage";
 import { useEtat } from "../lib/etat";
 import { badgeDelai, type DemandeListe, useDemande } from "../lib/support";
 import type { Compte } from "../lib/jira";
 import { RechercheRetenue } from "../lib/recherche-retenue";
+import { useNouveautesVues } from "../lib/nouveautes";
 
 const TAILLE = 40;
 
@@ -24,6 +26,7 @@ interface FileSupport {
 }
 
 export default function SupportPage() {
+  useNouveautesVues("support");
   const contexte = usePageContext();
   const vue = contexte?.view;
   const panneauVisible = contexte ? Boolean(vue) : undefined;
@@ -32,7 +35,8 @@ export default function SupportPage() {
     if (panneauVisible !== undefined) void shell.setPanelVisible(panneauVisible);
   }, [panneauVisible]);
 
-  if (!contexte) return <Page state="loading">{null}</Page>;
+  // Le contexte de la page (demande ouverte ou liste) arrive au premier rendu : aucune donnée n’est attendue ici.
+  if (!contexte) return null;
   if (vue) {
     return <DemandeOuverte id={vue.id} label={vue.label} retour={() => shell.navigate(contexte.reference)} />;
   }
@@ -61,10 +65,8 @@ function DemandeOuverte({ id, label, retour }: { id: string; label: string; reto
 }
 
 function ListeDemandes() {
-  // En ouvrant la page, la pastille du menu se remet à jour (sans notification : vous avez la liste sous les yeux).
-  useEffect(() => {
-    functions.call("relever-support", { notifier: false }).catch(() => undefined);
-  }, []);
+  // La pastille du menu suit la relève planifiée du module : ouvrir la page ne lance aucune écriture, donc aucune
+  // relecture des états affichés.
 
   const [compteChoisi, setCompteChoisi] = usePageState<string>("support.compte", "");
   const [serviceChoisi, setServiceChoisi] = usePageState<string>("support.service", "");
@@ -103,26 +105,11 @@ function ListeDemandes() {
   function actualiser() {
     files.reload();
     demandes.reload();
-    functions.call("relever-support", { notifier: false }).catch(() => undefined);
   }
 
-  const erreurDepart = comptes.error ?? services.error;
-  const chargement = (comptes.loading && !comptes.data) || (services.loading && !services.data);
-  if (chargement || erreurDepart) {
-    return (
-      <Page
-        state={erreurDepart ? "error" : "loading"}
-        onRetry={() => {
-          comptes.reload();
-          services.reload();
-        }}
-      >
-        {null}
-      </Page>
-    );
-  }
-
-  if (listeComptes.length === 0 || listeServices.length === 0) {
+  // Barre, recherche et actions tout de suite : seul le bloc des demandes attend les comptes et les centres de services.
+  const erreurDepart = (comptes.error && !comptes.data) || (services.error && !services.data);
+  if ((comptes.data && listeComptes.length === 0) || (services.data && listeServices.length === 0)) {
     return (
       <Page>
         <PageSection
@@ -153,11 +140,14 @@ function ListeDemandes() {
       toolbar={
         <Row gap="sm" wrap>
           {listeFiles.length > 0 ? (
-            <Tabs
-              pageTitle="Support"
-              items={listeFiles.map((f) => ({ id: f.id, label: f.nombre === null ? f.nom : `${f.nom} (${f.nombre})` }))}
-              selectedId={file}
-              onSelectionChange={(id) => {
+            <Select
+              label="File de demandes"
+              hideLabel
+              width="md"
+              value={file}
+              options={listeFiles.map((f) => ({ id: f.id, label: f.nombre === null ? f.nom : `${f.nom} (${f.nombre})` }))}
+              onChange={(id) => {
+                if (!id) return;
                 setFileChoisie(id);
                 setPage(1);
               }}
@@ -234,8 +224,12 @@ function ListeDemandes() {
       </Row>
       <PageSection
         title={listeFiles.find((f) => f.id === file)?.nom ?? "Demandes"}
-        state={files.error || demandes.error ? "error" : "ready"}
-        onRetry={actualiser}
+        state={erreurDepart || (files.error && !files.data) || (demandes.error && !demandes.data) ? "error" : "ready"}
+        onRetry={() => {
+          comptes.reload();
+          services.reload();
+          actualiser();
+        }}
         empty={
           sansFile
             ? {
@@ -270,7 +264,7 @@ function ListeDemandes() {
           }
           selectionMode="none"
           onAction={ouvrir}
-          isLoading={demandes.loading || files.loading}
+          isLoading={comptes.refreshing || services.refreshing || demandes.refreshing || files.refreshing}
         />
       </PageSection>
     </Page>

@@ -195,7 +195,7 @@ export default function DemandePanneau() {
             ]
           : undefined
       }
-      isLoading={lecture.loading}
+      isLoading={lecture.refreshing}
       hasError={Boolean(lecture.error)}
       onRetry={lecture.reload}
       isNotFound={Boolean(id) && !lecture.loading && !lecture.error && !demande}

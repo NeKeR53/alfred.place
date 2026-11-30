@@ -1,20 +1,12 @@
 import { db } from "@alfred/sdk";
 import { jugerPr } from "../lib/ia";
-
-interface PrAJuger {
-  cle: string;
-  titre: string;
-  description?: string;
-  source?: string;
-  cible?: string;
-  misAJour?: number | null;
-}
+import { empreintePr, type PrAJuger } from "../lib/jugements";
 
 /** Risque de pull requests Bitbucket (faible, moyen, élevé), jugé sur l’ordinateur ; gardé tant qu’elles ne changent pas. */
 export default async function ({ instance = "", prs = [] }: { instance?: string; prs?: PrAJuger[] }) {
   const resultats = [];
   for (const pr of prs.slice(0, 5)) {
-    const empreinte = `${pr.titre}|${pr.misAJour ?? ""}`;
+    const empreinte = empreintePr(pr);
     const [connu] = await db.query<{ empreinte: string; niveau: string; confiance: number }>(
       "SELECT empreinte, niveau, confiance FROM atlassian_risque_pr WHERE instance = ? AND cle = ?",
       [instance, pr.cle],

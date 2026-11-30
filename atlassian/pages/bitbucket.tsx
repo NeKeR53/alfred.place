@@ -1,20 +1,18 @@
+// Recette : ListDetail (dépôts, ouverts dans un onglet)
 import { Row } from "@alfred/kit";
-import { db, functions, useAsync, usePageState } from "@alfred/sdk";
+import { db, useAsync, usePageState } from "@alfred/sdk";
 import { RefreshCw } from "lucide-react";
-import { useEffect } from "react";
 import { Page, PageSection } from "socle-ui";
 import { type Depot, ListeDepots, ouvrirDepot, useCompteBitbucket } from "../lib/bitbucket-commun";
 import { useEtat } from "../lib/etat";
 import { RechercheRetenue } from "../lib/recherche-retenue";
+import { useNouveautesVues } from "../lib/nouveautes";
 
 /** Onglet « Dépôts » : tous les dépôts du compte. Un clic ouvre un onglet pour le dépôt. */
 export default function DepotsBitbucket() {
-  // En ouvrant la page, la pastille du menu se remet à jour (sans notification : vous avez la liste sous les yeux).
-  useEffect(() => {
-    functions.call("relever-bitbucket", { notifier: false }).catch(() => undefined);
-  }, []);
-
-  const { compte, attente, selecteur } = useCompteBitbucket();
+  // La pastille du menu compte les nouveautés de la relève planifiée : l’ouverture la remet à zéro, sans relire les états.
+  useNouveautesVues("bitbucket");
+  const { compte, attente, enAttente, selecteur } = useCompteBitbucket();
   const [recherche, setRecherche] = usePageState<string>("bitbucket.recherche", "");
 
   const depots = useEtat<{ depots: Depot[] }>(
@@ -56,7 +54,7 @@ export default function DepotsBitbucket() {
     >
       <PageSection
         title="Dépôts"
-        state={depots.error ? "error" : depots.loading && !depots.data ? "loading" : "ready"}
+        state={depots.error && !depots.data ? "error" : (depots.loading || enAttente) && !depots.data ? "loading" : "ready"}
         onRetry={depots.reload}
         empty={
           depots.data && liste.length === 0

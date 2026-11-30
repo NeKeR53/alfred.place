@@ -1,10 +1,9 @@
 import { db, functions, shell } from "@alfred/sdk";
 import { comptes, releverComptes } from "../lib/releve";
 
-/** Compteur des notifications Confluence non lues, et notification quand il en arrive. */
+/** Ajoute au compteur de Confluence les notifications qui viennent d’arriver, et prévient. */
 export default async function ({ notifier = true }: { notifier?: boolean }) {
-  let arrivees = 0;
-  const { total, erreurs } = await releverComptes(await comptes("confluence"), "confluence", async (compte) => {
+  const resultat = await releverComptes(await comptes("confluence"), "confluence", async (compte) => {
     const { nonLues } = await functions.call<{ nonLues: number | null }>("compter-notifications-confluence", {
       instance: compte.id,
     });
@@ -15,18 +14,15 @@ export default async function ({ notifier = true }: { notifier?: boolean }) {
       "INSERT INTO atlassian_reglages (cle, valeur) VALUES (?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur",
       [marque, String(actuel)],
     );
-    const ecart = avant ? actuel - Number(avant.valeur) : 0;
-    if (ecart > 0) {
-      arrivees += ecart;
-      if (notifier) {
-        await shell.notify({
-          title: ecart === 1 ? "Une nouvelle notification Confluence" : `${ecart} nouvelles notifications Confluence`,
-          description: `${actuel} non lue${actuel > 1 ? "s" : ""} au total sur ${compte.label}.`,
-          tone: "info",
-        });
-      }
+    const ecart = avant ? Math.max(0, actuel - Number(avant.valeur)) : 0;
+    if (ecart > 0 && notifier) {
+      await shell.notify({
+        title: ecart === 1 ? "Une nouvelle notification Confluence" : `${ecart} nouvelles notifications Confluence`,
+        description: `${actuel} non lue${actuel > 1 ? "s" : ""} au total sur ${compte.label}.`,
+        tone: "info",
+      });
     }
-    return actuel;
+    return { total: actuel, nouveaux: ecart };
   });
-  return { nonLues: total, nouvelles: arrivees, erreurs };
+  return { nonLues: resultat.total, nouvelles: resultat.nouveaux, erreurs: resultat.erreurs };
 }

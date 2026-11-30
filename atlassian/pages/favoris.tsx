@@ -1,13 +1,16 @@
+// Recette : ListDetail (dépôts favoris)
 import { Row } from "@alfred/kit";
 import { db, useAsync, usePageState } from "@alfred/sdk";
 import { Page, PageSection } from "socle-ui";
 import { type Depot, ListeDepots, ouvrirDepot, separerDepot, useCompteBitbucket } from "../lib/bitbucket-commun";
 import { useEtat } from "../lib/etat";
 import { RechercheRetenue } from "../lib/recherche-retenue";
+import { useNouveautesVues } from "../lib/nouveautes";
 
 /** Onglet « Favoris » : les dépôts marqués d’une étoile. */
 export default function FavorisBitbucket() {
-  const { compte, attente, selecteur } = useCompteBitbucket();
+  useNouveautesVues("bitbucket");
+  const { compte, attente, enAttente, selecteur } = useCompteBitbucket();
   const [recherche, setRecherche] = usePageState<string>("bitbucket.favoris.recherche", "");
   const plier = (texte: string) => texte.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("fr");
   const mots = plier(recherche).split(/\s+/).filter(Boolean);
@@ -62,10 +65,10 @@ export default function FavorisBitbucket() {
     >
       <PageSection
         title="Favoris"
-        state={favoris.error ? "error" : favoris.loading && !favoris.data ? "loading" : "ready"}
+        state={favoris.error ? "error" : enAttente || (favoris.loading && !favoris.data) ? "loading" : "ready"}
         onRetry={favoris.reload}
         empty={
-          favoris.data && lignes.length === 0
+          !enAttente && favoris.data && lignes.length === 0
             ? {
                 title: lignesFavoris.length === 0 ? "Aucun dépôt favori" : "Aucun favori ne correspond",
                 description:

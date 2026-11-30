@@ -32,14 +32,14 @@ function resumeTicket(issue: Objet | undefined) {
 
 /** Un ticket Jira complet : tous ses champs (modifiables ou non), description, commentaires, liens, sous-tâches, temps passé, historique. */
 export default async function (entree: Entree) {
-  if (await aucunCompte("jira")) return { ticket: null };
+  if (await aucunCompte("jira")) return { cle: entree.cle, introuvable: true };
   const jira = client("jira", { instance: entree.instance });
   const cle = entree.cle.trim();
   if (!cle) throw new Error("La clé du ticket est vide.");
   const base = `/rest/api/2/issue/${encodeURIComponent(cle)}`;
 
   const reponse = await jira.get<Objet>(base, { expand: "names,schema,editmeta,renderedFields,changelog" });
-  if (reponse.status === 404) return { ticket: null };
+  if (reponse.status === 404) return { cle: entree.cle, introuvable: true };
   if (!reponse.ok) erreurAtlassian("Jira", reponse);
 
   const [rTransitions, rTravail] = await Promise.all([
@@ -176,5 +176,6 @@ export default async function (entree: Entree) {
     })),
   };
 
-  return { ticket };
+  // Le ticket lui-même : il met à jour l’entité « ticket », donc la liste qui le montre.
+  return { ...ticket, introuvable: false };
 }

@@ -69,24 +69,28 @@ export async function prevenir(
 }
 
 /**
- * Relève chaque compte, additionne les compteurs et met à jour la pastille de la page.
+ * Relève chaque compte et ajoute ses nouveautés à la pastille de la page.
+ * La pastille compte ce qui est arrivé depuis la dernière visite : la page la remet à zéro quand elle s’affiche.
  * Un compte en erreur ne bloque pas les autres ; si tous échouent, l’erreur remonte.
  */
 export async function releverComptes(
   liste: Compte[],
   page: string,
-  relever: (compte: Compte) => Promise<number>,
-): Promise<{ total: number; erreurs: string[] }> {
+  relever: (compte: Compte) => Promise<{ total: number; nouveaux: number }>,
+): Promise<{ total: number; nouveaux: number; erreurs: string[] }> {
   let total = 0;
+  let nouveaux = 0;
   const erreurs: string[] = [];
   for (const compte of liste) {
     try {
-      total += await relever(compte);
+      const releve = await relever(compte);
+      total += releve.total;
+      nouveaux += releve.nouveaux;
     } catch (erreur) {
       erreurs.push(`${compte.label} : ${(erreur as Error).message}`);
     }
   }
+  if (nouveaux > 0) await badge.increment(nouveaux, { page });
   if (liste.length > 0 && erreurs.length === liste.length) throw new Error(erreurs.join(" ; "));
-  if (erreurs.length === 0) await badge.set(total, { page });
-  return { total, erreurs };
+  return { total, nouveaux, erreurs };
 }

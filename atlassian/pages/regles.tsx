@@ -1,8 +1,10 @@
+// Recette : ListDetail (règles Jira)
 import { db, functions, notifyActionError, shell, useAsync } from "@alfred/sdk";
 import { Pencil, Play, Plus, Power, Trash2 } from "lucide-react";
 import { ListPage, type StatusMap, useOpenForm } from "socle-ui";
 import { ACTIONS_REGLE, decrireCriteres, lireTags, type Regle } from "../lib/regles";
 import { formulaireRegle } from "../lib/regles-ui";
+import { useNouveautesVues } from "../lib/nouveautes";
 
 const ACTIONS: StatusMap = ACTIONS_REGLE;
 
@@ -12,6 +14,7 @@ interface Ligne extends Regle {
 
 /** Règles Jira : critères, question tranchée sur l’ordinateur, puis action. */
 export default function ReglesPage() {
+  useNouveautesVues("jira");
   const openForm = useOpenForm();
   const regles = useAsync(
     async () =>
@@ -100,7 +103,7 @@ export default function ReglesPage() {
           },
         },
       ]}
-      isLoading={regles.loading}
+      isLoading={regles.refreshing}
       hasError={Boolean(regles.error)}
       onRetry={regles.reload}
       onActionError={notifyActionError}

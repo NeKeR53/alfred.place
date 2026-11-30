@@ -1,15 +1,17 @@
+// Recette : ListDetail (dépôt ouvert dans son onglet)
 import { Row, Stack, Text } from "@alfred/kit";
 import { db, notifyActionError, shell, useAsync, usePageContext, usePageState, usePeerMessage } from "@alfred/sdk";
 import { Download, ExternalLink, Lightbulb, RefreshCw, Star } from "lucide-react";
 import { useEffect, useState } from "react";
-import { ActionBar, Button, Code, Modal, Link, List, Page, PageSection, Select, TabPanel, Tabs } from "socle-ui";
+import { ActionBar, Button, Code, Modal, Link, List, Page, PageSection, Select } from "socle-ui";
 import { Markdown } from "socle-ui/markdown";
 import { expliquerFichier } from "../lib/assistant";
-import { type Branche, type Depot, ListePrs, lireVueDepot, type Pr, separerDepot } from "../lib/bitbucket-commun";
+import { type Branche, type Depot, ListePrs, lireVueDepot, ouvrirRubriqueDepot, type Pr, RUBRIQUES_DEPOT, type RubriqueDepot, separerDepot } from "../lib/bitbucket-commun";
 import { AllerAuFichier, type Commit, ContenuFichier, DernierCommit, type Fichier, ListeCommits, ListeFichiers, Readme } from "../lib/bitbucket-vues";
 import { useEtat } from "../lib/etat";
 import { PullRequestModale } from "../lib/pull-request-modale";
-import { useJugements } from "../lib/progressif";
+import { useRisquesPr } from "../lib/progressif";
+import { useNouveautesVues } from "../lib/nouveautes";
 
 type Fenetre =
   | { kind: "fichier"; fichier: Fichier }
@@ -17,11 +19,11 @@ type Fenetre =
   | { kind: "branche"; branche: Branche }
   | { kind: "cloner"; liens: Array<{ nom: string; url: string }> };
 
-type OngletDepot = "code" | "prs" | "branches" | "commits";
-
 export default function DepotOuvert() {
+  useNouveautesVues("bitbucket");
   const contexte = usePageContext();
-  if (!contexte) return <Page state="loading">{null}</Page>;
+  // Le contexte de la page (dépôt ouvert) arrive au premier rendu : aucune donnée n’est attendue ici.
+  if (!contexte) return null;
   const ouverture = lireVueDepot(contexte.view?.params);
   if (ouverture) return <FicheDepot {...ouverture} />;
   return (
@@ -33,11 +35,10 @@ export default function DepotOuvert() {
   );
 }
 
-function FicheDepot({ instance: compte, depot: depotCle }: { instance: string; depot: string }) {
+function FicheDepot({ instance: compte, depot: depotCle, rubrique }: { instance: string; depot: string; rubrique: RubriqueDepot }) {
   const [fenetre, setFenetre] = useState<Fenetre | null>(null);
   const [prOuverte, setPrOuverte] = useState<Pr | null>(null);
   const memoire = `${compte}|${depotCle}`;
-  const [onglet, setOnglet] = usePageState<OngletDepot>(`onglet:${memoire}`, "code");
   const [branche, setBranche] = usePageState<string>(`branche:${memoire}`, "");
   const [chemin, setChemin] = usePageState<string>(`chemin:${memoire}`, "");
 
@@ -60,6 +61,11 @@ function FicheDepot({ instance: compte, depot: depotCle }: { instance: string; d
   const clesFavorites = new Set((Array.isArray(favoris.data) ? favoris.data : []).map((favori) => favori.cle));
 
   const cible = separerDepot(depotCle);
+  // Chaque rubrique est un onglet ouvert de la barre du haut : changer de rubrique ouvre (ou active) son onglet.
+  const onglet = rubrique;
+  const setOnglet = (suivante: RubriqueDepot) => {
+    if (suivante !== onglet) ouvrirRubriqueDepot(compte, depotCle, info.data?.depot?.nom ?? cible.depot, suivante);
+  };
   const info = useEtat<{ depot: Depot | null; branches: Branche[] }>(
     "depot",
     compte ? { instance: compte, projet: cible.projet, depot: cible.depot } : null,
@@ -89,24 +95,10 @@ function FicheDepot({ instance: compte, depot: depotCle }: { instance: string; d
       : null,
   );
 
-  // Risque des pull requests affichées, jugé sur l’ordinateur.
-  const prsAJuger = (prsDepot.data?.prs ?? []).map((pr) => ({
-    ...pr,
-    projet: pr.projet || cible?.projet || "",
-    depot: pr.depot || cible?.depot || "",
-  }));
-  const risquesPr = useJugements<{ cle: string; niveau: string; aVerifier: boolean }>(
-    "evaluer-risque-pr",
-    { instance: compte },
-    "prs",
-    prsAJuger.map((pr) => ({
-      cle: `${pr.projet}/${pr.depot}/${pr.id}`,
-      titre: pr.titre,
-      description: pr.description,
-      source: pr.source,
-      cible: pr.cible,
-      misAJour: pr.misAJour,
-    })),
+  // Risque des pull requests affichées : les jugements gardés tout de suite, « Évaluer le risque » pour les autres.
+  const risquesPr = useRisquesPr(
+    compte,
+    (prsDepot.data?.prs ?? []).map((pr) => ({ ...pr, projet: pr.projet || cible?.projet || "", depot: pr.depot || cible?.depot || "" })),
   );
   const risques = risquesPr.resultats;
 
@@ -263,7 +255,14 @@ function FicheDepot({ instance: compte, depot: depotCle }: { instance: string; d
     );
   } else if (onglet === "prs") {
     contenu = (
-      <PageSection title={`Pull requests (${prs.length})`}>
+      <PageSection
+        title={`Pull requests (${prs.length})`}
+        actions={
+          risquesPr.aJuger
+            ? [{ id: "risque", label: `Évaluer le risque (${risquesPr.aJuger})`, isDisabled: risquesPr.enCours, onPress: risquesPr.juger }]
+            : undefined
+        }
+      >
         <ListePrs prs={prs} risques={risques} onOuvrir={(pr) => setPrOuverte({ ...pr, projet: cible.projet, depot: cible.depot })} />
       </PageSection>
     );
@@ -300,34 +299,16 @@ function FicheDepot({ instance: compte, depot: depotCle }: { instance: string; d
   }
 
   return (
-    <Page state={info.error ? "error" : "ready"} onRetry={info.reload}>
-      <PageSection
-        title={`${cible.projet} / ${depotInfo?.nom ?? cible.depot}`}
-        description={[depotInfo?.description || depotInfo?.projetNom, statut].filter(Boolean).join(" · ") || undefined}
-        empty={
-          !info.loading && !depotInfo && !info.error
-            ? { title: "Dépôt introuvable", description: "Il a peut-être été renommé ou vous n’y avez plus accès." }
-            : undefined
-        }
-      >
-        <Row gap="sm" justify="between" wrap>
-          <Tabs
-            id="rubriques-depot"
-            pageTitle={depotInfo?.nom ?? cible.depot}
-            items={[
-              { id: "code", label: "Code" },
-              { id: "prs", label: `Pull requests (${prs.length})` },
-              { id: "branches", label: `Branches (${branches.length})` },
-              { id: "commits", label: "Commits" },
-            ]}
-            selectedId={onglet}
-            onSelectionChange={(id) => setOnglet(id as OngletDepot)}
-          />
-          <ActionBar
-            zone="toolbar"
-            subject={`${cible.projet} / ${depotInfo?.nom ?? cible.depot}`}
-            onError={notifyActionError}
-            actions={[
+    <Page
+      state={info.error ? "error" : "ready"}
+      onRetry={info.reload}
+      actions={[
+              // Les autres rubriques du dépôt, chacune dans son onglet de la barre du haut.
+              ...RUBRIQUES_DEPOT.filter((r) => r.id !== onglet).map((r) => ({
+                id: `rubrique-${r.id}`,
+                label: r.id === "prs" ? `${r.label} (${prs.length})` : r.id === "branches" ? `${r.label} (${branches.length})` : r.label,
+                onPress: () => setOnglet(r.id),
+              })),
               {
                 id: "favori",
                 label: estFavori ? "Retirer des favoris" : "Ajouter aux favoris",
@@ -364,10 +345,20 @@ function FicheDepot({ instance: compte, depot: depotCle }: { instance: string; d
                 },
               },
             ]}
-          />
-        </Row>
+      onActionError={notifyActionError}
+    >
+      <PageSection
+        title={`${cible.projet} / ${depotInfo?.nom ?? cible.depot}`}
+        description={[depotInfo?.description || depotInfo?.projetNom, statut].filter(Boolean).join(" · ") || undefined}
+        empty={
+          !info.loading && !depotInfo && !info.error
+            ? { title: "Dépôt introuvable", description: "Il a peut-être été renommé ou vous n’y avez plus accès." }
+            : undefined
+        }
+      >
+        {null}
       </PageSection>
-      <TabPanel tabs="rubriques-depot">{depotInfo || info.loading ? contenu : null}</TabPanel>
+      {depotInfo || info.loading ? contenu : null}
       {fichier ? (
         <Modal
           isOpen

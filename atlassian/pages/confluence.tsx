@@ -1,19 +1,22 @@
+// Recette : KnowledgeBase (pages Confluence, recherche par question)
 import { Notice, Row, Stack, Text } from "@alfred/kit";
-import { ai, db, functions, notifyActionError, semantic, shell, useAsync, usePageState } from "@alfred/sdk";
+import { ai, db, notifyActionError, semantic, shell, useAsync, usePageState } from "@alfred/sdk";
 import { ArrowLeft, Bot, ExternalLink, FileText, MessageCircleQuestion, RefreshCw, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
   type Action,
   Button,
   DetailPage,
+  FormattedValue,
   Modal,
   HtmlContent,
   Link,
   List,
   Page,
+  PageGrid,
   PageSection,
-  RadioButtonGroup,
   SearchInput,
+  SegmentedControl,
   Select,
   Badge,
   useOpenForm,
@@ -23,6 +26,7 @@ import { quand } from "../lib/affichage";
 import { useEtat } from "../lib/etat";
 import { questionnerPage, resumerPage } from "../lib/assistant";
 import { texteBrut } from "../lib/ia";
+import { useNouveautesVues } from "../lib/nouveautes";
 
 interface Compte {
   id: string;
@@ -61,20 +65,6 @@ interface DetailEspace {
   pages: Array<{ id: string; titre: string; misAJour: string | null; auteur: string; sousPages: number }>;
 }
 
-function dateLongue(date: string | null): string {
-  if (!date) return "";
-  const valeur = new Date(date);
-  if (Number.isNaN(valeur.getTime())) return "";
-  return new Intl.DateTimeFormat("fr-FR", { dateStyle: "long" }).format(valeur);
-}
-
-function taille(octets: number): string {
-  if (!octets) return "";
-  if (octets < 1024) return `${octets} o`;
-  if (octets < 1024 * 1024) return `${Math.round(octets / 1024)} ko`;
-  return `${(octets / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`;
-}
-
 function ListePages({
   pages,
   onOuvrir,
@@ -104,11 +94,8 @@ function ListePages({
 }
 
 export default function ConfluencePage() {
-  // En ouvrant la page, la pastille du menu se remet à jour (sans notification : vous avez la liste sous les yeux).
-  useEffect(() => {
-    functions.call("relever-confluence", { notifier: false }).catch(() => undefined);
-  }, []);
-
+  // La pastille du menu compte les nouveautés de la relève planifiée : l’ouverture la remet à zéro, sans relire les états.
+  useNouveautesVues("confluence");
   const [compteChoisi, setCompteChoisi] = usePageState<string>("confluence.compte", "");
   const [recherche, setRecherche] = usePageState<string>("confluence.recherche", "");
   const openForm = useOpenForm();
@@ -301,9 +288,9 @@ export default function ConfluencePage() {
     </Modal>
   ) : null;
 
-  if (comptes.loading && !comptes.data) return <Page state="loading">{null}</Page>;
-
-  if (comptes.error || listeComptes.length === 0) {
+  // Comptes pas encore lus : la page s’affiche (barre, recherche, actions) ; chaque bloc attend sa propre donnée.
+  const attenteComptes = !comptes.data && !comptes.error;
+  if ((comptes.error && !comptes.data) || (comptes.data && listeComptes.length === 0)) {
     return (
       <Page state={comptes.error ? "error" : "ready"} onRetry={comptes.reload}>
         <PageSection
@@ -335,9 +322,9 @@ export default function ConfluencePage() {
         meta={
           pageComplete
             ? [
-                pageComplete.auteur ? `Modifiée par ${pageComplete.auteur}` : "",
-                dateLongue(pageComplete.misAJour),
-                pageComplete.version > 0 ? `version ${pageComplete.version}` : "",
+                pageComplete.auteur ? `Modifiée par ${pageComplete.auteur}` : null,
+                pageComplete.misAJour ? <FormattedValue key="date" type="date" value={pageComplete.misAJour} /> : null,
+                pageComplete.version > 0 ? `version ${pageComplete.version}` : null,
               ].filter(Boolean)
             : undefined
         }
@@ -465,7 +452,7 @@ export default function ConfluencePage() {
                   items={pageComplete.pieces.map((piece) => ({
                     id: piece.id,
                     title: piece.nom,
-                    subtitle: taille(piece.taille) || undefined,
+                    meta: piece.taille ? <FormattedValue type="bytes" value={piece.taille} /> : undefined,
                   }))}
                   onAction={(id) => {
                     const piece = pageComplete.pieces.find((element) => element.id === id);
@@ -488,10 +475,15 @@ export default function ConfluencePage() {
         label={espace ? "cet espace" : "les pages Confluence"}
         onChange={({ text }) => setRecherche(text.trim())}
       />
-      <RadioButtonGroup label="Type de recherche" hideLabel orientation="horizontal" value={mode} onChange={setMode}>
-        <RadioButtonGroup.Option value="mots">Par les mots</RadioButtonGroup.Option>
-        <RadioButtonGroup.Option value="sens">Par le sens</RadioButtonGroup.Option>
-      </RadioButtonGroup>
+      <SegmentedControl
+        label="Type de recherche"
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "mots", label: "Par les mots" },
+          { value: "sens", label: "Par le sens" },
+        ]}
+      />
       <Select
         label="Espace"
         hideLabel
@@ -638,14 +630,17 @@ export default function ConfluencePage() {
       <>
         <PageSection
           title="Récemment mises à jour"
-          state={pages.error ? "error" : pages.loading && !pages.data ? "loading" : "ready"}
+          description="Les dernières pages modifiées dans vos espaces."
+          state={pages.error && !pages.data ? "error" : (pages.loading || attenteComptes) && !pages.data ? "loading" : "ready"}
           onRetry={pages.reload}
           empty={pages.data && recentes.length === 0 ? { title: "Aucune page récente" } : undefined}
         >
           <ListePages pages={recentes} onOuvrir={ouvrirPage} avecEspace label="Pages récentes" />
         </PageSection>
+        <PageGrid>
         <PageSection
           title="Vos favoris"
+          description="Les pages marquées d’une étoile."
           empty={
             listeFavoris.length === 0
               ? { title: "Aucun favori", description: "Ouvrez une page puis l’étoile pour la retrouver ici." }
@@ -659,7 +654,13 @@ export default function ConfluencePage() {
             onAction={ouvrirPage}
           />
         </PageSection>
-        <PageSection title="Espaces" empty={listeEspaces.length === 0 ? { title: "Aucun espace" } : undefined}>
+        <PageSection
+          title="Espaces"
+          description="Ouvrez un espace pour voir ses pages."
+          state={espaces.error && !espaces.data ? "error" : !espaces.data && (attenteComptes || espaces.loading) ? "loading" : "ready"}
+          onRetry={espaces.reload}
+          empty={espaces.data && listeEspaces.length === 0 ? { title: "Aucun espace" } : undefined}
+        >
           <List
             label="Espaces"
             selectionMode="none"
@@ -667,6 +668,7 @@ export default function ConfluencePage() {
             onAction={ouvrirEspace}
           />
         </PageSection>
+        </PageGrid>
       </>
     );
   }
