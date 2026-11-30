@@ -1,3 +1,22 @@
+## 2.2.1 — 2026-11-27
+
+- Règles de `check` d’Alfred du 2026-11-27 soir (e2550fa) : la liste des échecs montre sa relecture (`isLoading` suit `refreshing`).
+
+## 2.2.0 — 2026-11-27
+
+- Chaque écriture dit ce qu’elle change (`touches`) : « Relancer » relit seulement « etats-jobs » ; l’analyse d’un échec et la surveillance ne relisent rien.
+- Âge maximal des états (`maxAge`) : états des jobs 15 s (ils changent vite), log d’un build 10 s, recherche de jobs et comptes 15 min.
+- L’analyse d’un log (`lib/analyse.ts`) et la lecture des états pour les fonctions (`lib/etats-jobs.ts`) sont sorties des fichiers que les pages importent : une page ne lit plus Jenkins, même par un fichier voisin.
+- Le choix de la vue du tableau passe dans une liste de la barre d’outils, plus des onglets dans le contenu.
+- Le tableau de bord part de la recette Tableau de suivi ; Échecs, de la recette File de tri.
+
+## 2.1.0 — 2026-11-27
+
+- Le tableau de bord s’abonne à l’état partagé « etats-jobs » (liste d’entités « job ») : Jenkins est relu toutes les 15 secondes par le cœur, une seule fois pour toutes les pages, même tableau fermé. La page ne relit plus Jenkins elle-même.
+- La barre, les vues et les actions s’affichent tout de suite ; seul le bloc des jobs attend, la première fois.
+- La recherche de jobs et les logs passent par les états « recherche-jobs » et « log-build ». Le log d’un build en cours est relu toutes les 3 secondes, seulement pendant que sa fenêtre est ouverte.
+- Comptes relus toutes les 15 minutes.
+
 ## 2.0.3 — 2026-11-27
 
 - La barre d’avancement et la ligne d’état s’affichent de nouveau avec un Alfred plus ancien (socle-ui avant 1.25.0) : elles restent dans le bloc, sous la note. Avec socle-ui 1.25.0 ou plus récente, elles sont collées en bas du bloc, comme avant.

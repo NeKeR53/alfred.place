@@ -1,6 +1,8 @@
 import { db, shell } from "@alfred/sdk";
-import { analyserBuild, recompterNonLus } from "../lib/rapport";
-import { lireEtats, lireToutesCartes, nomCourt } from "../lib/tableau";
+import { analyserBuild } from "../lib/analyse";
+import { recompterNonLus } from "../lib/rapport";
+import { lireEtats } from "../lib/etats-jobs";
+import { lireToutesCartes, nomCourt } from "../lib/tableau";
 
 /** Seuls les échecs récents sont analysés d’eux-mêmes : les plus anciens restent à la demande. */
 const FENETRE = 24 * 3600_000;

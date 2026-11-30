@@ -1,5 +1,5 @@
 import { Stack, Text } from "@alfred/kit";
-import { functions, useAsync } from "@alfred/sdk";
+import { useAlfredState } from "@alfred/sdk";
 import { useState } from "react";
 import { Button, Modal, EmptyState, List, SearchInput, Select } from "socle-ui";
 import { type Compte, etatCouleur, type JobTrouve } from "./tableau";
@@ -20,15 +20,10 @@ export function ChoixJobs({ comptes, dejaSuivis, vue, onAjouter, onClose }: Prop
   const [choisis, setChoisis] = useState<Set<string>>(new Set());
   const [envoi, setEnvoi] = useState(false);
 
-  const resultats = useAsync(
-    () =>
-      functions.call<{ total: number; jobs: JobTrouve[] }>("chercher-jobs", {
-        ...(instance ? { instance } : {}),
-        texte: recherche,
-        limite: 100,
-      }),
-    [instance, recherche],
-  );
+  const resultats = useAlfredState<{ total: number; jobs: JobTrouve[] }>("recherche-jobs", {
+    params: { texte: recherche, limite: 100 },
+    ...(instance ? { instance } : {}),
+  });
   const jobs = resultats.data?.jobs ?? [];
 
   const ajouter = async () => {
@@ -94,8 +89,8 @@ export function ChoixJobs({ comptes, dejaSuivis, vue, onAjouter, onClose }: Prop
               label="Jobs Jenkins"
               selectionMode="multiple"
               isLoading={resultats.loading}
-              hasError={Boolean(resultats.error)}
-              onRetry={resultats.reload}
+              hasError={Boolean(resultats.error) && !resultats.data}
+              onRetry={() => void resultats.refresh()}
               selectedKeys={choisis}
               onSelectionChange={(cles) =>
                 setChoisis(

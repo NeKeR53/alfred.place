@@ -1,4 +1,4 @@
-import { db, functions } from "@alfred/sdk";
+import { db } from "@alfred/sdk";
 
 export interface Vue {
   id: string;
@@ -108,23 +108,6 @@ export function dossierDe(chemin: string): string {
 
 export const cleEtat = (instance: string, job: string) => `${instance}\u0000${job}`;
 
-/** États de toutes les cartes, lus compte par compte. */
-export async function lireEtats(cartes: Carte[]): Promise<Map<string, EtatJob>> {
-  const parCompte = new Map<string, string[]>();
-  for (const carte of cartes) parCompte.set(carte.instance, [...(parCompte.get(carte.instance) ?? []), carte.job]);
-  const etats = new Map<string, EtatJob>();
-  await Promise.all(
-    [...parCompte].map(async ([instance, jobs]) => {
-      const { jobs: lus } = await functions.call<{ jobs: EtatJob[] }>("lire-etats-jobs", {
-        ...(instance ? { instance } : {}),
-        jobs: [...new Set(jobs)],
-      });
-      for (const etat of lus) etats.set(cleEtat(instance, etat.chemin), etat);
-    }),
-  );
-  return etats;
-}
-
 export const lireVues = () => db.query<Vue>("SELECT id, nom, position FROM jenkins_vues ORDER BY position, cree_le");
 
 export const lireCartes = (vue: string) =>
@@ -173,8 +156,3 @@ export async function enregistrerOrdre(ids: string[]) {
 /** Toutes les cartes de toutes les vues : leurs états se lisent en un seul lot. */
 export const lireToutesCartes = () =>
   db.query<Carte>("SELECT id, vue_id, instance, job, position FROM jenkins_cartes ORDER BY position, ajoute_le");
-
-/** Nombre de jobs suivis (comptés une fois) dont un build tourne ou attend en file. */
-export function compterEnCours(etats: Map<string, EtatJob>): number {
-  return [...etats.values()].filter((etat) => etat.dernier?.enCours || etat.enFile).length;
-}

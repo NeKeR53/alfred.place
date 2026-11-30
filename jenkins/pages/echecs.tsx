@@ -1,3 +1,4 @@
+// Recette : TriageQueue (rapports d’échec qui arrivent, lus un par un)
 import { functions, notifyActionError, useAsync, usePageState } from "@alfred/sdk";
 import { CheckCheck, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -139,7 +140,7 @@ export default function Echecs() {
           onPress: () => supprimerRapport(r.id),
         },
       ]}
-      isLoading={rapports.loading}
+      isLoading={rapports.refreshing}
       hasError={Boolean(rapports.error)}
       onRetry={rapports.reload}
       onActionError={notifyActionError}

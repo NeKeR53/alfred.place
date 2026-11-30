@@ -1,4 +1,4 @@
-import { functions, useAsync } from "@alfred/sdk";
+import { useAlfredState } from "@alfred/sdk";
 import { RotateCw } from "lucide-react";
 import { useEffect } from "react";
 import { EmptyState, LogViewer } from "socle-ui";
@@ -13,19 +13,21 @@ interface Log {
   url: string | null;
 }
 
-/** Log d’un build, relu toutes les trois secondes tant que le build tourne. */
+/** Log d’un build (état partagé « log-build »), relu toutes les trois secondes tant que le build tourne. */
 export function JournalBuild({ instance, job, build }: { instance: string; job: string; build?: number }) {
-  const log = useAsync(
-    () => functions.call<Log>("lire-log", { ...(instance ? { instance } : {}), job, ...(build ? { build } : {}) }),
-    [instance, job, build],
-  );
+  const log = useAlfredState<Log>("log-build", {
+    params: { job, ...(build ? { build } : {}) },
+    ...(instance ? { instance } : {}),
+  });
   const enCours = log.data?.enCours ?? false;
 
+  // Un log vivant : la modale demande une relecture tant que le build tourne, et seulement pendant qu’elle est ouverte.
+  const { refresh } = log;
   useEffect(() => {
     if (!enCours) return;
-    const minuterie = setInterval(log.reload, 3000);
+    const minuterie = setInterval(() => void refresh(), 3000);
     return () => clearInterval(minuterie);
-  }, [enCours, log.reload]);
+  }, [enCours, refresh]);
 
   const texte = log.data?.texte ?? "";
   const lignes = [
@@ -37,7 +39,7 @@ export function JournalBuild({ instance, job, build }: { instance: string; job: 
       label={log.data ? `Log du build n° ${log.data.numero}` : "Log du build"}
       lines={lignes}
       live={enCours}
-      loading={!log.data && !log.error}
+      loading={log.loading}
       timestamps={false}
       empty={
         log.error ? (
@@ -51,7 +53,7 @@ export function JournalBuild({ instance, job, build }: { instance: string; job: 
           <EmptyState size="compact" title="Le log est vide" />
         )
       }
-      actions={() => [{ id: "relire", label: "Relire le log", icon: <RotateCw size={16} />, onPress: log.reload }]}
+      actions={() => [{ id: "relire", label: "Relire le log", icon: <RotateCw size={16} />, onPress: () => void log.refresh() }]}
     />
   );
 }

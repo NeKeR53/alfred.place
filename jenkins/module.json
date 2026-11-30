@@ -1,58 +1,54 @@
 {
-  "clients": [
+  "id": "jenkins",
+  "name": "Jenkins",
+  "version": "2.2.1",
+  "description": "Tableau de bord des jobs Jenkins suivis : état en direct, logs et relance, en plusieurs vues.",
+  "sections": [
     {
-      "client": {
-        "headers": {
-          "Accept": "application/json"
-        },
-        "label": "Jenkins",
-        "methods": [
-          {
-            "help": "Dans Jenkins : votre nom en haut à droite, Configurer (ou Security), puis « Add new token ». Votre identifiant Jenkins, et ce jeton comme mot de passe.",
-            "id": "jeton",
-            "label": "Identifiant et jeton d’API",
-            "tokenPage": "{url}/me/configure",
-            "type": "basic",
-            "urlExample": "https://jenkins.entreprise.fr"
-          }
-        ],
-        "testPath": "/me/api/json?tree=id,fullName"
-      },
-      "help": "Indiquez l’adresse de votre Jenkins, votre identifiant et un jeton d’API : dans Jenkins, cliquez sur votre nom en haut à droite, puis Security (ou Configurer) et « Add new token ».",
-      "id": "jenkins",
-      "label": "Jenkins"
+      "id": "principal",
+      "label": "Jenkins",
+      "icon": "icons/principal.svg",
+      "color": "red"
     }
   ],
-  "description": "Tableau de bord des jobs Jenkins suivis : état en direct, logs et relance, en plusieurs vues.",
+  "pages": [
+    {
+      "id": "tableau-de-bord",
+      "title": "Tableau de bord",
+      "icon": "layout-dashboard",
+      "description": "Cartes des jobs Jenkins suivis : état, dernier build, logs et relance, réparties en vues réorganisables.",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "uses": {
+        "clients": [
+          "jenkins"
+        ],
+        "functions": [
+          "comptes-jenkins",
+          "chercher-jobs",
+          "lire-etats-jobs",
+          "lire-log",
+          "relancer-job"
+        ]
+      }
+    },
+    {
+      "id": "echecs",
+      "title": "Échecs",
+      "icon": "stethoscope",
+      "description": "Rapports d’analyse des builds en échec : pourquoi le build a échoué, ce qui s’est passé et comment corriger.",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      }
+    }
+  ],
   "functions": [
     {
-      "description": "Liste les comptes Jenkins reliés à l’espace (nom et identifiant, sans adresse ni secret).",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {},
-          "name": "Un compte Jenkins",
-          "output": {
-            "comptes": [
-              {
-                "default": true,
-                "id": "equipe",
-                "label": "Jenkins de l’équipe"
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "aucun": true
-          },
-          "name": "Aucun compte relié",
-          "output": {
-            "comptes": []
-          }
-        }
-      ],
       "id": "comptes-jenkins",
+      "description": "Liste les comptes Jenkins reliés à l’espace (nom et identifiant, sans adresse ni secret).",
       "input": {
         "properties": {},
         "required": [],
@@ -88,107 +84,54 @@
         ],
         "type": "object"
       },
-      "state": "comptes",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "comptes"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Liste les comptes Jenkins"
-        }
-      ],
       "tool": false,
       "uses": {
         "clients": [
           "jenkins"
         ]
-      }
-    },
-    {
-      "description": "Cherche des jobs Jenkins par leur nom ou leur dossier, à n’importe quelle profondeur de dossiers, de dossiers d’organisation et de pipelines multibranches : trois niveaux par demande, puis chaque dossier du dernier niveau est relu (200 demandes au plus, gardées une minute).",
+      },
       "effect": "read",
-      "examples": [
+      "state": "comptes",
+      "tests": [
         {
+          "name": "Liste les comptes Jenkins",
           "input": {},
-          "name": "Cinq jobs",
-          "output": {
-            "incomplet": false,
-            "jobs": [
-              {
-                "chemin": "api-facturation/main",
-                "dossier": "api-facturation",
-                "etat": "blue",
-                "nom": "main",
-                "url": "https://jenkins.exemple.fr/job/api-facturation/job/main/"
-              },
-              {
-                "chemin": "deploiement-prod",
-                "dossier": "",
-                "etat": "blue_anime",
-                "nom": "deploiement-prod",
-                "url": "https://jenkins.exemple.fr/job/deploiement-prod/"
-              },
-              {
-                "chemin": "front-web",
-                "dossier": "",
-                "etat": "red",
-                "nom": "front-web",
-                "url": "https://jenkins.exemple.fr/job/front-web/"
-              },
-              {
-                "chemin": "outils/migration-donnees",
-                "dossier": "outils",
-                "etat": "notbuilt",
-                "nom": "migration-donnees",
-                "url": "https://jenkins.exemple.fr/job/outils/job/migration-donnees/"
-              },
-              {
-                "chemin": "qualite/tests-nocturnes",
-                "dossier": "qualite",
-                "etat": "yellow",
-                "nom": "tests-nocturnes",
-                "url": "https://jenkins.exemple.fr/job/qualite/job/tests-nocturnes/"
-              }
-            ],
-            "total": 5
-          }
-        },
-        {
-          "input": {
-            "texte": "factu"
-          },
-          "name": "Recherche « factu »",
-          "output": {
-            "incomplet": false,
-            "jobs": [
-              {
-                "chemin": "api-facturation/main",
-                "dossier": "api-facturation",
-                "etat": "blue",
-                "nom": "main",
-                "url": "https://jenkins.exemple.fr/job/api-facturation/job/main/"
-              }
-            ],
-            "total": 1
-          }
-        },
-        {
-          "input": {
-            "texte": "zzz"
-          },
-          "name": "Aucun job trouvé",
-          "output": {
-            "incomplet": false,
-            "jobs": [],
-            "total": 0
+          "expect": {
+            "schema": true,
+            "has": [
+              "comptes"
+            ]
           }
         }
       ],
+      "examples": [
+        {
+          "name": "Un compte Jenkins",
+          "input": {},
+          "output": {
+            "comptes": [
+              {
+                "default": true,
+                "id": "equipe",
+                "label": "Jenkins de l’équipe"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Aucun compte relié",
+          "input": {
+            "aucun": true
+          },
+          "output": {
+            "comptes": []
+          }
+        }
+      ]
+    },
+    {
       "id": "chercher-jobs",
+      "description": "Cherche des jobs Jenkins par leur nom ou leur dossier, à n’importe quelle profondeur de dossiers, de dossiers d’organisation et de pipelines multibranches : trois niveaux par demande, puis chaque dossier du dernier niveau est relu (200 demandes au plus, gardées une minute).",
       "input": {
         "properties": {
           "instance": {
@@ -259,92 +202,213 @@
         ],
         "type": "object"
       },
-      "state": "recherche-jobs",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "jobs",
-              "total"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Liste les jobs du compte"
-        },
-        {
-          "expect": {
-            "equals": {
-              "jobs.0.chemin": "plateforme/equipes/paiement/services/api-paiement",
-              "jobs.0.dossier": "plateforme / equipes / paiement / services",
-              "total": 1
-            },
-            "schema": true
-          },
-          "input": {
-            "simulation": true,
-            "texte": "api paiement"
-          },
-          "name": "Trouve un job à quatre niveaux de dossiers (faux Jenkins)"
-        },
-        {
-          "expect": {
-            "equals": {
-              "jobs.0.chemin": "plateforme/equipes/paiement/services/batch/rapprochement-nocturne",
-              "jobs.0.nom": "rapprochement-nocturne",
-              "total": 1
-            },
-            "schema": true
-          },
-          "input": {
-            "simulation": true,
-            "texte": "rapprochement"
-          },
-          "name": "Trouve un job à cinq niveaux de dossiers (faux Jenkins)"
-        },
-        {
-          "expect": {
-            "equals": {
-              "jobs.0.chemin": "github-acme/facturation/feature%2Fexport-pdf",
-              "jobs.0.nom": "feature/export-pdf",
-              "jobs.1.chemin": "github-acme/facturation/main",
-              "total": 2
-            },
-            "schema": true
-          },
-          "input": {
-            "simulation": true,
-            "texte": "facturation"
-          },
-          "name": "Parcourt un dossier d’organisation et son pipeline multibranche (faux Jenkins)"
-        },
-        {
-          "expect": {
-            "equals": {
-              "incomplet": true,
-              "jobs.0.chemin": "front-web",
-              "total": 6
-            },
-            "schema": true
-          },
-          "input": {
-            "simulation": true
-          },
-          "name": "Trouve tous les jobs et signale le dossier refusé (faux Jenkins)"
-        }
-      ],
       "tool": false,
       "uses": {
         "clients": [
           "jenkins"
         ]
-      }
-    },
-    {
-      "description": "Lit en lot l’état actuel de plusieurs jobs Jenkins (une seule demande par dossier) : build en cours ou en file, dernier build (numéro, résultat, début, durée, durée estimée) et dernier build terminé. 200 jobs au plus.",
+      },
       "effect": "read",
+      "state": "recherche-jobs",
+      "tests": [
+        {
+          "name": "Liste les jobs du compte",
+          "input": {},
+          "expect": {
+            "schema": true,
+            "has": [
+              "jobs",
+              "total"
+            ]
+          }
+        },
+        {
+          "name": "Trouve un job à quatre niveaux de dossiers (faux Jenkins)",
+          "input": {
+            "simulation": true,
+            "texte": "api paiement"
+          },
+          "expect": {
+            "schema": true,
+            "equals": {
+              "jobs.0.chemin": "plateforme/equipes/paiement/services/api-paiement",
+              "jobs.0.dossier": "plateforme / equipes / paiement / services",
+              "total": 1
+            }
+          }
+        },
+        {
+          "name": "Trouve un job à cinq niveaux de dossiers (faux Jenkins)",
+          "input": {
+            "simulation": true,
+            "texte": "rapprochement"
+          },
+          "expect": {
+            "schema": true,
+            "equals": {
+              "jobs.0.chemin": "plateforme/equipes/paiement/services/batch/rapprochement-nocturne",
+              "jobs.0.nom": "rapprochement-nocturne",
+              "total": 1
+            }
+          }
+        },
+        {
+          "name": "Parcourt un dossier d’organisation et son pipeline multibranche (faux Jenkins)",
+          "input": {
+            "simulation": true,
+            "texte": "facturation"
+          },
+          "expect": {
+            "schema": true,
+            "equals": {
+              "jobs.0.chemin": "github-acme/facturation/feature%2Fexport-pdf",
+              "jobs.0.nom": "feature/export-pdf",
+              "jobs.1.chemin": "github-acme/facturation/main",
+              "total": 2
+            }
+          }
+        },
+        {
+          "name": "Trouve tous les jobs et signale le dossier refusé (faux Jenkins)",
+          "input": {
+            "simulation": true
+          },
+          "expect": {
+            "schema": true,
+            "equals": {
+              "incomplet": true,
+              "jobs.0.chemin": "front-web",
+              "total": 6
+            }
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Cinq jobs",
+          "input": {},
+          "output": {
+            "incomplet": false,
+            "jobs": [
+              {
+                "chemin": "api-facturation/main",
+                "dossier": "api-facturation",
+                "etat": "blue",
+                "nom": "main",
+                "url": "https://jenkins.exemple.fr/job/api-facturation/job/main/"
+              },
+              {
+                "chemin": "deploiement-prod",
+                "dossier": "",
+                "etat": "blue_anime",
+                "nom": "deploiement-prod",
+                "url": "https://jenkins.exemple.fr/job/deploiement-prod/"
+              },
+              {
+                "chemin": "front-web",
+                "dossier": "",
+                "etat": "red",
+                "nom": "front-web",
+                "url": "https://jenkins.exemple.fr/job/front-web/"
+              },
+              {
+                "chemin": "outils/migration-donnees",
+                "dossier": "outils",
+                "etat": "notbuilt",
+                "nom": "migration-donnees",
+                "url": "https://jenkins.exemple.fr/job/outils/job/migration-donnees/"
+              },
+              {
+                "chemin": "qualite/tests-nocturnes",
+                "dossier": "qualite",
+                "etat": "yellow",
+                "nom": "tests-nocturnes",
+                "url": "https://jenkins.exemple.fr/job/qualite/job/tests-nocturnes/"
+              }
+            ],
+            "total": 5
+          }
+        },
+        {
+          "name": "Recherche « factu »",
+          "input": {
+            "texte": "factu"
+          },
+          "output": {
+            "incomplet": false,
+            "jobs": [
+              {
+                "chemin": "api-facturation/main",
+                "dossier": "api-facturation",
+                "etat": "blue",
+                "nom": "main",
+                "url": "https://jenkins.exemple.fr/job/api-facturation/job/main/"
+              }
+            ],
+            "total": 1
+          }
+        },
+        {
+          "name": "Aucun job trouvé",
+          "input": {
+            "texte": "zzz"
+          },
+          "output": {
+            "incomplet": false,
+            "jobs": [],
+            "total": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "lire-etats-jobs",
+      "description": "Lit en lot l’état actuel de plusieurs jobs Jenkins (une seule demande par dossier) : build en cours ou en file, dernier build (numéro, résultat, début, durée, durée estimée) et dernier build terminé. 200 jobs au plus.",
+      "input": {
+        "properties": {
+          "instance": {
+            "description": "Compte Jenkins ; omis, celui par défaut.",
+            "type": "string"
+          },
+          "jobs": {
+            "description": "Noms complets des jobs, dossiers compris (200 au plus).",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "jobs"
+        ],
+        "type": "object"
+      },
+      "output": null,
+      "tool": false,
+      "uses": {
+        "clients": [
+          "jenkins"
+        ]
+      },
+      "effect": "read",
+      "state": "etats-jobs",
+      "tests": [
+        {
+          "name": "Lit une liste vide",
+          "input": {
+            "jobs": []
+          },
+          "expect": {
+            "schema": true,
+            "has": [
+              "jobs"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Cinq jobs suivis",
           "input": {
             "jobs": [
               "api-facturation/main",
@@ -354,7 +418,6 @@
               "outils/migration-donnees"
             ]
           },
-          "name": "Cinq jobs suivis",
           "output": {
             "jobs": [
               {
@@ -473,109 +536,19 @@
           }
         },
         {
+          "name": "Aucun job",
           "input": {
             "jobs": []
           },
-          "name": "Aucun job",
           "output": {
             "jobs": []
           }
         }
-      ],
-      "id": "lire-etats-jobs",
-      "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte Jenkins ; omis, celui par défaut.",
-            "type": "string"
-          },
-          "jobs": {
-            "description": "Noms complets des jobs, dossiers compris (200 au plus).",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "jobs"
-        ],
-        "type": "object"
-      },
-      "output": null,
-      "state": "etats-jobs",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "jobs"
-            ],
-            "schema": true
-          },
-          "input": {
-            "jobs": []
-          },
-          "name": "Lit une liste vide"
-        }
-      ],
-      "tool": false,
-      "uses": {
-        "clients": [
-          "jenkins"
-        ]
-      }
+      ]
     },
     {
-      "description": "Lit la sortie console d’un build Jenkins (le dernier si aucun numéro n’est donné), avec la fin du texte quand il est très long, et dit si le build tourne encore.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {
-            "job": "front-web"
-          },
-          "name": "Build en échec de front-web",
-          "output": {
-            "enCours": false,
-            "numero": 1210,
-            "resultat": "FAILURE",
-            "taille": 742,
-            "texte": "Started by an SCM change\nRunning as SYSTEM\nBuilding in workspace /var/jenkins_home/workspace/front-web\n > git fetch --tags --force --progress -- https://git.exemple.fr/web/front.git\nChecking out Revision 9f3c2e1 (origin/main)\n+ npm ci\nadded 1284 packages in 41s\n+ npm run lint\n> front@3.8.0 lint\n> eslint src\n\n/src/factures/Liste.tsx\n  42:7  error  'total' is assigned a value but never used  no-unused-vars\n\n✖ 1 problem (1 error, 0 warnings)\n\nBuild step 'Execute shell' marked build as failure\nFinished: FAILURE\n",
-            "tronque": false,
-            "url": "https://jenkins.exemple.fr/job/front-web/1210/"
-          }
-        },
-        {
-          "input": {
-            "job": "deploiement-prod"
-          },
-          "name": "Déploiement en cours",
-          "output": {
-            "enCours": true,
-            "numero": 87,
-            "resultat": null,
-            "taille": 410,
-            "texte": "Started by user Alexandre\n[Pipeline] Start of Pipeline\n[Pipeline] stage (Construction)\n+ ./gradlew build\nBUILD SUCCESSFUL in 2m 12s\n[Pipeline] stage (Déploiement)\n+ kubectl rollout status deployment/api -n prod\nWaiting for deployment \"api\" rollout to finish: 1 of 3 updated replicas are available...\n",
-            "tronque": false,
-            "url": "https://jenkins.exemple.fr/job/deploiement-prod/87/"
-          }
-        },
-        {
-          "input": {
-            "job": "api-facturation/main"
-          },
-          "name": "Build réussi de api-facturation/main",
-          "output": {
-            "enCours": false,
-            "numero": 482,
-            "resultat": "SUCCESS",
-            "taille": 280,
-            "texte": "Branch indexing\nRunning on agent-2\n[Pipeline] stage (Tests)\n+ mvn -B verify\nTests run: 318, Failures: 0, Errors: 0, Skipped: 2\n[INFO] BUILD SUCCESS\n[Pipeline] End of Pipeline\nFinished: SUCCESS\n",
-            "tronque": false,
-            "url": "https://jenkins.exemple.fr/job/api-facturation/job/main/482/"
-          }
-        }
-      ],
       "id": "lire-log",
+      "description": "Lit la sortie console d’un build Jenkins (le dernier si aucun numéro n’est donné), avec la fin du texte quand il est très long, et dit si le build tourne encore.",
       "input": {
         "properties": {
           "build": {
@@ -636,60 +609,83 @@
         ],
         "type": "object"
       },
-      "state": "log-build",
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "numero",
-              "texte"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Lit le log du dernier build d’un job",
-          "target": {
-            "field": "job",
-            "hint": "nom complet d’un job déjà lancé, ex. api-facturation/main",
-            "label": "Job à lire"
-          }
-        }
-      ],
       "tool": false,
       "uses": {
         "clients": [
           "jenkins"
         ]
-      }
-    },
-    {
-      "description": "Relance un job Jenkins ; un job paramétré repart avec les paramètres de son dernier build (ou ses valeurs par défaut).",
-      "effect": "write",
-      "examples": [
+      },
+      "effect": "read",
+      "state": "log-build",
+      "tests": [
         {
-          "input": {
-            "job": "front-web"
+          "name": "Lit le log du dernier build d’un job",
+          "input": {},
+          "target": {
+            "field": "job",
+            "label": "Job à lire",
+            "hint": "nom complet d’un job déjà lancé, ex. api-facturation/main"
           },
-          "name": "Relance de front-web",
-          "output": {
-            "file": "https://jenkins.exemple.fr/queue/item/5531/",
-            "lance": true,
-            "parametres": 0
-          }
-        },
-        {
-          "input": {
-            "job": "deploiement-prod"
-          },
-          "name": "Relance du déploiement avec ses paramètres",
-          "output": {
-            "file": "https://jenkins.exemple.fr/queue/item/5532/",
-            "lance": true,
-            "parametres": 2
+          "expect": {
+            "schema": true,
+            "has": [
+              "numero",
+              "texte"
+            ]
           }
         }
       ],
+      "examples": [
+        {
+          "name": "Build en échec de front-web",
+          "input": {
+            "job": "front-web"
+          },
+          "output": {
+            "enCours": false,
+            "numero": 1210,
+            "resultat": "FAILURE",
+            "taille": 742,
+            "texte": "Started by an SCM change\nRunning as SYSTEM\nBuilding in workspace /var/jenkins_home/workspace/front-web\n > git fetch --tags --force --progress -- https://git.exemple.fr/web/front.git\nChecking out Revision 9f3c2e1 (origin/main)\n+ npm ci\nadded 1284 packages in 41s\n+ npm run lint\n> front@3.8.0 lint\n> eslint src\n\n/src/factures/Liste.tsx\n  42:7  error  'total' is assigned a value but never used  no-unused-vars\n\n✖ 1 problem (1 error, 0 warnings)\n\nBuild step 'Execute shell' marked build as failure\nFinished: FAILURE\n",
+            "tronque": false,
+            "url": "https://jenkins.exemple.fr/job/front-web/1210/"
+          }
+        },
+        {
+          "name": "Déploiement en cours",
+          "input": {
+            "job": "deploiement-prod"
+          },
+          "output": {
+            "enCours": true,
+            "numero": 87,
+            "resultat": null,
+            "taille": 410,
+            "texte": "Started by user Alexandre\n[Pipeline] Start of Pipeline\n[Pipeline] stage (Construction)\n+ ./gradlew build\nBUILD SUCCESSFUL in 2m 12s\n[Pipeline] stage (Déploiement)\n+ kubectl rollout status deployment/api -n prod\nWaiting for deployment \"api\" rollout to finish: 1 of 3 updated replicas are available...\n",
+            "tronque": false,
+            "url": "https://jenkins.exemple.fr/job/deploiement-prod/87/"
+          }
+        },
+        {
+          "name": "Build réussi de api-facturation/main",
+          "input": {
+            "job": "api-facturation/main"
+          },
+          "output": {
+            "enCours": false,
+            "numero": 482,
+            "resultat": "SUCCESS",
+            "taille": 280,
+            "texte": "Branch indexing\nRunning on agent-2\n[Pipeline] stage (Tests)\n+ mvn -B verify\nTests run: 318, Failures: 0, Errors: 0, Skipped: 2\n[INFO] BUILD SUCCESS\n[Pipeline] End of Pipeline\nFinished: SUCCESS\n",
+            "tronque": false,
+            "url": "https://jenkins.exemple.fr/job/api-facturation/job/main/482/"
+          }
+        }
+      ]
+    },
+    {
       "id": "relancer-job",
+      "description": "Relance un job Jenkins ; un job paramétré repart avec les paramètres de son dernier build (ou ses valeurs par défaut).",
       "input": {
         "properties": {
           "instance": {
@@ -728,73 +724,61 @@
         ],
         "type": "object"
       },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "lance": true
-            },
-            "schema": true
-          },
-          "input": {},
-          "name": "Relance un job de test",
-          "target": {
-            "field": "job",
-            "hint": "nom complet d’un job sans danger à relancer",
-            "label": "Job de test"
-          }
-        }
-      ],
       "tool": true,
       "uses": {
         "clients": [
           "jenkins"
         ]
-      }
-    },
-    {
-      "description": "Compte les jobs suivis (toutes vues confondues) dont un build tourne ou attend en file, et affiche ce nombre en pastille sur l’entrée Jenkins du menu.",
-      "effect": "read",
-      "id": "compter-en-cours",
-      "input": {
-        "properties": {},
-        "required": [],
-        "type": "object"
       },
-      "output": {
-        "properties": {
-          "enCours": {
-            "type": "integer"
-          },
-          "suivis": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "enCours",
-          "suivis"
-        ],
-        "type": "object"
-      },
+      "effect": "write",
       "tests": [
         {
-          "expect": {
-            "has": [
-              "enCours",
-              "suivis"
-            ],
-            "schema": true
-          },
+          "name": "Relance un job de test",
           "input": {},
-          "name": "Compte les jobs en cours"
+          "target": {
+            "field": "job",
+            "label": "Job de test",
+            "hint": "nom complet d’un job sans danger à relancer"
+          },
+          "expect": {
+            "schema": true,
+            "equals": {
+              "lance": true
+            }
+          }
         }
       ],
-      "tool": false
+      "examples": [
+        {
+          "name": "Relance de front-web",
+          "input": {
+            "job": "front-web"
+          },
+          "output": {
+            "file": "https://jenkins.exemple.fr/queue/item/5531/",
+            "lance": true,
+            "parametres": 0
+          }
+        },
+        {
+          "name": "Relance du déploiement avec ses paramètres",
+          "input": {
+            "job": "deploiement-prod"
+          },
+          "output": {
+            "file": "https://jenkins.exemple.fr/queue/item/5532/",
+            "lance": true,
+            "parametres": 2
+          }
+        }
+      ],
+      "touches": [
+        "etats-jobs"
+      ]
     },
     {
-      "description": "Analyse le log d’un build Jenkins en échec (le dernier si aucun numéro n’est donné) et rend un rapport : pourquoi il a échoué, ce qui s’est passé, pistes de correction et lignes du log en cause. Le rapport est rangé dans l’onglet Échecs ; un rapport déjà fait pour ce build est refait.",
-      "effect": "write",
       "id": "analyser-echec",
+      "description": "Analyse le log d’un build Jenkins en échec (le dernier si aucun numéro n’est donné) et rend un rapport : pourquoi il a échoué, ce qui s’est passé, pistes de correction et lignes du log en cause. Le rapport est rangé dans l’onglet Échecs ; un rapport déjà fait pour ce build est refait.",
       "input": {
         "properties": {
           "build": {
@@ -911,33 +895,34 @@
         ],
         "type": "object"
       },
+      "tool": true,
+      "effect": "write",
       "tests": [
         {
+          "name": "Analyse l’échec d’un job",
+          "input": {},
+          "target": {
+            "field": "job",
+            "label": "Job en échec",
+            "hint": "nom complet d’un job dont le dernier build a échoué, ex. front-web"
+          },
           "expect": {
-            "equals": {
-              "statut": "prete"
-            },
+            "schema": true,
             "has": [
               "cause",
               "titre"
             ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Analyse l’échec d’un job",
-          "target": {
-            "field": "job",
-            "hint": "nom complet d’un job dont le dernier build a échoué, ex. front-web",
-            "label": "Job en échec"
+            "equals": {
+              "statut": "prete"
+            }
           }
         }
       ],
-      "tool": true
+      "touches": []
     },
     {
-      "description": "Surveille les jobs du tableau : quand le dernier build d’un job a échoué (dans les dernières 24 heures) et n’a pas encore de rapport, analyse son log, prévient l’utilisateur avec la cause de l’échec et met le nombre de rapports non lus sur l’onglet Échecs. Deux analyses au plus par passage.",
-      "effect": "write",
       "id": "surveiller-echecs",
+      "description": "Surveille les jobs du tableau : quand le dernier build d’un job a échoué (dans les dernières 24 heures) et n’a pas encore de rapport, analyse son log, prévient l’utilisateur avec la cause de l’échec et met le nombre de rapports non lus sur l’onglet Échecs. Deux analyses au plus par passage.",
       "input": {
         "properties": {},
         "type": "object"
@@ -967,155 +952,197 @@
         ],
         "type": "object"
       },
+      "tool": false,
+      "effect": "write",
       "tests": [
         {
+          "name": "Relève les échecs du tableau",
+          "input": {},
           "expect": {
+            "schema": true,
             "has": [
               "analyses",
               "enAttente",
               "nonLus"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Relève les échecs du tableau"
+            ]
+          }
         }
       ],
-      "tool": false
+      "touches": []
     }
   ],
-  "id": "jenkins",
-  "name": "Jenkins",
-  "pages": [
+  "clients": [
     {
-      "description": "Cartes des jobs Jenkins suivis : état, dernier build, logs et relance, réparties en vues réorganisables.",
-      "icon": "layout-dashboard",
-      "id": "tableau-de-bord",
-      "placement": {
-        "kind": "tab",
-        "section": "principal"
-      },
-      "title": "Tableau de bord",
-      "uses": {
-        "clients": [
-          "jenkins"
+      "id": "jenkins",
+      "label": "Jenkins",
+      "help": "Indiquez l’adresse de votre Jenkins, votre identifiant et un jeton d’API : dans Jenkins, cliquez sur votre nom en haut à droite, puis Security (ou Configurer) et « Add new token ».",
+      "client": {
+        "headers": {
+          "Accept": "application/json"
+        },
+        "label": "Jenkins",
+        "methods": [
+          {
+            "help": "Dans Jenkins : votre nom en haut à droite, Configurer (ou Security), puis « Add new token ». Votre identifiant Jenkins, et ce jeton comme mot de passe.",
+            "id": "jeton",
+            "label": "Identifiant et jeton d’API",
+            "tokenPage": "{url}/me/configure",
+            "type": "basic",
+            "urlExample": "https://jenkins.entreprise.fr"
+          }
         ],
-        "functions": [
-          "comptes-jenkins",
-          "chercher-jobs",
-          "lire-etats-jobs",
-          "lire-log",
-          "relancer-job"
-        ]
+        "testPath": "/me/api/json?tree=id,fullName"
       }
-    },
-    {
-      "description": "Rapports d’analyse des builds en échec : pourquoi le build a échoué, ce qui s’est passé et comment corriger.",
-      "icon": "stethoscope",
-      "id": "echecs",
-      "placement": {
-        "kind": "tab",
-        "section": "principal"
-      },
-      "title": "Échecs"
     }
   ],
   "schedules": [
     {
-      "description": "Met à jour chaque minute le nombre de jobs Jenkins en cours sur l’entrée du menu, même quand le tableau est fermé.",
-      "everyMinutes": 1,
-      "function": "compter-en-cours",
-      "id": "jobs-en-cours"
-    },
-    {
+      "id": "echecs",
       "description": "Toutes les deux minutes, analyse le log des jobs du tableau qui viennent d’échouer et prévient avec la cause de l’échec.",
-      "everyMinutes": 2,
       "function": "surveiller-echecs",
-      "id": "echecs"
-    }
-  ],
-  "sections": [
-    {
-      "color": "red",
-      "icon": "icons/principal.svg",
-      "id": "principal",
-      "label": "Jenkins"
+      "everyMinutes": 2
     }
   ],
   "setup": {
     "welcome": "Suivez d’un coup d’œil les jobs Jenkins qui comptent pour vous, lisez leurs logs et relancez-les. Il vous faut l’adresse de votre Jenkins, votre identifiant et un jeton d’API."
   },
+  "entities": [
+    {
+      "id": "job",
+      "key": "chemin",
+      "version": 1,
+      "description": "Un job Jenkins suivi, par son nom complet (dossiers compris) : état, build en cours ou en file, dernier build et dernier build terminé.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "chemin": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "existe": {
+            "type": "boolean"
+          },
+          "erreur": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "desactive": {
+            "type": "boolean"
+          },
+          "enFile": {
+            "type": "boolean"
+          },
+          "parametre": {
+            "type": "boolean"
+          },
+          "dernier": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "dernierTermine": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "chemin"
+        ]
+      }
+    }
+  ],
   "states": [
     {
-      "description": "Les comptes Jenkins reliés à l’espace (nom et identifiant, sans adresse ni secret).",
       "id": "comptes",
-      "refresh": {
-        "every": 300,
-        "function": "comptes-jenkins"
-      },
+      "description": "Les comptes Jenkins reliés à l’espace (nom et identifiant, sans adresse ni secret).",
       "schema": {
         "type": "object"
-      }
+      },
+      "refresh": {
+        "function": "comptes-jenkins",
+        "every": 900
+      },
+      "maxAge": 900
     },
     {
-      "description": "État actuel d’une liste de jobs Jenkins d’un compte : build en cours ou en file, dernier build et dernier build terminé.",
       "id": "etats-jobs",
+      "description": "État actuel d’une liste de jobs Jenkins d’un compte (liste d’entités « job ») : build en cours ou en file, dernier build et dernier build terminé.",
+      "schema": {
+        "type": "array",
+        "items": {
+          "type": "object"
+        }
+      },
       "params": [
         {
+          "id": "jobs",
           "description": "Noms complets des jobs suivis, dossiers compris, triés par ordre alphabétique",
           "example": [
             "api-facturation/main",
             "front-web"
-          ],
-          "id": "jobs"
+          ]
         }
       ],
       "refresh": {
-        "every": 10,
-        "function": "lire-etats-jobs"
+        "function": "lire-etats-jobs",
+        "every": 15
       },
-      "schema": {
-        "type": "object"
-      }
+      "entity": "job",
+      "items": "jobs",
+      "maxAge": 15
     },
     {
-      "description": "Jobs Jenkins d’un compte dont le nom complet contient les mots cherchés.",
       "id": "recherche-jobs",
-      "params": [
-        {
-          "description": "Mots cherchés dans le nom complet du job ; vide, tous les jobs",
-          "example": "factu",
-          "id": "texte"
-        },
-        {
-          "description": "Nombre de jobs rendus au plus",
-          "example": 100,
-          "id": "limite"
-        }
-      ],
+      "description": "Jobs Jenkins d’un compte dont le nom complet contient les mots cherchés.",
       "schema": {
         "type": "object"
-      }
+      },
+      "params": [
+        {
+          "id": "texte",
+          "description": "Mots cherchés dans le nom complet du job ; vide, tous les jobs",
+          "example": "factu"
+        },
+        {
+          "id": "limite",
+          "description": "Nombre de jobs rendus au plus",
+          "example": 100
+        }
+      ],
+      "maxAge": 900
     },
     {
-      "description": "Sortie console d’un build Jenkins (le dernier si aucun numéro n’est donné).",
       "id": "log-build",
-      "params": [
-        {
-          "description": "Nom complet du job, dossiers compris",
-          "example": "api-facturation/main",
-          "id": "job"
-        },
-        {
-          "description": "Numéro du build ; omis, le dernier",
-          "example": 42,
-          "id": "build"
-        }
-      ],
+      "description": "Sortie console d’un build Jenkins (le dernier si aucun numéro n’est donné).",
       "schema": {
         "type": "object"
-      }
+      },
+      "params": [
+        {
+          "id": "job",
+          "description": "Nom complet du job, dossiers compris",
+          "example": "api-facturation/main"
+        },
+        {
+          "id": "build",
+          "description": "Numéro du build ; omis, le dernier",
+          "example": 42
+        }
+      ],
+      "maxAge": 10
     }
-  ],
-  "version": "2.0.3"
+  ]
 }

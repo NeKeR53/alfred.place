@@ -1,8 +1,9 @@
+// Recette : TrackingBoard (jobs suivis côte à côte, état, dernier build et actions dans chaque bloc)
 import { Row, Text } from "@alfred/kit";
 import { badge, functions, notifyActionError, shell, useAlfredState, useAsync, usePageState } from "@alfred/sdk";
 import { Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
-import { type Action, Page, PageGrid, PageSection, Tabs, useOpenForm } from "socle-ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { type Action, Page, PageGrid, PageSection, Select, useOpenForm } from "socle-ui";
 import { CarteJob } from "../lib/CarteJob";
 import { ChoixJobs } from "../lib/ChoixJobs";
 import { type Fenetre, Fenetres, ouvrirRapport } from "../lib/ouvrir-rapport";
@@ -11,7 +12,6 @@ import {
   ajouterCartes,
   type Carte,
   cleEtat,
-  compterEnCours,
   type Compte,
   creerVue,
   deplacerCarte,
@@ -20,7 +20,6 @@ import {
   type EtatJob,
   etatAffiche,
   lireCartes,
-  lireEtats,
   lireToutesCartes,
   lireVues,
   nomCourt,
@@ -58,18 +57,29 @@ export default function TableauDeBord() {
   }, [cartes.data]);
 
   // Les états de toutes les vues se lisent en un seul lot (une demande par dossier Jenkins).
+  // Chaque compte a son état partagé « etats-jobs » : Jenkins le relit seul, toutes les pages suivent.
   const toutesCartes = useAsync(lireToutesCartes, [version]);
-  const cleJobs = [...new Set((toutesCartes.data ?? []).map((c) => cleEtat(c.instance, c.job)))].sort().join("|");
-  const etats = useAsync(
-    () =>
-      toutesCartes.data && toutesCartes.data.length > 0
-        ? lireEtats(toutesCartes.data)
-        : Promise.resolve(new Map<string, EtatJob>()),
-    [cleJobs],
-  );
+  const jobsParCompte = useMemo(() => {
+    const parCompte = new Map<string, string[]>();
+    for (const c of toutesCartes.data ?? []) parCompte.set(c.instance, [...(parCompte.get(c.instance) ?? []), c.job]);
+    return parCompte;
+  }, [toutesCartes.data]);
+  const [lectures, setLectures] = useState<Map<string, LectureCompte>>(new Map());
+  const noterLecture = useCallback((instance: string, lecture: LectureCompte | null) => {
+    setLectures((actuel) => {
+      const suivant = new Map(actuel);
+      if (lecture) suivant.set(instance, lecture);
+      else suivant.delete(instance);
+      return suivant;
+    });
+  }, []);
+  const etats = useMemo(() => etatsDe(lectures, jobsParCompte), [lectures, jobsParCompte]);
+  const relireEtats = () => {
+    for (const lecture of lectures.values()) void lecture.refresh();
+  };
 
   // Rapports d’échec : relus avec les états, pour mettre la cause sous chaque job en échec.
-  const rapports = useAsync(derniersRapports, [etats.data]);
+  const rapports = useAsync(derniersRapports, [etats.empreinte]);
   const [enAnalyse, setEnAnalyse] = useState<Set<string>>(new Set());
   const analyser = async (carte: Carte, etat: EtatJob | undefined) => {
     const cle = cleRapport(carte.instance, carte.job);
@@ -98,18 +108,14 @@ export default function TableauDeBord() {
     }
   };
 
-  // Pastille du menu : nombre de jobs en cours, toutes vues confondues.
+  // Le tableau n’a plus de pastille : on efface celle des jobs en cours laissée par l’ancienne version.
   useEffect(() => {
-    if (etats.data) void badge.set(compterEnCours(etats.data));
-  }, [etats.data]);
+    void badge.clear().catch(() => undefined);
+  }, []);
 
-  // Relecture régulière : toutes les 2 s quand un build tourne, sinon toutes les 10 s.
+  // L’avancement d’un build en cours avance avec l’heure, entre deux lectures de Jenkins.
   const [maintenant, setMaintenant] = useState(Date.now());
-  const unBuildTourne = [...(etats.data?.values() ?? [])].some((e) => e.dernier?.enCours || e.enFile);
-  useEffect(() => {
-    const minuterie = setInterval(etats.reload, unBuildTourne ? 2_000 : 10_000);
-    return () => clearInterval(minuterie);
-  }, [unBuildTourne, etats.reload]);
+  const unBuildTourne = [...etats.data.values()].some((e) => e.dernier?.enCours || e.enFile);
   useEffect(() => {
     setMaintenant(Date.now());
     if (!unBuildTourne) return;
@@ -133,7 +139,7 @@ export default function TableauDeBord() {
 
   const relancer = async (carte: Carte) => {
     await functions.call("relancer-job", { ...(carte.instance ? { instance: carte.instance } : {}), job: carte.job });
-    setTimeout(etats.reload, 1500);
+    setTimeout(relireEtats, 1500);
   };
 
   // Le log s’ouvre en modale large au-dessus de la page, comme les logs d’une exécution Prefect.
@@ -223,15 +229,18 @@ export default function TableauDeBord() {
   const listeVues = vues.data ?? [];
   const choixVue =
     listeVues.length <= 1 ? null : (
-      <Tabs
-        pageTitle="Tableau de bord Jenkins"
-        items={listeVues.map((v) => ({ id: v.id, label: v.nom }))}
-        selectedId={vueId}
-        onSelectionChange={setVueChoisie}
+      // Les vues sont créées par l’utilisateur, en nombre libre : une liste de choix dans la barre d’outils.
+      <Select
+        label="Vue du tableau"
+        hideLabel
+        width="sm"
+        value={vueId}
+        options={listeVues.map((v) => ({ id: v.id, label: v.nom }))}
+        onChange={(id) => id && setVueChoisie(id)}
       />
     );
 
-  const etatsVue = ordre.map((c) => etats.data?.get(cleEtat(c.instance, c.job)));
+  const etatsVue = ordre.map((c) => etats.data.get(cleEtat(c.instance, c.job)));
   const enEchec = etatsVue.filter((e) => e?.dernier?.resultat === "FAILURE" && !e.dernier.enCours).length;
   const enCoursVue = etatsVue.filter((e) => e?.dernier?.enCours || e?.enFile).length;
   const barre = (
@@ -256,7 +265,7 @@ export default function TableauDeBord() {
       isDisabled: !vueId,
       onPress: () => setAjout(true),
     },
-    { id: "actualiser", label: "Actualiser", icon: <RefreshCw size={16} />, onPress: () => etats.reload() },
+    { id: "actualiser", label: "Actualiser", icon: <RefreshCw size={16} />, onPress: relireEtats },
     { id: "nouvelle-vue", label: "Nouvelle vue", onPress: nouvelleVue },
     {
       id: "renommer-vue",
@@ -292,18 +301,19 @@ export default function TableauDeBord() {
     },
   ];
 
+  // La barre et ses actions s’affichent tout de suite ; seul le bloc des jobs attend le tableau, la première fois.
   const erreur = vues.error ?? cartes.error;
   const pret = Boolean(vues.data && cartes.data);
   return (
-    <Page
-      toolbar={barre}
-      actions={actions}
-      onActionError={notifyActionError}
-      state={erreur && !vues.data ? "error" : !pret ? "loading" : "ready"}
-      onRetry={recharger}
-      loadingLabel="Chargement du tableau…"
-    >
-      {ordre.length === 0 ? (
+    <Page toolbar={barre} actions={actions} onActionError={notifyActionError}>
+      {[...jobsParCompte].map(([instance, jobs]) => (
+        <SuiviCompte key={instance} instance={instance} jobs={jobs} onLecture={noterLecture} />
+      ))}
+      {!pret ? (
+        <PageSection title={vue?.nom ?? "Tableau"} state={erreur ? "error" : "loading"} onRetry={recharger}>
+          {null}
+        </PageSection>
+      ) : ordre.length === 0 ? (
         <PageSection
           title={vue?.nom ?? "Tableau"}
           empty={{
@@ -318,14 +328,15 @@ export default function TableauDeBord() {
       ) : (
         <PageGrid columns={3}>
           {ordre.map((carte, index) => {
-            const etat = etats.data?.get(cleEtat(carte.instance, carte.job));
+            const etat = etats.data.get(cleEtat(carte.instance, carte.job));
+            const erreurCompte = etats.erreurs.get(carte.instance);
             return (
               <CarteJob
                 key={carte.id}
                 carte={carte}
                 etat={
-                  etats.error
-                    ? { ...(etat as EtatJob), erreur: `L’état des jobs n’a pas pu être lu : ${etats.error.message}` }
+                  erreurCompte && etat
+                    ? { ...etat, erreur: `L’état des jobs n’a pas pu être lu : ${erreurCompte.message}` }
                     : etat
                 }
                 compte={nomCompte(carte.instance)}
@@ -357,4 +368,49 @@ export default function TableauDeBord() {
       ) : null}
     </Page>
   );
+}
+
+interface LectureCompte {
+  data: EtatJob[] | undefined;
+  error: Error | undefined;
+  refresh: () => Promise<void>;
+}
+
+/** Abonnement à l’état partagé des jobs d’un compte ; ne dessine rien, remonte la valeur au tableau. */
+function SuiviCompte({
+  instance,
+  jobs,
+  onLecture,
+}: {
+  instance: string;
+  jobs: string[];
+  onLecture: (instance: string, lecture: LectureCompte | null) => void;
+}) {
+  const tries = [...new Set(jobs)].sort();
+  const etat = useAlfredState<EtatJob[]>("etats-jobs", {
+    params: { jobs: tries },
+    ...(instance ? { instance } : {}),
+  });
+  const { data, error, refresh } = etat;
+  useEffect(() => {
+    // Pendant la lecture d’une nouvelle liste (job ajouté), les états déjà connus restent affichés.
+    if (data !== undefined || error) onLecture(instance, { data, error, refresh });
+  }, [instance, data, error, refresh, onLecture]);
+  useEffect(() => () => onLecture(instance, null), [instance, onLecture]);
+  return null;
+}
+
+/** États de tous les comptes, rangés par « instance\u0000job », avec l’erreur de lecture de chaque compte. */
+function etatsDe(lectures: Map<string, LectureCompte>, jobsParCompte: Map<string, string[]>) {
+  const data = new Map<string, EtatJob>();
+  const erreurs = new Map<string, Error>();
+  for (const [instance, lecture] of lectures) {
+    if (!jobsParCompte.has(instance)) continue;
+    for (const etat of lecture.data ?? []) data.set(cleEtat(instance, etat.chemin), etat);
+    if (lecture.error) erreurs.set(instance, lecture.error);
+  }
+  const pret = [...jobsParCompte.keys()].every((instance) => lectures.get(instance)?.data !== undefined);
+  // Change quand un build se termine ou démarre : les rapports d’échec se relisent alors.
+  const empreinte = [...data.values()].map((e) => `${e.chemin}:${e.dernierTermine?.numero ?? ""}:${e.dernier?.numero ?? ""}`).join("|");
+  return { data, erreurs, pret, empreinte };
 }
