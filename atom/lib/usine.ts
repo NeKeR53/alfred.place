@@ -1,6 +1,6 @@
 // Données de la page Usine, comme l’Usine de OneApp : une ligne par conteneur, une colonne par environnement, les
 // conteneurs regroupés par pile (le produit de OneApp), l’état de chaque case et ses écarts de version.
-import { functions } from "./source";
+import { type CibleEtat, lireEtatAtom } from "./etats";
 import type { StatusMap } from "socle-ui";
 import { environnementsAvec } from "./environnements";
 
@@ -45,6 +45,18 @@ export const version = (image: string) => {
   return nom.includes(":") ? nom.slice(nom.indexOf(":") + 1) : nom.includes("@") ? "digest" : "latest";
 };
 
+/** Nom de l’image, sans registre ni étiquette (« registre/atom/portail-web:2.4.1 » → « portail-web »). */
+export const nomImage = (image: string) => {
+  const nom = (image.split("@")[0] ?? image).split("/").pop() ?? image;
+  return nom.includes(":") ? nom.slice(0, nom.indexOf(":")) : nom;
+};
+
+/** Image lancée par une ligne : celle de sa première case, sinon le nom du conteneur. */
+export const imageLigne = (ligne: Ligne) => {
+  const premiere = Object.values(ligne.cellules)[0];
+  return premiere ? nomImage(premiere.conteneur.image) : ligne.conteneur;
+};
+
 export type Usine = {
   envs: EnvPortainer[];
   lignes: Ligne[];
@@ -55,12 +67,20 @@ export type Usine = {
 
 const SANS_PILE = "Sans pile";
 
-export async function lireUsine(): Promise<Usine> {
+/** L’état partagé « portainer/conteneurs » d’un environnement : Portainer le relit seul, toutes les pages suivent. */
+export const cibleConteneurs = (instance: string): CibleEtat => ({
+  nom: "portainer/conteneurs",
+  instance,
+  demo: { fonction: "portainer/lister-conteneurs", entree: { instance } },
+});
+
+/** L’usine : la valeur partagée déjà connue de chaque environnement ; `relire` la demande à Portainer (Actualiser). */
+export async function lireUsine(relire = false): Promise<Usine> {
   const envs = await environnementsAvec("portainer");
   const lectures = await Promise.all(
     envs.map(async (env) => {
       try {
-        const { conteneurs } = await functions.call<{ conteneurs: Conteneur[] }>("portainer/lister-conteneurs", { instance: env.instance });
+        const { conteneurs } = await lireEtatAtom<{ conteneurs: Conteneur[] }>(cibleConteneurs(env.instance), relire);
         return { env, conteneurs, erreur: null as string | null };
       } catch (erreur) {
         return { env, conteneurs: [] as Conteneur[], erreur: (erreur as Error).message };

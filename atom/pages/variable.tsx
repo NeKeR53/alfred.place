@@ -10,7 +10,8 @@ export default function VariablePanneau() {
   const selection = usePageContext()?.selection as SelectionVariable | null | undefined;
   const copie = useCopieDocument(selection ?? null);
   if (!selection?.ligne)
-    return <Drawer emptyMessage="Choisissez une variable pour voir sa présence dans chaque environnement." />;
+    // Le panneau n’existe qu’avec un élément choisi : rien à montrer sans lui.
+    return null;
   const { ligne, envs, copieArborescence } = selection;
   const sections: DetailSection[] = [
     {

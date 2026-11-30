@@ -1,7 +1,8 @@
+// Recette : ListDetail (variables d’environnement d’un regard, la variable choisie au panneau Variable)
 import { Notice, Row, Stack, Text } from "@alfred/kit";
-import { matchesSearch, searchTerms, shell, useAsync, usePageState, usePeerMessage } from "@alfred/sdk";
+import { matchesSearch, notifyActionError, searchTerms, shell, useAlfredState, useAsync, usePageState, usePeerMessage, views } from "@alfred/sdk";
 import { ChevronsDownUp, ChevronsUpDown, Download, Folder, FolderOpen, KeyRound, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type Action,
   Button,
@@ -12,7 +13,6 @@ import {
   Select,
   Table,
   type TableColumn,
-  Tabs,
   TreeView,
   type TreeNode,
   useConfirm,
@@ -39,34 +39,15 @@ import {
   telechargerEnv,
   titreGroupe,
 } from "../lib/secrets";
+import { LecteursEtats } from "../lib/lecteur";
 import { functions, useResumeAtom } from "../lib/source";
 import { actionCopie, ChoixCopie, type SelectionVariable } from "../lib/choix-copie";
 import { EditeurSecret, type Edition } from "../lib/editeur-secret";
 
-type Vue = "ensemble" | "inventaire";
-
 const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 const cleLigne = (ligne: Ligne) => `${ligne.produit}|${ligne.composant}|${ligne.nom}`;
 
-/** Choix de la vue, en tête de la barre de chaque vue. */
-function ChoixVue({ vue, onChange }: { vue: Vue; onChange: (vue: Vue) => void }) {
-  return (
-    <Tabs
-      pageTitle="Secrets"
-      items={[
-        { id: "ensemble", label: "Vue d’ensemble" },
-        { id: "inventaire", label: "Inventaire" },
-      ]}
-      selectedId={vue}
-      onSelectionChange={(valeur) => {
-        if (valeur === "ensemble" || valeur === "inventaire") onChange(valeur);
-      }}
-    />
-  );
-}
-
-/** Ce que chaque vue reçoit de la page : sa barre (vue, recherche) et l’actualisation. */
-type Commun = {
+export type Commun = {
   envs: EnvOpenBao[];
   requete: string;
   barre: ReactNode;
@@ -74,21 +55,29 @@ type Commun = {
   actualisation: number;
 };
 
-/** Secrets : inventaire OpenBao de chaque composant, comme la page Secrets de OneApp (vue d’ensemble et inventaire). */
+/**
+ * Secrets, comme la page Secrets de OneApp : la vue d’ensemble (cet onglet fixe) montre la présence de chaque variable
+ * dans chaque environnement ; l’inventaire d’un composant est l’onglet fixe « Inventaire » (pages/inventaire.tsx).
+ */
 export default function SecretsPage() {
-  const [vue, setVue] = usePageState<Vue>("vue", "ensemble");
-  const [cibleInventaire, setCibleInventaire] = usePageState<string>("inventaire.cible", "");
   const [actualisation, setActualisation] = useState(0);
   const [requete, setRequete] = useState("");
   useResumeAtom((demo) => (demo ? "" : "Lus dans OpenBao, jamais enregistrés par Alfred"));
   const envs = useAsync(() => environnementsAvec("openbao"), []);
   const liste = envs.data ?? [];
-  const changerVue = (suivante: Vue) => {
-    setRequete("");
-    setVue(suivante);
-  };
 
-  if (envs.error || !envs.data) return <Page state={envs.error ? "error" : "loading"} onRetry={envs.reload}>{null}</Page>;
+  const actualiser: Action = { id: "actualiser", label: "Actualiser (F5)", icon: <RefreshCw size={16} />, onPress: () => setActualisation((n) => n + 1) };
+  const barre = <SearchInput label="les variables, produits et composants" onChange={({ text }) => setRequete(text)} />;
+  // Barre et recherche tout de suite : seul le bloc attend la liste des environnements, la première fois.
+  if (envs.error || !envs.data)
+    return (
+      <Page toolbar={barre} actions={[actualiser]}>
+        <LecteursEtats />
+        <PageSection title="Variables d’environnement" state={envs.error ? "error" : "loading"} onRetry={envs.reload}>
+          {null}
+        </PageSection>
+      </Page>
+    );
   if (!liste.length)
     return (
       <Page>
@@ -103,32 +92,25 @@ export default function SecretsPage() {
         />
       </Page>
     );
-  const commun: Commun = {
-    envs: liste,
-    requete,
-    actualisation,
-    actualiser: { id: "actualiser", label: "Actualiser (F5)", icon: <RefreshCw size={16} />, onPress: () => setActualisation((n) => n + 1) },
-    barre: (
-      <>
-        <ChoixVue vue={vue} onChange={changerVue} />
-        <SearchInput
-          key={vue}
-          label={vue === "ensemble" ? "les variables, produits et composants" : "les variables et emplacements"}
-          onChange={({ text }) => setRequete(text)}
-        />
-      </>
-    ),
-  };
-  return vue === "ensemble" ? (
+  return (
     <VueEnsemble
-      {...commun}
+      envs={liste}
+      requete={requete}
+      actualisation={actualisation}
+      actualiser={actualiser}
+      barre={barre}
       onOuvrirInventaire={(produit, composant) => {
-        setCibleInventaire(`${produit}|${composant}`);
-        changerVue("inventaire");
+        // L’inventaire d’un composant s’ouvre dans son onglet, à côté de l’onglet fixe « Inventaire ».
+        void views
+          .open({
+            page: "inventaire",
+            id: `inventaire|${produit}|${composant}`,
+            label: `Inventaire · ${libelleProduit(produit)} ${composant}`,
+            params: { cible: `${produit}|${composant}` },
+          })
+          .catch((erreur) => notifyActionError({ label: "Ouvrir l’inventaire" }, erreur));
       }}
     />
-  ) : (
-    <Inventaire {...commun} cible={cibleInventaire} onCibleChange={setCibleInventaire} />
   );
 }
 
@@ -143,13 +125,17 @@ function VueEnsemble({
   actualisation,
   onOuvrirInventaire,
 }: Commun & { onOuvrirInventaire: (produit: string, composant: string) => void }) {
-  const [relecture, setRelecture] = useState(0);
-  const [cibles, setCibles] = useState<{ produit: string; composant: string }[]>();
-  const [resultats, setResultats] = useState<ReadonlyMap<string, Resultat>>(new Map());
-  const [erreursCibles, setErreursCibles] = useState<string[]>([]);
+  // Présence des variables : l’état partagé « presence-secrets » d’Atom, calculé par « lire-presence-secrets » depuis
+  // les états d’OpenBao. La dernière valeur s’affiche tout de suite ; « Actualiser » et F5 la relisent.
+  const presence = useAlfredState<{ cibles: { produit: string; composant: string }[]; erreurs: string[]; resultats: Record<string, ResultatCible> }>(
+    "presence-secrets",
+  );
+  const cibles = presence.data?.cibles;
+  const erreursCibles = presence.data?.erreurs ?? [];
+  const relirePresence = presence.refresh;
+  const relire = useCallback(() => void relirePresence(), [relirePresence]);
   const [choisie, setChoisie] = usePageState<string>("variable", "");
   const [arborescence, setArborescence] = useState<{ produit: string; composant: string }>();
-  const relire = () => setRelecture((n) => n + 1);
 
   // Le bouton Actualiser de la barre et F5 relisent OpenBao.
   const premiere = useRef(actualisation);
@@ -166,28 +152,11 @@ function VueEnsemble({
     };
     window.addEventListener("keydown", touche);
     return () => window.removeEventListener("keydown", touche);
-  }, []);
-  // Chaque composant est lu dans tous les environnements, puis affiché dès qu’il arrive ; les résultats déjà là restent
-  // visibles (périmés) jusqu’à l’arrivée des nouveaux.
-  useEffect(() => {
-    let annule = false;
-    setResultats((courants) => new Map([...courants].map(([cle, resultat]) => [cle, { ...resultat, perime: true }])));
-    void decouvrirCibles(envs).then(({ cibles: trouvees, erreurs }) => {
-      if (annule) return;
-      setCibles(trouvees);
-      setErreursCibles(erreurs);
-      const lister = listeurPartage();
-      for (const cible of trouvees)
-        void chargerCible(cible, envs, lister)
-          .catch((erreur: unknown): ResultatCible => ({ lignes: [], charges: [], erreurs: [`${titreGroupe(cible)} · ${(erreur as Error).message}`] }))
-          .then((resultat) => {
-            if (!annule) setResultats((courants) => new Map(courants).set(cleCible(cible), resultat));
-          });
-    });
-    return () => {
-      annule = true;
-    };
-  }, [envs, relecture]);
+  }, [relire]);
+  const resultats = useMemo(
+    () => new Map<string, Resultat>(Object.entries(presence.data?.resultats ?? {}).map(([cle, r]) => [cle, presence.refreshing ? { ...r, perime: true } : r])),
+    [presence.data, presence.refreshing],
+  );
 
   const cibleListe = cibles ?? [];
   const faits = cibleListe.flatMap((cible) => {
@@ -196,7 +165,7 @@ function VueEnsemble({
   });
   const lignes = faits.flatMap((resultat) => resultat.lignes);
   const charges = new Set(faits.flatMap((resultat) => resultat.charges));
-  const erreurs = [...erreursCibles, ...faits.flatMap((resultat) => resultat.erreurs)];
+  const erreurs = [...(presence.error ? [presence.error.message] : []), ...erreursCibles, ...faits.flatMap((resultat) => resultat.erreurs)];
   const enAttente = cibleListe.filter((cible) => !resultats.has(cleCible(cible)) || resultats.get(cleCible(cible))?.perime);
   const sansResultat = cibleListe.filter((cible) => !resultats.has(cleCible(cible)));
   const chargement = !cibles || enAttente.length > 0;
@@ -252,6 +221,7 @@ function VueEnsemble({
       toolbar={<Row gap="sm">{barre}</Row>}
       actions={[actualiser]}
     >
+      <LecteursEtats />
       {/* Le résumé va en tête du contenu, où il passe à la ligne : dans la barre, il débordait. Un seul bloc, comme
           la page Accès, pour que le résumé ne prenne pas une part de la hauteur. */}
       <Stack gap="sm">
@@ -389,7 +359,7 @@ function CopieArborescence({
 // ------------------------------------------------------------------------------------------------ Inventaire
 type Affichage = "tableau" | "arborescence";
 
-function Inventaire({
+export function Inventaire({
   envs,
   requete,
   barre,
@@ -599,7 +569,7 @@ function Inventaire({
           columns={colonnes}
           rows={lignes}
           searchTerms={searchTerms(requete)}
-          isLoading={references.loading}
+          isLoading={references.refreshing}
           sortDescriptor={tri}
           onSortChange={(d) => setTri({ column: String(d.column), direction: d.direction })}
           onAction={(id) => {
@@ -646,6 +616,7 @@ function Inventaire({
 
   return (
     <Page toolbar={toolbar} actions={actions} fill={items.length > 0}>
+      <LecteursEtats />
       {erreur ? <Notice tone="danger">{`OpenBao : ${erreur.message || "chargement impossible"} · Actualisez pour réessayer.`}</Notice> : null}
       {contenu()}
       {edition && env ? <EditeurSecret env={env} edition={edition} fermer={() => setEdition(null)} onEnregistre={relire} /> : null}

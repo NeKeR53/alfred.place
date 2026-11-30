@@ -1,5 +1,7 @@
+// Recette : aucune (kanban des tickets, comme OneApp : aucune recette n’a de colonnes d’étapes)
 // Projet d’Atom : la page Projets de OneApp (ProjectsPage, ProjectKanban, ProjectPlanning, ProjectTeams), fonction par
-// fonction. Kanban, Planning et Équipes ; la fiche d’un ticket et celle d’une personne s’ouvrent dans le panneau.
+// fonction. Kanban (cet onglet fixe), Planning et Équipes (onglets fixes planning.tsx et equipes.tsx, qui reprennent
+// `ProjetVue`) ; la fiche d’un ticket et celle d’une personne s’ouvrent dans le panneau.
 import { Notice, Row, Stack, Text } from "@alfred/kit";
 import { matchesSearch, searchTerms, shell, usePageState, usePeerMessage } from "@alfred/sdk";
 import { CalendarSync, Inbox, Plus, RefreshCw } from "lucide-react";
@@ -13,7 +15,7 @@ import {
   EmptyState,
   Link,
   Page,
-  Tabs,
+  PageSection,
   SearchInput,
   Select,
   Table,
@@ -26,6 +28,7 @@ import { LoadMeter, Timeline, TimelineBacklog, type TimelineBar, type TimelineDr
 import { Board, type BoardCard, type BoardColumn, BoardEffortChip, BoardPersonChip, boardIcons } from "../lib/vues/tableau";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { environnementsAvec } from "../lib/environnements";
+import { LecteursEtats } from "../lib/lecteur";
 import {
   addProjectDays,
   assignProjectTicket,
@@ -64,8 +67,11 @@ import {
   ecrireTicket,
   enregistrerEtat,
   JIRA,
+  cibleTickets,
   lireSourceJira,
   lireTickets,
+  type TicketJira,
+  ticketsDuTableau,
   nomAnnuaire,
   type PersonneAnnuaire,
   type MessageProjet,
@@ -76,8 +82,9 @@ import {
   synchroniserAbsences,
 } from "../lib/projet";
 import { useResumeAtom } from "../lib/source";
+import { useEtatAtom } from "../lib/etats";
 
-type Vue = "kanban" | "planning" | "equipes";
+export type Vue = "kanban" | "planning" | "equipes";
 const COLUMNS = [
   { id: "todo", label: "À faire", Icon: boardIcons.todo },
   { id: "doing", label: "En cours", Icon: boardIcons.doing },
@@ -96,8 +103,13 @@ function daysLabel(items: readonly { estimateDays?: number; remainingDays?: numb
 }
 
 
+/** Kanban, la vue de tous les jours. */
 export default function ProjetPage() {
-  const [vue, setVue] = usePageState<Vue>("vue", "kanban");
+  return <ProjetVue vue="kanban" />;
+}
+
+/** Une vue du projet (un onglet fixe) : les tickets et les équipes partagés, relus depuis les états d’Atlassian. */
+export function ProjetVue({ vue }: { vue: Vue }) {
   const [pool, setPool] = usePageState<boolean>("pool", true);
   const [search, setSearch] = useState("");
   const [state, setState] = useState<ProjectManagementState>(emptyProjectManagementState);
@@ -127,7 +139,8 @@ export default function ProjetPage() {
   const ouverts = state.tickets.filter((ticket) => ticket.stage !== "done").length;
   useResumeAtom(loading ? "" : `${ouverts} ticket${ouverts > 1 ? "s" : ""} au tableau`);
 
-  const refreshTickets = useCallback(async () => {
+  /** Relit les tickets : la valeur partagée déjà connue tout de suite, ou demandée à Jira avec `relire` (F5, après une écriture). */
+  const refreshTickets = useCallback(async (relire = false) => {
     if (savingRef.current) return;
     const sequence = ++request.current;
     setTicketsLoading(true);
@@ -141,7 +154,7 @@ export default function ProjetPage() {
           title: "Durées Jira indisponibles",
           description: "Les tickets sont chargés, mais la configuration du suivi du temps Jira est inaccessible. Vérifiez-la puis rechargez avec F5.",
         });
-      const loaded = await lireTickets(config, { mode: "actifs" });
+      const loaded = await lireTickets(config, { mode: "actifs" }, relire);
       if (sequence !== request.current) return;
       activeKeys.current = new Set(loaded.map((item) => item.key));
       currentTickets.current = loaded;
@@ -183,12 +196,31 @@ export default function ProjetPage() {
     const refresh = (event: KeyboardEvent) => {
       if (event.key === "F5") {
         event.preventDefault();
-        void refreshTickets();
+        void refreshTickets(true);
       }
     };
     window.addEventListener("keydown", refresh);
     return () => window.removeEventListener("keydown", refresh);
   }, [refreshTickets]);
+
+  // Les tickets actifs sont un état partagé (atlassian/tickets-projet, relu par les seuls tickets modifiés) : un
+  // changement fait ailleurs arrive ici seul, sans relire Jira. Les terminés déjà chargés restent au tableau.
+  const suivi = useEtatAtom<TicketJira[]>(source ? cibleTickets(source, { mode: "actifs" }) : null);
+  useEffect(() => {
+    if (!source || !suivi.data || savingRef.current) return;
+    const actifs = ticketsDuTableau(source, suivi.data);
+    const cles = new Set(actifs.map((item) => item.key));
+    const termines = currentTickets.current.filter((item) => !cles.has(item.key) && !activeKeys.current.has(item.key));
+    const loaded = [...actifs, ...termines];
+    activeKeys.current = cles;
+    currentTickets.current = loaded;
+    setTickets(loaded);
+    setState((actuel) => {
+      const suivant = projectStateFromTickets(actuel, loaded);
+      currentState.current = suivant;
+      return suivant;
+    });
+  }, [suivi.data, source]);
 
   const loadCompleted = async () => {
     if (!source || savingRef.current || completedLoading || ticketsLoading || !completedHasMore) return;
@@ -267,7 +299,7 @@ export default function ProjetPage() {
             );
         }
         if (justification?.body && justified && !edits.some((edit) => edit.source.key === justified.key)) await commenterTicket(justified, justification.body);
-        let loaded = edits.length && source ? await lireTickets(source, { mode: "actifs" }).then((fresh) => mergeFresh(sources, fresh)) : sources;
+        let loaded = edits.length && source ? await lireTickets(source, { mode: "actifs" }, true).then((fresh) => mergeFresh(sources, fresh)) : sources;
         const moves = projectRankMoves(config, loaded);
         if (moves.length) {
           try {
@@ -294,7 +326,7 @@ export default function ProjetPage() {
         let loaded = sources;
         if (edits.length && source)
           try {
-            loaded = mergeFresh(sources, await lireTickets(source, { mode: "actifs" }));
+            loaded = mergeFresh(sources, await lireTickets(source, { mode: "actifs" }, true));
           } catch {
             /* La notification ci-dessous signale que la confirmation est incomplète. */
           }
@@ -383,7 +415,7 @@ export default function ProjetPage() {
       void shell.setPanelVisible(false);
       void change(removeMember(currentState.current, member.id));
     }
-    if (message?.kind === "changed") void refreshTickets();
+    if (message?.kind === "changed") void refreshTickets(true);
   });
 
   const openForm = useOpenForm();
@@ -402,7 +434,7 @@ export default function ProjetPage() {
         const texte = (nom: string) => String(values[nom] ?? "");
         await creerTicket(source?.compte ?? "", texte("projet"), { type: texte("type"), resume: texte("resume"), description: texte("description") });
         void shell.notify({ title: "Ticket créé", tone: "success" });
-        void refreshTickets();
+        void refreshTickets(true);
       },
     });
 
@@ -423,25 +455,10 @@ export default function ProjetPage() {
       isDisabled: saving || absences.pending,
       onPress: () => absencesRef.current?.(),
     },
-    { id: "actualiser", label: "Actualiser (F5)", icon: <RefreshCw size={16} />, isDisabled: ticketsLoading || saving, onPress: () => refreshTickets() },
+    { id: "actualiser", label: "Actualiser (F5)", icon: <RefreshCw size={16} />, isDisabled: ticketsLoading || saving, onPress: () => refreshTickets(true) },
   ];
   const toolbar = (
     <Row gap="sm">
-      <Tabs
-        pageTitle="Projet"
-        items={[
-          { id: "kanban", label: "Kanban" },
-          { id: "planning", label: "Planning" },
-          { id: "equipes", label: "Équipes" },
-        ]}
-        selectedId={vue}
-        onSelectionChange={(valeur) => {
-          if (valeur === "kanban" || valeur === "planning" || valeur === "equipes") {
-            setSearch("");
-            setVue(valeur);
-          }
-        }}
-      />
       {vue === "equipes" ? null : (
         <SearchInput key={vue} label="les tickets, produits et personnes" onChange={({ text }) => setSearch(text)} />
       )}
@@ -460,19 +477,30 @@ export default function ProjetPage() {
     </Row>
   );
 
-  if (loading) return <Page toolbar={toolbar} actions={actions} state="loading" loadingLabel="Lecture des tickets…">{null}</Page>;
+  // Barre et actions tout de suite : seul le bloc attend les tickets, la première fois.
+  if (loading)
+    return (
+      <Page toolbar={toolbar} actions={actions}>
+        <LecteursEtats />
+        <PageSection title={vue === "equipes" ? "Équipes" : "Tickets"} state="loading">
+          {null}
+        </PageSection>
+      </Page>
+    );
   if (error && !tickets.length)
     return (
       <Page toolbar={toolbar} actions={actions}>
+        <LecteursEtats />
         <EmptyState
           title="Les tickets n’ont pas pu être lus"
           description={`${error} Le compte et les projets Jira se règlent dans Réglages, Atom.`}
-          action={<Button onPress={() => void refreshTickets()}>Réessayer</Button>}
+          action={<Button onPress={() => void refreshTickets(true)}>Réessayer</Button>}
         />
       </Page>
     );
   return (
     <Page toolbar={toolbar} actions={actions} fill>
+      <LecteursEtats />
       {vue === "kanban" ? (
         <Kanban
           state={state}

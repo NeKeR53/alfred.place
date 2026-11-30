@@ -17,6 +17,7 @@ import {
   supprimer,
 } from "../lib/environnements";
 import { comptesJira, ecrireReglage, lireReglages, projetsSuivis } from "../lib/reglages";
+import { LecteursEtats } from "../lib/lecteur";
 import { db, enDemo } from "../lib/source";
 
 type Valeurs = {
@@ -110,15 +111,20 @@ export default function ReglagesAtom() {
       },
     });
 
+  // Comptes, environnements et réglages : chaque bloc attend leur lecture, la page s’affiche tout de suite.
+  const etat = lecture.error ? "error" : valeurs ? "ready" : "loading";
   const environnements = valeurs?.environnements ?? [];
   const profils = valeurs?.profils ?? [];
   const parId = new Map(environnements.map((env) => [env.id, env]));
   const profilParId = new Map(profils.map((item) => [item.id, item]));
 
   return (
-    <Page state={lecture.error ? "error" : !valeurs ? "loading" : "ready"} onRetry={recharger}>
+    <Page>
+      <LecteursEtats />
       <PageSection
         title="Environnements"
+        state={etat}
+        onRetry={recharger}
         description="Une étape de livraison par environnement, reliée à son Portainer et, si besoin, à OpenBao, Keycloak et Grafana."
         actions={[
           {
@@ -129,7 +135,7 @@ export default function ReglagesAtom() {
             onPress: () => apres(openForm(formulaireEnvironnement(environnements))),
           },
         ]}
-        {...(environnements.length ? {} : { empty: { title: "Aucun environnement", description: "Ajoutez la première étape de livraison." } })}
+        {...(!valeurs || environnements.length ? {} : { empty: { title: "Aucun environnement", description: "Ajoutez la première étape de livraison." } })}
       >
         <List
           label="Environnements"
@@ -198,11 +204,13 @@ export default function ReglagesAtom() {
       </PageSection>
       <PageSection
         title="Profils"
+        state={etat}
+        onRetry={recharger}
         description="Groupes Keycloak et équipes Grafana, définis une fois pour tous les environnements."
         actions={[
           { id: "nouveau-profil", label: "Nouveau profil", icon: <Plus size={16} />, primary: true, onPress: () => apres(openForm(formulaireProfil())) },
         ]}
-        {...(profils.length
+        {...(!valeurs || profils.length
           ? {}
           : { empty: { title: "Aucun profil", description: "Créez un profil, par exemple « Développeur » avec le groupe /ATOM/Développeurs." } })}
       >
@@ -233,7 +241,7 @@ export default function ReglagesAtom() {
           }}
         />
       </PageSection>
-      <PageSection title="Projet" description="Les tickets Jira que montre la page Projet.">
+      <PageSection state={etat} onRetry={recharger} title="Projet" description="Les tickets Jira que montre la page Projet.">
         <Stack gap="md">
           <Select
             label="Compte Jira"
@@ -253,7 +261,7 @@ export default function ReglagesAtom() {
           />
         </Stack>
       </PageSection>
-      <PageSection title="Secrets" description="L’ordre des composants dans la page Secrets.">
+      <PageSection state={etat} onRetry={recharger} title="Secrets" description="L’ordre des composants dans la page Secrets.">
         <ReglageTexte
           label="Ordre des composants"
           description="Noms des dossiers de secrets, séparés par des virgules. Les autres suivent, par ordre alphabétique."
@@ -271,7 +279,7 @@ export default function ReglagesAtom() {
           }
         />
       </PageSection>
-      <PageSection title="Démonstration" description="Des données fictives pour voir Accès, Secrets, Usine et Projet sans aucun compte.">
+      <PageSection state={etat} onRetry={recharger} title="Démonstration" description="Des données fictives pour voir Accès, Secrets, Usine et Projet sans aucun compte.">
         <Stack gap="xs">
           <Text weight="strong">{`Données de démonstration : ${valeurs?.demo ? "actives" : "inactives"}`}</Text>
           <Text tone="muted">

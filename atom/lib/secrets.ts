@@ -6,6 +6,7 @@ import { DEMO_LECTURE_SEULE } from "./demo";
 import { environnementsAvec } from "./environnements";
 import { lireReglages, projetsSuivis } from "./reglages";
 import { enDemo, functions, secrets } from "./source";
+import { etats } from "./lire";
 
 export type EnvOpenBao = Awaited<ReturnType<typeof environnementsAvec>>[number];
 /** Ce qu’il faut d’un environnement pour lire ou copier dans son coffre. */
@@ -97,9 +98,9 @@ export function dossiersComposants(dossiers: readonly string[]) {
 export const libelleProduit = (produit: string) => produit.charAt(0).toLocaleUpperCase("fr") + produit.slice(1);
 
 // ------------------------------------------------------------------------------------------------ Lectures OpenBao
-export const lireSecret = (env: Pick<EnvOpenBao, "instance">, chemin: string) => functions.call<Secret>("openbao/lire-secret", { instance: env.instance, chemin });
+export const lireSecret = (env: Pick<EnvOpenBao, "instance">, chemin: string) => etats.lire<Secret>("openbao/secret", "openbao/lire-secret", { instance: env.instance, chemin });
 export const listerDossier = (env: Pick<EnvOpenBao, "instance">, chemin: string) =>
-  functions.call<{ dossiers: string[]; secrets: string[] }>("openbao/lister-dossier", { instance: env.instance, chemin });
+  etats.lire<{ dossiers: string[]; secrets: string[] }>("openbao/dossier", "openbao/lister-dossier", { instance: env.instance, chemin });
 
 const PROFONDEUR = 8;
 const joindre = (dossier: string, nom: string) => (dossier ? `${dossier}/${nom}` : nom);

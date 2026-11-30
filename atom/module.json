@@ -1,254 +1,69 @@
 {
-  "description": "Socle d’Atom : les environnements (développement, intégration, recette, validation, préproduction, production) et le compte Keycloak, Grafana, OpenBao et Portainer de chacun.",
-  "functions": [
-    {
-      "description": "Environnements d’Atom dans leur ordre (nom, code, nature, couleur) avec, pour chacun, l’identifiant du compte Keycloak, Grafana, OpenBao et Portainer à utiliser (null s’il n’est pas choisi). `environnement` (identifiant ou code) n’en garde qu’un.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {},
-          "name": "Six environnements, la recette rattachée",
-          "output": {
-            "environnements": [
-              {
-                "code": "DEV",
-                "couleur": "steel",
-                "id": "dev",
-                "instances": {
-                  "grafana": null,
-                  "keycloak": null,
-                  "openbao": null,
-                  "portainer": null
-                },
-                "nature": "developpement",
-                "nom": "Développement",
-                "ordre": 1
-              },
-              {
-                "code": "INT",
-                "couleur": "blue",
-                "id": "int",
-                "instances": {
-                  "grafana": null,
-                  "keycloak": null,
-                  "openbao": null,
-                  "portainer": null
-                },
-                "nature": "integration",
-                "nom": "Intégration",
-                "ordre": 2
-              },
-              {
-                "code": "REC",
-                "couleur": "violet",
-                "id": "rec",
-                "instances": {
-                  "grafana": "rec",
-                  "keycloak": "rec",
-                  "openbao": "rec",
-                  "portainer": "rec"
-                },
-                "nature": "recette",
-                "nom": "Recette",
-                "ordre": 3
-              },
-              {
-                "code": "VAL",
-                "couleur": "teal",
-                "id": "val",
-                "instances": {
-                  "grafana": null,
-                  "keycloak": null,
-                  "openbao": null,
-                  "portainer": null
-                },
-                "nature": "validation",
-                "nom": "Validation",
-                "ordre": 4
-              },
-              {
-                "code": "PPROD",
-                "couleur": "orange",
-                "id": "preprod",
-                "instances": {
-                  "grafana": null,
-                  "keycloak": null,
-                  "openbao": null,
-                  "portainer": null
-                },
-                "nature": "preproduction",
-                "nom": "Préproduction",
-                "ordre": 5
-              },
-              {
-                "code": "PROD",
-                "couleur": "red",
-                "id": "prod",
-                "instances": {
-                  "grafana": "prod",
-                  "keycloak": "prod",
-                  "openbao": "prod",
-                  "portainer": "prod"
-                },
-                "nature": "production",
-                "nom": "Production",
-                "ordre": 6
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "environnement": "rec"
-          },
-          "name": "La recette seule",
-          "output": {
-            "environnements": [
-              {
-                "code": "REC",
-                "couleur": "violet",
-                "id": "rec",
-                "instances": {
-                  "grafana": "rec",
-                  "keycloak": "rec",
-                  "openbao": "rec",
-                  "portainer": "rec"
-                },
-                "nature": "recette",
-                "nom": "Recette",
-                "ordre": 3
-              }
-            ]
-          }
-        }
-      ],
-      "id": "lister-environnements",
-      "input": {
-        "properties": {
-          "environnement": {
-            "description": "Identifiant ou code d’un environnement (rec, REC).",
-            "type": "string"
-          }
-        },
-        "required": [],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "environnements": {
-            "items": {
-              "properties": {
-                "code": {
-                  "type": "string"
-                },
-                "couleur": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "instances": {
-                  "properties": {
-                    "grafana": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "keycloak": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "openbao": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    },
-                    "portainer": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "keycloak",
-                    "grafana",
-                    "openbao",
-                    "portainer"
-                  ],
-                  "type": "object"
-                },
-                "nature": {
-                  "type": "string"
-                },
-                "nom": {
-                  "type": "string"
-                },
-                "ordre": {
-                  "type": "integer"
-                }
-              },
-              "required": [
-                "id",
-                "nom",
-                "code",
-                "nature",
-                "ordre",
-                "instances"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "environnements"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "environnements.0.code": "DEV"
-            },
-            "nonEmpty": [
-              "environnements"
-            ]
-          },
-          "input": {},
-          "name": "Liste les six environnements"
-        },
-        {
-          "expect": {
-            "equals": {
-              "environnements.0.id": "rec"
-            }
-          },
-          "input": {
-            "environnement": "REC"
-          },
-          "name": "Retrouve la recette par son code"
-        }
-      ],
-      "tool": true
-    }
-  ],
   "id": "atom",
   "name": "Atom",
+  "version": "0.4.0",
+  "description": "Socle d’Atom : les environnements (développement, intégration, recette, validation, préproduction, production) et le compte Keycloak, Grafana, OpenBao et Portainer de chacun.",
+  "requires": [
+    {
+      "module": "keycloak",
+      "minVersion": "0.2.0"
+    },
+    {
+      "module": "grafana",
+      "minVersion": "0.2.0"
+    },
+    {
+      "module": "openbao",
+      "minVersion": "0.2.0"
+    },
+    {
+      "module": "portainer",
+      "minVersion": "0.3.0"
+    },
+    {
+      "module": "atlassian",
+      "minVersion": "1.1.0"
+    },
+    {
+      "module": "outlook",
+      "minVersion": "1.2.0"
+    }
+  ],
+  "sections": [
+    {
+      "id": "projet",
+      "label": "Projet",
+      "icon": "square-kanban",
+      "color": "violet"
+    },
+    {
+      "id": "usine",
+      "label": "Usine",
+      "icon": "factory",
+      "color": "orange"
+    },
+    {
+      "id": "secrets",
+      "label": "Secrets",
+      "icon": "key-round",
+      "color": "teal"
+    },
+    {
+      "id": "acces",
+      "label": "Accès",
+      "icon": "shield-check",
+      "color": "blue"
+    }
+  ],
   "pages": [
     {
-      "description": "Environnements d’Atom, compte de chaque outil par environnement, projet Jira.",
-      "icon": "atom",
       "id": "atom",
+      "title": "Atom",
+      "icon": "atom",
+      "description": "Environnements d’Atom, compte de chaque outil par environnement, projet Jira.",
       "placement": {
         "kind": "settings"
       },
-      "title": "Atom",
       "uses": {
         "functions": [
           "keycloak/lister-comptes",
@@ -260,18 +75,15 @@
       }
     },
     {
-      "description": "Tickets Jira du projet en kanban (ordre partagé, durées, attribution), planning par personne et par produit, équipes, capacité et absences.",
-      "icon": "square-kanban",
       "id": "projet",
+      "title": "Kanban",
+      "icon": "square-kanban",
+      "description": "Tickets Jira du projet en kanban (ordre partagé, durées, attribution), planning par personne et par produit, équipes, capacité et absences.",
       "placement": {
         "kind": "tab",
         "section": "projet"
       },
-      "title": "Projet",
       "uses": {
-        "clients": [
-          "atlassian/jira"
-        ],
         "functions": [
           "atlassian/lister-tickets-projet",
           "atlassian/lire-suivi-temps",
@@ -284,63 +96,159 @@
           "atlassian/creer-ticket",
           "keycloak/chercher-utilisateurs",
           "outlook/lire-disponibilites"
+        ],
+        "clients": [
+          "atlassian/jira"
         ]
       }
     },
     {
-      "description": "Fiche du ticket ouvert (champs, description, commentaires, transitions) ou d’une personne des équipes (présence, jours travaillés, absences).",
-      "icon": "square-kanban",
       "id": "projet-detail",
+      "title": "Ticket ou personne",
+      "icon": "square-kanban",
+      "description": "Fiche du ticket ouvert (champs, description, commentaires, transitions) ou d’une personne des équipes (présence, jours travaillés, absences).",
       "placement": {
         "kind": "panel",
         "page": "atom/projet"
       },
-      "title": "Ticket ou personne",
       "uses": {
-        "clients": [
-          "atlassian/jira"
-        ],
         "functions": [
           "atlassian/lire-ticket",
           "atlassian/commenter-ticket",
           "atlassian/transitionner-ticket"
+        ],
+        "clients": [
+          "atlassian/jira"
         ]
       }
     },
     {
-      "description": "Version et état de chaque conteneur dans chaque environnement ; journal, console et application de chaque case.",
-      "icon": "factory",
+      "id": "planning",
+      "title": "Planning",
+      "icon": "square-kanban",
+      "description": "Les tickets du projet sur une chronologie, par personne ou par produit.",
+      "placement": {
+        "kind": "tab",
+        "section": "projet"
+      },
+      "uses": {
+        "functions": [
+          "atlassian/lister-tickets-projet",
+          "atlassian/lire-suivi-temps",
+          "atlassian/modifier-ticket",
+          "atlassian/modifier-suivi-temps",
+          "atlassian/passer-ticket",
+          "atlassian/commenter-ticket",
+          "atlassian/classer-ticket",
+          "atlassian/lister-assignables",
+          "atlassian/creer-ticket",
+          "keycloak/chercher-utilisateurs",
+          "outlook/lire-disponibilites"
+        ],
+        "clients": [
+          "atlassian/jira"
+        ]
+      }
+    },
+    {
+      "id": "planning-detail",
+      "title": "Ticket ou personne",
+      "icon": "square-kanban",
+      "description": "Fiche du ticket ouvert (champs, description, commentaires, transitions) ou d’une personne des équipes (présence, jours travaillés, absences).",
+      "placement": {
+        "kind": "panel",
+        "page": "atom/planning"
+      },
+      "uses": {
+        "functions": [
+          "atlassian/lire-ticket",
+          "atlassian/commenter-ticket",
+          "atlassian/transitionner-ticket"
+        ],
+        "clients": [
+          "atlassian/jira"
+        ]
+      }
+    },
+    {
+      "id": "equipes",
+      "title": "Équipes",
+      "icon": "square-kanban",
+      "description": "Les équipes du projet : membres, présences et absences.",
+      "placement": {
+        "kind": "tab",
+        "section": "projet"
+      },
+      "uses": {
+        "functions": [
+          "atlassian/lister-tickets-projet",
+          "atlassian/lire-suivi-temps",
+          "atlassian/modifier-ticket",
+          "atlassian/modifier-suivi-temps",
+          "atlassian/passer-ticket",
+          "atlassian/commenter-ticket",
+          "atlassian/classer-ticket",
+          "atlassian/lister-assignables",
+          "atlassian/creer-ticket",
+          "keycloak/chercher-utilisateurs",
+          "outlook/lire-disponibilites"
+        ],
+        "clients": [
+          "atlassian/jira"
+        ]
+      }
+    },
+    {
+      "id": "equipes-detail",
+      "title": "Ticket ou personne",
+      "icon": "square-kanban",
+      "description": "Fiche du ticket ouvert (champs, description, commentaires, transitions) ou d’une personne des équipes (présence, jours travaillés, absences).",
+      "placement": {
+        "kind": "panel",
+        "page": "atom/equipes"
+      },
+      "uses": {
+        "functions": [
+          "atlassian/lire-ticket",
+          "atlassian/commenter-ticket",
+          "atlassian/transitionner-ticket"
+        ],
+        "clients": [
+          "atlassian/jira"
+        ]
+      }
+    },
+    {
       "id": "usine",
+      "title": "Usine",
+      "icon": "factory",
+      "description": "Version et état de chaque conteneur dans chaque environnement ; journal, console et application de chaque case.",
       "placement": {
         "kind": "tab",
         "section": "usine"
       },
-      "title": "Usine",
       "uses": {
-        "clients": [
-          "portainer/portainer"
-        ],
         "functions": [
           "portainer/lister-conteneurs",
           "portainer/suivre-journal",
           "portainer/ouvrir-console",
           "portainer/redimensionner-console"
+        ],
+        "clients": [
+          "portainer/portainer"
         ]
       }
     },
     {
-      "description": "Arbre des secrets OpenBao et présence de chaque clé dans chaque environnement.",
-      "icon": "key-round",
       "id": "secrets",
+      "title": "Secrets",
+      "icon": "key-round",
+      "description": "Arbre des secrets OpenBao et présence de chaque clé dans chaque environnement.",
       "placement": {
         "kind": "tab",
         "section": "secrets"
       },
-      "title": "Secrets",
       "uses": {
-        "clients": [
-          "openbao/openbao"
-        ],
         "functions": [
           "openbao/lister-dossier",
           "openbao/lire-secret",
@@ -349,23 +257,46 @@
           "openbao/copier-cle",
           "openbao/copier-secret",
           "openbao/ecrire-secret"
+        ],
+        "clients": [
+          "openbao/openbao"
         ]
       }
     },
     {
-      "description": "Accès Keycloak et Grafana de chaque personne dans chaque environnement, d’après le profil enregistré sur son compte ; ajout, attribution et correction des écarts après aperçu, audit CSV.",
-      "icon": "shield-check",
+      "id": "inventaire",
+      "title": "Inventaire",
+      "icon": "key-round",
+      "description": "Inventaire OpenBao d’un composant : ses références, en arbre, dans un environnement.",
+      "placement": {
+        "kind": "tab",
+        "section": "secrets"
+      },
+      "uses": {
+        "functions": [
+          "openbao/lister-dossier",
+          "openbao/lire-secret",
+          "openbao/ecrire-cle",
+          "openbao/supprimer-cle",
+          "openbao/copier-cle",
+          "openbao/copier-secret",
+          "openbao/ecrire-secret"
+        ],
+        "clients": [
+          "openbao/openbao"
+        ]
+      }
+    },
+    {
       "id": "acces",
+      "title": "Accès",
+      "icon": "shield-check",
+      "description": "Accès Keycloak et Grafana de chaque personne dans chaque environnement, d’après le profil enregistré sur son compte ; ajout, attribution et correction des écarts après aperçu, audit CSV.",
       "placement": {
         "kind": "tab",
         "section": "acces"
       },
-      "title": "Accès",
       "uses": {
-        "clients": [
-          "keycloak/keycloak",
-          "grafana/grafana"
-        ],
         "functions": [
           "keycloak/lire-groupes-par-chemins",
           "keycloak/chercher-par-attribut",
@@ -383,18 +314,22 @@
           "grafana/lister-equipes-utilisateur",
           "grafana/ajouter-membre-equipe",
           "grafana/retirer-membre-equipe"
+        ],
+        "clients": [
+          "keycloak/keycloak",
+          "grafana/grafana"
         ]
       }
     },
     {
-      "description": "Profil et environnements d’une ou de plusieurs personnes, avec leur état et leurs écarts, avant l’aperçu des changements.",
-      "icon": "user",
       "id": "personne",
+      "title": "Personne",
+      "icon": "user",
+      "description": "Profil et environnements d’une ou de plusieurs personnes, avec leur état et leurs écarts, avant l’aperçu des changements.",
       "placement": {
         "kind": "panel",
         "page": "atom/acces"
       },
-      "title": "Personne",
       "uses": {
         "clients": [
           "keycloak/keycloak",
@@ -403,18 +338,15 @@
       }
     },
     {
-      "description": "Une variable de secret : sa présence et sa valeur dans chaque environnement.",
-      "icon": "key-round",
       "id": "variable",
+      "title": "Variable",
+      "icon": "key-round",
+      "description": "Une variable de secret : sa présence et sa valeur dans chaque environnement.",
       "placement": {
         "kind": "panel",
         "page": "atom/secrets"
       },
-      "title": "Variable",
       "uses": {
-        "clients": [
-          "openbao/openbao"
-        ],
         "functions": [
           "openbao/lister-dossier",
           "openbao/lire-secret",
@@ -423,64 +355,347 @@
           "openbao/copier-cle",
           "openbao/copier-secret",
           "openbao/ecrire-secret"
+        ],
+        "clients": [
+          "openbao/openbao"
         ]
       }
     }
   ],
-  "requires": [
+  "functions": [
     {
-      "minVersion": "0.1.0",
-      "module": "keycloak"
+      "id": "lister-environnements",
+      "description": "Environnements d’Atom dans leur ordre (nom, code, nature, couleur) avec, pour chacun, l’identifiant du compte Keycloak, Grafana, OpenBao et Portainer à utiliser (null s’il n’est pas choisi). `environnement` (identifiant ou code) n’en garde qu’un.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "environnement": {
+            "type": "string",
+            "description": "Identifiant ou code d’un environnement (rec, REC)."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "environnements"
+        ],
+        "properties": {
+          "environnements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nom",
+                "code",
+                "nature",
+                "ordre",
+                "instances"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "nature": {
+                  "type": "string"
+                },
+                "couleur": {
+                  "type": "string"
+                },
+                "ordre": {
+                  "type": "integer"
+                },
+                "instances": {
+                  "type": "object",
+                  "required": [
+                    "keycloak",
+                    "grafana",
+                    "openbao",
+                    "portainer"
+                  ],
+                  "properties": {
+                    "keycloak": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "grafana": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "openbao": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "portainer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "effect": "read",
+      "tool": true,
+      "tests": [
+        {
+          "name": "Liste les six environnements",
+          "input": {},
+          "expect": {
+            "nonEmpty": [
+              "environnements"
+            ],
+            "equals": {
+              "environnements.0.code": "DEV"
+            }
+          }
+        },
+        {
+          "name": "Retrouve la recette par son code",
+          "input": {
+            "environnement": "REC"
+          },
+          "expect": {
+            "equals": {
+              "environnements.0.id": "rec"
+            }
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Six environnements, la recette rattachée",
+          "input": {},
+          "output": {
+            "environnements": [
+              {
+                "id": "dev",
+                "nom": "Développement",
+                "code": "DEV",
+                "nature": "developpement",
+                "couleur": "steel",
+                "ordre": 1,
+                "instances": {
+                  "keycloak": null,
+                  "grafana": null,
+                  "openbao": null,
+                  "portainer": null
+                }
+              },
+              {
+                "id": "int",
+                "nom": "Intégration",
+                "code": "INT",
+                "nature": "integration",
+                "couleur": "blue",
+                "ordre": 2,
+                "instances": {
+                  "keycloak": null,
+                  "grafana": null,
+                  "openbao": null,
+                  "portainer": null
+                }
+              },
+              {
+                "id": "rec",
+                "nom": "Recette",
+                "code": "REC",
+                "nature": "recette",
+                "couleur": "violet",
+                "ordre": 3,
+                "instances": {
+                  "keycloak": "rec",
+                  "grafana": "rec",
+                  "openbao": "rec",
+                  "portainer": "rec"
+                }
+              },
+              {
+                "id": "val",
+                "nom": "Validation",
+                "code": "VAL",
+                "nature": "validation",
+                "couleur": "teal",
+                "ordre": 4,
+                "instances": {
+                  "keycloak": null,
+                  "grafana": null,
+                  "openbao": null,
+                  "portainer": null
+                }
+              },
+              {
+                "id": "preprod",
+                "nom": "Préproduction",
+                "code": "PPROD",
+                "nature": "preproduction",
+                "couleur": "orange",
+                "ordre": 5,
+                "instances": {
+                  "keycloak": null,
+                  "grafana": null,
+                  "openbao": null,
+                  "portainer": null
+                }
+              },
+              {
+                "id": "prod",
+                "nom": "Production",
+                "code": "PROD",
+                "nature": "production",
+                "couleur": "red",
+                "ordre": 6,
+                "instances": {
+                  "keycloak": "prod",
+                  "grafana": "prod",
+                  "openbao": "prod",
+                  "portainer": "prod"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "La recette seule",
+          "input": {
+            "environnement": "rec"
+          },
+          "output": {
+            "environnements": [
+              {
+                "id": "rec",
+                "nom": "Recette",
+                "code": "REC",
+                "nature": "recette",
+                "couleur": "violet",
+                "ordre": 3,
+                "instances": {
+                  "keycloak": "rec",
+                  "grafana": "rec",
+                  "openbao": "rec",
+                  "portainer": "rec"
+                }
+              }
+            ]
+          }
+        }
+      ]
     },
     {
-      "minVersion": "0.1.0",
-      "module": "grafana"
+      "id": "lire-acces",
+      "description": "Vue d’ensemble des accès : pour chaque personne des groupes gérés, son profil et ses écarts dans chaque environnement relié à Keycloak et Grafana, avec les problèmes de configuration et les environnements illisibles. Alimente l’état « acces ».",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "lignes",
+          "configuration",
+          "illisibles"
+        ],
+        "properties": {
+          "lignes": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "configuration": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "illisibles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "tool": false,
+      "effect": "read",
+      "state": "acces"
     },
     {
-      "minVersion": "0.1.0",
-      "module": "openbao"
-    },
-    {
-      "minVersion": "0.1.0",
-      "module": "portainer"
-    },
-    {
-      "minVersion": "1.0.2",
-      "module": "atlassian"
-    },
-    {
-      "minVersion": "1.0.1",
-      "module": "outlook"
-    }
-  ],
-  "sections": [
-    {
-      "color": "violet",
-      "icon": "square-kanban",
-      "id": "projet",
-      "label": "Projet"
-    },
-    {
-      "color": "orange",
-      "icon": "factory",
-      "id": "usine",
-      "label": "Usine"
-    },
-    {
-      "color": "teal",
-      "icon": "key-round",
-      "id": "secrets",
-      "label": "Secrets"
-    },
-    {
-      "color": "blue",
-      "icon": "shield-check",
-      "id": "acces",
-      "label": "Accès"
+      "id": "lire-presence-secrets",
+      "description": "Présence des variables d’environnement de chaque composant des coffres OpenBao, environnement par environnement (des noms seulement, aucune valeur). Alimente l’état « presence-secrets ».",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "cibles",
+          "erreurs",
+          "resultats"
+        ],
+        "properties": {
+          "cibles": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "erreurs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resultats": {
+            "type": "object"
+          }
+        }
+      },
+      "tool": false,
+      "effect": "read",
+      "state": "presence-secrets"
     }
   ],
   "setup": {
     "welcome": "Atom regroupe vos outils par environnement : accès Keycloak et Grafana, secrets OpenBao, conteneurs Portainer et tickets Jira du projet. Ajoutez un compte par environnement pour chaque outil, puis rattachez-les dans Réglages, Atom."
   },
-  "version": "0.1.0"
+  "states": [
+    {
+      "id": "acces",
+      "description": "Vue d’ensemble des accès de toutes les personnes des groupes gérés, par environnement relié à Keycloak et Grafana, calculée depuis les états de Keycloak et Grafana.",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600
+    },
+    {
+      "id": "presence-secrets",
+      "description": "Présence des variables d’environnement de chaque composant OpenBao dans chaque environnement (des noms seulement).",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600
+    }
+  ]
 }

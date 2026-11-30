@@ -21,6 +21,7 @@ export const db = {
   },
 };
 
+/** Les fonctions des connecteurs : en démonstration, la réponse fictive. Les pages ne s’en servent que pour les écritures (lib/lire.ts pour les données). */
 export const functions = {
   async call<T = unknown>(nom: string, entree: unknown = {}): Promise<T> {
     return (await enDemo()) ? (reponseDemo(nom, (entree ?? {}) as Record<string, unknown>) as T) : fonctions.call<T>(nom, entree);

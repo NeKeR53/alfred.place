@@ -150,7 +150,8 @@ function Formulaire({ selection }: { selection: Selection }) {
 export default function PersonnePanneau() {
   const selection = usePageContext()?.selection as Selection | null | undefined;
   if (!selection?.lignes?.length)
-    return <Drawer emptyMessage="Choisissez une personne, ou cochez-en plusieurs, pour régler leurs accès." />;
+    // Le panneau n’existe qu’avec un élément choisi : rien à montrer sans lui.
+    return null;
   // Une autre personne repart de son propre profil ; cocher une personne de plus garde les choix en cours.
   return <Formulaire key={selection.cle} selection={selection} />;
 }

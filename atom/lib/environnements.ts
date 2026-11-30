@@ -3,7 +3,8 @@ import { Trash2 } from "lucide-react";
 import { shell } from "@alfred/sdk";
 import { createElement } from "react";
 import type { Action, FormValues, OpenFormOptions, StatusMap } from "socle-ui";
-import { db, functions } from "./source";
+import { db } from "./source";
+import { etats } from "./lire";
 
 export const OUTILS = [
   { id: "keycloak", label: "Keycloak" },
@@ -59,7 +60,7 @@ export async function lireComptes(): Promise<Comptes> {
   const lus = await Promise.all(
     OUTILS.map(async ({ id }) => {
       try {
-        return await functions.call<{ comptes: Compte[]; probleme?: string }>(`${id}/lister-comptes`, {});
+        return await etats.lire<{ comptes: Compte[]; probleme?: string }>(`${id}/comptes`, `${id}/lister-comptes`);
       } catch (erreur) {
         return { comptes: [], probleme: (erreur as Error).message };
       }

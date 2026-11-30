@@ -1,5 +1,6 @@
 // Réglages d’Atom gardés en base (compte Jira du projet, projets suivis…).
-import { db, functions } from "./source";
+import { lireEtatAtom } from "./etats";
+import { db } from "./source";
 
 export async function lireReglages(): Promise<Record<string, string>> {
   const lignes = await db.query<{ cle: string; valeur: string }>("SELECT cle, valeur FROM atom_reglages");
@@ -18,7 +19,12 @@ export function ecrireReglage(cle: string, valeur: string) {
 /** Comptes Jira de l’espace (module atlassian) ; injoignable, une liste vide. */
 export async function comptesJira(): Promise<{ id: string; label: string }[]> {
   try {
-    return (await functions.call<{ comptes: { id: string; label: string }[] }>("atlassian/comptes-jira", {})).comptes;
+    // État partagé « atlassian/comptes-jira » : déjà connu, il répond sans requête.
+    const lecture = await lireEtatAtom<{ comptes: { id: string; label: string }[] }>({
+      nom: "atlassian/comptes-jira",
+      demo: { fonction: "atlassian/comptes-jira", entree: {} },
+    });
+    return lecture.comptes;
   } catch {
     return [];
   }

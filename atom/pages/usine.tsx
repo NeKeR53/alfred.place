@@ -1,15 +1,20 @@
+// Recette : TrackingBoard (conteneurs suivis par environnement ; ici en grille conteneur × environnement, comme OneApp)
 import { Row, Text } from "@alfred/kit";
 import { isExampleMode, shell, useAsync, usePageContext } from "@alfred/sdk";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ExternalLink, FileText, RefreshCw, SquareTerminal } from "lucide-react";
-import { Button, EmptyState, DropdownMenu, Page, SearchInput, Badge, BadgeDot, Table, type TableColumn } from "socle-ui";
+import { Button, EmptyState, DropdownMenu, Page, SearchInput, BadgeDot, Table, type TableColumn } from "socle-ui";
 import { FenetreConsole, FenetreJournal } from "../lib/deploiement";
+import { LecteursEtats } from "../lib/lecteur";
 import { useResumeAtom } from "../lib/source";
+import { useEtatAtom } from "../lib/etats";
+import { environnementsAvec } from "../lib/environnements";
 import {
-  ageConteneur,
   type Cellule,
+  cibleConteneurs,
   cibleDeploiement,
   etatCase,
+  imageLigne,
   type Ligne,
   lireCible,
   lireUsine,
@@ -19,12 +24,12 @@ import {
 
 /**
  * Usine, comme celle de OneApp : une ligne par conteneur, regroupés par pile, une colonne par environnement. Un clic
- * sur une case ouvre son menu : voir les logs, ouvrir une console (chacun dans sa fenêtre), ouvrir l’application.
- * Ouverte par `shell.openWindow("usine", { params })`, la page est une de ces fenêtres.
+ * sur une case ouvre son menu : voir les logs, ouvrir une console (chacun dans sa fenêtre), ouvrir l’application. * Ouverte par `shell.openWindow("usine", { params })`, la page est une de ces fenêtres.
  */
 export default function UsinePage() {
   const contexte = usePageContext();
-  if (!contexte) return <Page state="loading">{null}</Page>;
+  // Le contexte de la page (grille, ou fenêtre d’un outil) arrive au premier rendu : aucune donnée n’est attendue ici.
+  if (!contexte) return null;
   const cible = lireCible(contexte.params);
   if (contexte.params) {
     if (!cible)
@@ -38,8 +43,31 @@ export default function UsinePage() {
   return <Grille />;
 }
 
+/** Abonnement aux conteneurs d’un environnement ; ne dessine rien : un changement fait recalculer la grille. */
+function SuiviEnv({ instance, onChange }: { instance: string; onChange: () => void }) {
+  const conteneurs = useEtatAtom<unknown>(cibleConteneurs(instance));
+  const valeur = conteneurs.data;
+  useEffect(() => {
+    if (valeur !== undefined) onChange();
+  }, [valeur]);
+  return null;
+}
+
 function Grille() {
-  const usine = useAsync(lireUsine, []);
+  // La grille vient des états partagés « portainer/conteneurs » : la dernière valeur s’affiche tout de suite, et
+  // chaque relecture de Portainer (toutes les minutes, ou « Actualiser ») la met à jour.
+  const [version, setVersion] = useState(0);
+  const [relire, setRelire] = useState(false);
+  const usine = useAsync(() => lireUsine(relire), [version]);
+  const instances = useAsync(async () => [...new Set((await environnementsAvec("portainer")).map((env) => env.instance))], []);
+  const recalculer = () => {
+    setRelire(false);
+    setVersion((v) => v + 1);
+  };
+  const actualiser = () => {
+    setRelire(true);
+    setVersion((v) => v + 1);
+  };
   const [recherche, setRecherche] = useState("");
   const mots = recherche.toLocaleLowerCase("fr").split(/\s+/).filter(Boolean);
   const correspond = (...textes: string[]) => {
@@ -83,18 +111,20 @@ function Grille() {
     await shell.openExternal(url).catch(() => shell.notify({ title: "Ouverture impossible", description: url, tone: "error" }));
   };
 
-  if (usine.error)
+  const suivis = (instances.data ?? []).map((instance) => <SuiviEnv key={instance} instance={instance} onChange={recalculer} />);
+
+  if (usine.error && !donnees)
     return (
       <Page>
         <EmptyState
           title="L’usine n’a pas pu être lue"
           description={usine.error.message}
-          action={<Button onPress={usine.reload}>Réessayer</Button>}
+          action={<Button onPress={actualiser}>Réessayer</Button>}
         />
+        {suivis}
       </Page>
     );
-  if (!donnees) return <Page state="loading" loadingLabel="Chargement des produits…">{null}</Page>;
-  if (!envs.length || !toutes.length)
+  if (donnees && (!envs.length || !toutes.length))
     return (
       <Page>
         <EmptyState
@@ -106,6 +136,7 @@ function Grille() {
             </Button>
           }
         />
+        {suivis}
       </Page>
     );
 
@@ -123,107 +154,108 @@ function Grille() {
     }),
   ];
 
-  const presents = (ligne: Ligne) =>
-    envs.flatMap((env) => (ligne.cellules[env.id] ? [{ env, cellule: ligne.cellules[env.id] }] : []));
-
   return (
     <Page
       toolbar={<SearchInput label="les produits, composants et conteneurs" onChange={({ text }) => setRecherche(text)} />}
-      actions={[{ id: "actualiser", label: "Actualiser", icon: <RefreshCw size={16} />, onPress: usine.reload }]}
+      actions={[{ id: "actualiser", label: "Actualiser", icon: <RefreshCw size={16} />, onPress: actualiser }]}
       footer={
         <Row gap="sm" wrap>
-          <BadgeDot tone="success" label="Sain" />
-          <Text tone="muted" size="meta" as="span">sain</Text>
-          <BadgeDot tone="danger" label="Arrêté ou en erreur" />
-          <Text tone="muted" size="meta" as="span">arrêté ou en erreur</Text>
-          <BadgeDot tone="warning" label="Version différente" />
-          <Text tone="muted" size="meta" as="span">version différente de celle attendue</Text>
-          <BadgeDot tone="neutral" label="Non déployé" />
-          <Text tone="muted" size="meta" as="span">non déployé</Text>
+          {/* Légende des cases colorées : une case sans couleur est saine. */}
+          <BadgeDot tone="warning" label="Case orange" />
+          <Text tone="muted" size="meta" as="span">arrêté, redémarre ou autre version</Text>
+          <BadgeDot tone="danger" label="Case rouge" />
+          <Text tone="muted" size="meta" as="span">en échec</Text>
         </Row>
       }
     >
-      {lignes.length ? (
+      <LecteursEtats />
+      {suivis}
+      {lignes.length || !donnees ? (
         <Table<Ligne & { id: string }>
           searchTerms={mots}
           label="Usine"
           density="compact"
           selectionMode="none"
-          isLoading={usine.loading}
+          isLoading={!donnees}
           columns={colonnes}
           rows={lignes}
           groupBy={(ligne) => ligne.pile}
-          rowDescription={(ligne) => (ligne.premier ? ligne.service : undefined)}
           renderCell={(ligne, colonne) => {
-            if (colonne === "conteneur") return ligne.conteneur;
+            // Une seule ligne : le composant, puis le nom de l’image lancée en gris.
+            if (colonne === "conteneur")
+              return (
+                <Row gap="xs">
+                  <Text as="span">{ligne.service}</Text>
+                  <Text tone="muted" size="meta" as="span">
+                    {imageLigne(ligne)}
+                  </Text>
+                </Row>
+              );
             const cellule = ligne.cellules[colonne];
             const etat = etatCase(cellule, versionAttendue(ligne));
-            const note = etat.note || (etat.age ? `il y a ${etat.age}` : "");
-            // Comme OneApp : une case en écart (arrêtée, en erreur, autre version) prend son ton.
+            // Version en gras, puis l’âge du conteneur. L’état ne s’écrit pas : seule la couleur de la case le montre
+            // (`cellTone`) ; son nom reste dans le nom du menu de la case, pour les lecteurs d’écran.
+            const env = envs.find((e) => e.id === colonne);
+            if (!cellule || !env)
+              return (
+                <Text tone="muted" as="span">
+                  —
+                </Text>
+              );
             return (
               <Row gap="xs">
-                <Badge tone={etat.ton}>{etat.version}</Badge>
-                {note ? (
-                  <Text tone={etat.ecart && etat.ton !== "neutral" ? etat.ton : "muted"} size="meta" as="span">
-                    {note}
+                <Text weight="strong" as="span">
+                  {etat.version}
+                </Text>
+                {etat.age ? (
+                  <Text tone="muted" size="meta" as="span">
+                    {etat.age}
                   </Text>
                 ) : null}
               </Row>
             );
           }}
-          // Les outils de chaque case, comme le menu de case de OneApp : logs et console dans leur fenêtre, application à son adresse.
-          rowActions={(ligne) => {
-            const cases = presents(ligne);
-            if (!cases.length) return [];
-            return [
-              {
-                icon: <FileText size={16} />,
-                label: `Voir les logs de ${ligne.conteneur}`,
-                menu: cases.map(({ env, cellule }) => {
-                  const etat = etatCase(cellule, versionAttendue(ligne));
-                  const age = ageConteneur(cellule.conteneur.creeLe);
-                  return (
-                    <DropdownMenu.Item
-                      key={env.id}
-                      label={`${env.nom} · ${[etat.libelle, age ? `créé il y a ${age}` : ""].filter(Boolean).join(" · ")}`}
-                      icon={<FileText size={16} />}
-                      onAction={() => void ouvrirOutil("logs", ligne, cellule)}
-                    />
-                  );
-                }),
-              },
-              {
-                icon: <SquareTerminal size={16} />,
-                label: `Console et application de ${ligne.conteneur}`,
-                menu: [
-                  <DropdownMenu.Section key="console" title="Ouvrir une console">
-                    {cases.map(({ env, cellule }) => (
-                      <DropdownMenu.Item
-                        key={env.id}
-                        label={env.nom}
-                        icon={<SquareTerminal size={16} />}
-                        isDisabled={cellule.conteneur.etat !== "running"}
-                        onAction={() => void ouvrirOutil("console", ligne, cellule)}
-                      />
-                    ))}
-                  </DropdownMenu.Section>,
-                  <DropdownMenu.Section key="application" title="Ouvrir l’application">
-                    {cases.map(({ env, cellule }) => {
-                      const url = cellule.conteneur.url ?? undefined;
-                      return (
-                        <DropdownMenu.Item
-                          key={env.id}
-                          label={env.nom}
-                          icon={<ExternalLink size={16} />}
-                          isDisabled={!url}
-                          onAction={() => (url ? void ouvrirApplication(url) : undefined)}
-                        />
-                      );
-                    })}
-                  </DropdownMenu.Section>,
-                ],
-              },
-            ];
+          // Comme OneApp : une case en écart (arrêtée, autre version, en échec) prend le ton de son état.
+          cellTone={(ligne, colonne) => {
+            const cellule = ligne.cellules[colonne];
+            if (!cellule) return undefined;
+            const etat = etatCase(cellule, versionAttendue(ligne));
+            return etat.ecart && (etat.ton === "warning" || etat.ton === "danger") ? etat.ton : undefined;
+          }}
+          // Comme dans OneApp : un clic sur une case ouvre le menu de ce conteneur dans cet environnement.
+          cellMenu={(ligne, colonne) => {
+            const cellule = ligne.cellules[colonne];
+            const env = envs.find((e) => e.id === colonne);
+            if (!cellule || !env) return undefined;
+            const etat = etatCase(cellule, versionAttendue(ligne));
+            const url = cellule.conteneur.url ?? undefined;
+            const present = etat.present;
+            // Les options seules, sans titre ni rappel de l’état : la case les montre déjà.
+            return {
+              label: `Actions pour ${cellule.conteneur.nom} dans ${env.nom} (${etat.libelle})`,
+              items: (
+                <>
+                  <DropdownMenu.Item
+                    label="Voir les logs du conteneur"
+                    icon={<FileText size={16} />}
+                    isDisabled={!present}
+                    onAction={() => void ouvrirOutil("logs", ligne, cellule)}
+                  />
+                  <DropdownMenu.Item
+                    label="Ouvrir une console"
+                    icon={<SquareTerminal size={16} />}
+                    isDisabled={!present || cellule.conteneur.etat !== "running"}
+                    onAction={() => void ouvrirOutil("console", ligne, cellule)}
+                  />
+                  <DropdownMenu.Item
+                    label="Ouvrir l’application"
+                    icon={<ExternalLink size={16} />}
+                    isDisabled={!present || !url}
+                    onAction={() => (url ? void ouvrirApplication(url) : undefined)}
+                  />
+                </>
+              ),
+            };
           }}
         />
       ) : (

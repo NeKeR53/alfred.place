@@ -146,22 +146,22 @@ export function reponseDemoProjet(nom: string, entree: Record<string, unknown>):
     }
     case "atlassian/lire-ticket": {
       const index = [...ACTIFS, ...TERMINES].findIndex(([cle]) => cle === entree.cle);
-      if (index < 0) return { ticket: null };
+      if (index < 0) return { cle: entree.cle, introuvable: true };
       const ligne = [...ACTIFS, ...TERMINES][index];
+      // Le ticket à plat, comme « atlassian/lire-ticket » (entité « ticket »).
       return {
-        ticket: {
-          ...ticket(ligne, index),
-          description: `Ticket de démonstration : ${ligne[1].toLowerCase()}.\n\nCritères d’acceptation : vérifié en recette, documenté dans le guide d’exploitation.`,
-          descriptionHtml: "",
-          rapporteur: "Emma Durand",
-          commentaires: ligne[9] !== undefined ? [{ id: "1", auteur: "Emma Durand", quand: instant(-1, "11:02"), texte: "Priorité confirmée au point d’équipe." }] : [],
-          transitions: [
-            { id: "11", nom: "À faire", vers: "À faire" },
-            { id: "21", nom: "Démarrer", vers: "En cours" },
-            { id: "41", nom: "Suspendre", vers: "Suspendu" },
-            { id: "31", nom: "Terminer", vers: "Terminé" },
-          ],
-        },
+        ...ticket(ligne, index),
+        description: `Ticket de démonstration : ${ligne[1].toLowerCase()}.\n\nCritères d’acceptation : vérifié en recette, documenté dans le guide d’exploitation.`,
+        descriptionHtml: "",
+        rapporteur: "Emma Durand",
+        commentaires: ligne[9] !== undefined ? [{ id: "1", auteur: "Emma Durand", quand: instant(-1, "11:02"), texte: "Priorité confirmée au point d’équipe." }] : [],
+        transitions: [
+          { id: "11", nom: "À faire", vers: "À faire" },
+          { id: "21", nom: "Démarrer", vers: "En cours" },
+          { id: "41", nom: "Suspendre", vers: "Suspendu" },
+          { id: "31", nom: "Terminer", vers: "Terminé" },
+        ],
+        introuvable: false,
       };
     }
     case "atlassian/lister-assignables": {

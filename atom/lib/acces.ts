@@ -6,6 +6,7 @@ import { shell } from "@alfred/sdk";
 import type { OpenFormOptions } from "socle-ui";
 import { type Environnement, lireEnvironnements } from "./environnements";
 import { db, functions } from "./source";
+import { etats } from "./lire";
 
 // ------------------------------------------------------------------------------------------------ Profils (base)
 export type Profil = { id: string; nom: string; description: string; groupes: string[]; equipes: string[] };
@@ -123,7 +124,7 @@ const memeTitre = (a: string, b: string) => a.trim().localeCompare(b.trim(), und
 /** Comptes Grafana de personnes Keycloak, retrouvés par e-mail puis par identifiant de connexion. */
 async function comptesGrafana(gf: string, comptes: readonly CompteKc[], deja?: CompteGrafana[]) {
   if (!comptes.length) return new Map<string, number | undefined>();
-  const tous = deja ?? (await functions.call<{ utilisateurs: CompteGrafana[] }>("grafana/lister-utilisateurs", { instance: gf })).utilisateurs;
+  const tous = deja ?? (await etats.lire<{ utilisateurs: CompteGrafana[] }>("grafana/utilisateurs", "grafana/lister-utilisateurs", { instance: gf })).utilisateurs;
   return new Map(
     comptes.map((compte) => {
       const trouve =
@@ -146,8 +147,8 @@ export async function lireInstantane(profils: readonly Profil[], env: Environnem
   const lireKeycloak = async () => {
     const lus = chemins.length
       ? (
-          await functions.call<{ groupes: { chemin: string; groupe: { id: string; attributs?: Record<string, string[]> } | null; membres: CompteKc[] }[] }>(
-            "keycloak/lire-groupes-par-chemins",
+          await etats.lire<{ groupes: { chemin: string; groupe: { id: string; attributs?: Record<string, string[]> } | null; membres: CompteKc[] }[] }>(
+            "keycloak/groupes-par-chemins", "keycloak/lire-groupes-par-chemins",
             { instance: kc, chemins },
           )
         ).groupes
@@ -164,19 +165,19 @@ export async function lireInstantane(profils: readonly Profil[], env: Environnem
   const lireGrafana = async () => {
     const equipes = new Map<string, EquipeLue | undefined>(noms.map((nom) => [nom, undefined]));
     if (!noms.length) return equipes;
-    const toutes = (await functions.call<{ equipes: { id: number; nom: string }[] }>("grafana/lister-equipes", { instance: gf })).equipes;
+    const toutes = (await etats.lire<{ equipes: { id: number; nom: string }[] }>("grafana/equipes", "grafana/lister-equipes", { instance: gf })).equipes;
     const existantes = noms.flatMap((nom) => {
       const equipe = toutes.find((item) => item.nom === nom);
       return equipe ? [{ nom, id: equipe.id }] : [];
     });
-    const dossiers = existantes.length ? (await functions.call<{ dossiers: { uid: string; titre: string }[] }>("grafana/lister-dossiers", { instance: gf })).dossiers : [];
+    const dossiers = existantes.length ? (await etats.lire<{ dossiers: { uid: string; titre: string }[] }>("grafana/dossiers", "grafana/lister-dossiers", { instance: gf })).dossiers : [];
     await Promise.all(
       existantes.map(async ({ nom, id }) => {
         const droitSurDossier = async (): Promise<EquipeLue["dossier"]> => {
           const candidats = dossiers.filter(({ titre }) => memeTitre(titre, nom));
           if (!candidats.length) return "absent";
           for (const dossier of candidats) {
-            const { droits } = await functions.call<{ droits: { equipe: { id: number } | null; droit: number }[] }>("grafana/lister-droits-dossier", {
+            const { droits } = await etats.lire<{ droits: { equipe: { id: number } | null; droit: number }[] }>("grafana/droits-dossier", "grafana/lister-droits-dossier", {
               instance: gf,
               dossier: dossier.uid,
             });
@@ -185,7 +186,7 @@ export async function lireInstantane(profils: readonly Profil[], env: Environnem
           return "refuse";
         };
         const [membres, dossier] = await Promise.all([
-          functions.call<{ membres: { id: number }[] }>("grafana/lister-membres-equipe", { instance: gf, equipe: id }).then((r) => r.membres.map((m) => m.id)),
+          etats.lire<{ membres: { id: number }[] }>("grafana/membres-equipe", "grafana/lister-membres-equipe", { instance: gf, equipe: id }).then((r) => r.membres.map((m) => m.id)),
           droitSurDossier(),
         ]);
         equipes.set(nom, { id, membres: new Set(membres), dossier });
@@ -197,8 +198,8 @@ export async function lireInstantane(profils: readonly Profil[], env: Environnem
   const lirePorteurs = async () => {
     const trouves = await Promise.all(
       unique(profils.map(({ nom }) => nom.trim()).filter(Boolean)).map((valeur) =>
-        functions
-          .call<{ utilisateurs: CompteKc[] }>("keycloak/chercher-par-attribut", { instance: kc, attribut: ATTRIBUT_PROFILS, valeur })
+        etats
+          .lire<{ utilisateurs: CompteKc[] }>("keycloak/recherche-par-attribut", "keycloak/chercher-par-attribut", { instance: kc, attribut: ATTRIBUT_PROFILS, valeur })
           .then((r) => r.utilisateurs)
           .catch(() => [] as CompteKc[]),
       ),
@@ -568,16 +569,16 @@ async function avecToutesAppartenances(env: Environnement, inst: Instantane, com
   const { kc, gf } = instances(env);
   const grafana = inst.comptesGrafana.get(compte.id);
   const [groupes, equipes] = await Promise.all([
-    functions.call<{ groupes?: GroupeDetaille[] }>("keycloak/lire-utilisateur", { instance: kc, utilisateur: compte.id, groupes: true }).then((r) => r.groupes ?? []),
+    etats.lire<{ groupes?: GroupeDetaille[] }>("keycloak/utilisateur", "keycloak/lire-utilisateur", { instance: kc, utilisateur: compte.id, groupes: true }).then((r) => r.groupes ?? []),
     grafana === undefined
       ? Promise.resolve([] as { id: number; nom: string }[])
-      : functions.call<{ equipes: { id: number; nom: string }[] }>("grafana/lister-equipes-utilisateur", { instance: gf, utilisateur: grafana }).then((r) => r.equipes),
+      : etats.lire<{ equipes: { id: number; nom: string }[] }>("grafana/equipes-utilisateur", "grafana/lister-equipes-utilisateur", { instance: gf, utilisateur: grafana }).then((r) => r.equipes),
   ]);
   return avecAppartenances(inst, compte, { groupes, equipes });
 }
 
 const lireCompte = async (kc: string, cherche: { email?: string; identifiant?: string }) =>
-  (await functions.call<{ utilisateur: CompteKc | null }>("keycloak/lire-utilisateur", { instance: kc, ...cherche })).utilisateur ?? undefined;
+  (await etats.lire<{ utilisateur: CompteKc | null }>("keycloak/utilisateur", "keycloak/lire-utilisateur", { instance: kc, ...cherche })).utilisateur ?? undefined;
 
 export type Demande = {
   /** Personne déjà connue ; dans chaque environnement, elle est retrouvée par son e-mail puis son identifiant. */
@@ -777,7 +778,7 @@ export async function appliquerPlans(plans: readonly Plan[]) {
 /** Comptes Keycloak correspondant à la saisie, pour identifier la personne à ajouter (sans comptes de service). */
 export async function chercherPersonnes(env: Environnement, texte: string): Promise<CompteKc[]> {
   const { kc } = instances(env);
-  const { utilisateurs } = await functions.call<{ utilisateurs: CompteKc[] }>("keycloak/chercher-utilisateurs", { instance: kc, recherche: texte });
+  const { utilisateurs } = await etats.lire<{ utilisateurs: CompteKc[] }>("keycloak/recherche-utilisateurs", "keycloak/chercher-utilisateurs", { instance: kc, recherche: texte });
   return utilisateurs.filter(({ identifiant }) => !identifiant.startsWith("service-account-"));
 }
 
@@ -796,8 +797,8 @@ export async function chargerAudit(profils: readonly Profil[], envs: readonly En
         await Promise.all(
           Array.from({ length: Math.min(6, file.length) }, async () => {
             for (let p = file.shift(); p; p = file.shift()) {
-              const lus = await functions
-                .call<{ groupes?: GroupeDetaille[] }>("keycloak/lire-utilisateur", { instance: kc, utilisateur: p.compte.id, groupes: true })
+              const lus = await etats
+                .lire<{ groupes?: GroupeDetaille[] }>("keycloak/utilisateur", "keycloak/lire-utilisateur", { instance: kc, utilisateur: p.compte.id, groupes: true })
                 .catch(() => undefined);
               if (lus?.groupes) groupes.set(p.compte.id, lus.groupes.filter((g) => !groupeAlerte(g)).map((g) => g.chemin));
             }

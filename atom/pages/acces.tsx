@@ -1,5 +1,6 @@
+// Recette : ListDetail (personnes et leurs accès par environnement ; une personne choisie au panneau)
 import { Notice, Row, Stack, Text } from "@alfred/kit";
-import { files, matchesSearch, shell, useAsync, usePageState, usePeerMessage } from "@alfred/sdk";
+import { files, matchesSearch, shell, useAlfredState, useAsync, usePageState, usePeerMessage } from "@alfred/sdk";
 import { Check, Clock, Download, Minus, Plus, RefreshCw, SquareArrowOutUpRight, UserPlus, Wrench } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -44,10 +45,10 @@ import {
   type Profil,
   relie,
   texteProbleme,
-  vueEnsemble,
 } from "../lib/acces";
 import { type Environnement, lireEnvironnements } from "../lib/environnements";
 import { useLargeurPage } from "../lib/largeur";
+import { LecteursEtats } from "../lib/lecteur";
 import { useResumeAtom } from "../lib/source";
 
 /** Une case en écart avant une case sans profil, puis conforme ; une personne sans accès vient en dernier. */
@@ -109,11 +110,13 @@ export default function AccesPage() {
   // celui de la case choisie. L’ajout d’une personne cherche dans le premier.
   const relies = useMemo(() => envs.filter(relie), [envs]);
   const reference = relies[0];
-  // Vue d’ensemble lue. Elle n’est pas retenue d’une visite à l’autre : l’état de page d’Alfred garde 20 000
-  // caractères au plus, trop peu pour une équipe entière ; chaque ouverture relit donc les environnements.
-  const [vue, setVue] = useState<Vue | null>(null);
-  const [lecture, setLecture] = useState(false);
-  const [revision, setRevision] = useState(0);
+  // Vue d’ensemble : l’état partagé « acces » d’Atom, calculé par « lire-acces » depuis les états de Keycloak et de
+  // Grafana. La dernière valeur s’affiche tout de suite (gardée sur le disque) ; chaque relecture arrive seule.
+  const acces = useAlfredState<{ lignes: LigneVue[]; configuration: Configuration; illisibles: string[] }>(
+    base.data?.profils.length && relies.length ? "acces" : null,
+  );
+  const vue = acces.data ?? null;
+  const lecture = acces.refreshing || acces.loading;
   const [requete, setRequete] = useState("");
   const [ouverte, setOuverte] = usePageState<string>("personne", "");
   const [cochees, setCochees] = usePageState<string[]>("selection", []);
@@ -122,29 +125,8 @@ export default function AccesPage() {
   const fenetre = ouvert !== null;
   const [preparation, setPreparation] = useState(false);
   const [export_, setExport] = useState(false);
-
-  useEffect(() => {
-    void revision;
-    if (!base.data || !base.data.profils.length || !relies.length) return;
-    let actif = true;
-    setLecture(true);
-    chargerAudit(base.data.profils, relies, { tousGroupes: false })
-      .then(({ lignes, illisibles, configuration }) => {
-        if (!actif) return;
-        setVue({ lignes: vueEnsemble(lignes), configuration });
-        if (illisibles.length) notifier("warning", "Vue d’ensemble partielle", `Environnements illisibles : ${illisibles.join(", ")}.`);
-      })
-      .catch((cause: unknown) => {
-        if (actif) notifier("error", "Vue d’ensemble indisponible", erreur(cause, "Les accès n’ont pas pu être lus."));
-      })
-      .finally(() => {
-        if (actif) setLecture(false);
-      });
-    return () => {
-      actif = false;
-    };
-  }, [base.data, relies, revision]);
-  const actualiser = useCallback(() => setRevision((valeur) => valeur + 1), []);
+  const { refresh: relireAcces } = acces;
+  const actualiser = useCallback(() => void relireAcces(), [relireAcces]);
 
   const lignes = vue?.lignes ?? [];
   const configuration = vue?.configuration ?? [];
@@ -377,6 +359,13 @@ export default function AccesPage() {
       ];
 
   const corps = () => {
+    // Profils et environnements pas encore lus : seul ce bloc attend, la barre et les actions sont là.
+    if (base.error || !base.data)
+      return (
+        <PageSection title="Accès" state={base.error ? "error" : "loading"} onRetry={base.reload}>
+          {null}
+        </PageSection>
+      );
     if (!profils.length)
       return (
         <EmptyState
@@ -401,7 +390,12 @@ export default function AccesPage() {
           }
         />
       );
-    if (!vue) return <EmptyState title="Lecture des accès de tous les environnements…" />;
+    if (!vue)
+      return (
+        <PageSection title="Accès" state={acces.error ? "error" : "loading"} onRetry={actualiser}>
+          {null}
+        </PageSection>
+      );
     if (!affichees.length)
       return (
         <EmptyState
@@ -411,6 +405,10 @@ export default function AccesPage() {
       );
     return (
       <Stack gap="sm">
+        {vue.illisibles?.length ? (
+          <Notice tone="warning">{`Vue d’ensemble partielle · environnements illisibles : ${vue.illisibles.join(", ")}.`}</Notice>
+        ) : null}
+        {acces.error ? <Notice tone="danger">{`Les accès n’ont pas pu être relus : ${acces.error.message}`}</Notice> : null}
         {configuration.length ? (
           // Les profils s’attribuent malgré ces absences : elles sont rappelées sans occuper la page.
           <Accordion
@@ -458,14 +456,12 @@ export default function AccesPage() {
   return (
     <Page
       fill
-      state={base.error ? "error" : !base.data ? "loading" : "ready"}
-      onRetry={base.reload}
-      loadingLabel="Chargement des profils d’accès"
       {...(nonConfiguree
         ? {}
         : { toolbar: <SearchInput label="les personnes, profils et environnements" onChange={({ text }) => setRequete(text)} /> })}
       actions={actions}
     >
+      <LecteursEtats />
       {corps()}
       {ouvert?.kind === "ajout" && reference ? (
         <DialogAjout

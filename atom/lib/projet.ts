@@ -2,7 +2,9 @@
 // et leur ordre (Rank) vivent dans Jira (module atlassian) ; les équipes, personnes, absences et le reste de l’état
 // du tableau vivent dans la base du module (atom_equipes, atom_equipe_membres, atom_reglages « projet.* »).
 import { lireReglages, projetsSuivis } from "./reglages";
+import { type CibleEtat, lireEtatAtom } from "./etats";
 import { db, functions } from "./source";
+import { etats } from "./lire";
 import {
   addProjectDays,
   freeBusyAbsences,
@@ -96,22 +98,45 @@ export async function lireSourceJira(): Promise<SourceJira> {
   const compte = reglages["jira.compte"] ?? "";
   const projets = projetsSuivis(reglages["jira.projets"]);
   try {
-    const { heuresParJour } = await functions.call<{ heuresParJour: number }>("atlassian/lire-suivi-temps", compte ? { instance: compte } : {});
+    // État partagé « atlassian/suivi-temps » : déjà connu, il répond sans requête.
+    const { heuresParJour } = await lireEtatAtom<{ heuresParJour: number }>({
+      nom: "atlassian/suivi-temps",
+      ...(compte ? { instance: compte } : {}),
+      demo: { fonction: "atlassian/lire-suivi-temps", entree: compte ? { instance: compte } : {} },
+    });
     return { compte, projets, workdaySeconds: heuresParJour * 3600, dureesIndisponibles: false };
   } catch {
     return { compte, projets, dureesIndisponibles: true };
   }
 }
 
-/** Tickets actifs (tout sauf Terminé), ou une page de 25 tickets terminés. */
-export async function lireTickets(source: SourceJira, page: { mode: "actifs" } | { mode: "termines"; debut: number; limite: number }) {
-  const { tickets } = await functions.call<{ tickets: TicketJira[] }>("atlassian/lister-tickets-projet", {
-    ...(source.compte ? { instance: source.compte } : {}),
+type PageTickets = { mode: "actifs" } | { mode: "termines"; debut: number; limite: number };
+
+/**
+ * L’état partagé « atlassian/tickets-projet » d’une page de tickets : les actifs (relus par les seuls tickets
+ * modifiés), ou une page de terminés. La démonstration répond à la place de Jira en mode « données d’exemple ».
+ */
+export function cibleTickets(source: SourceJira, page: PageTickets): CibleEtat {
+  const params = {
     ...(source.projets.length ? { projets: source.projets } : {}),
     mode: page.mode,
     ...(page.mode === "termines" ? { debut: page.debut, limite: page.limite } : { limite: 100 }),
     historique: true,
-  });
+  };
+  return {
+    nom: "atlassian/tickets-projet",
+    params,
+    ...(source.compte ? { instance: source.compte } : {}),
+    demo: {
+      fonction: "atlassian/lister-tickets-projet",
+      entree: { ...(source.compte ? { instance: source.compte } : {}), ...params },
+      extraire: (reponse) => (reponse as { tickets: TicketJira[] }).tickets,
+    },
+  };
+}
+
+/** Les tickets Jira d’une page, prêts pour le tableau. */
+export function ticketsDuTableau(source: SourceJira, tickets: readonly TicketJira[]): SourcedTicket[] {
   return tickets.map(
     (ticket): SourcedTicket => ({
       ticket: versPlan(ticket),
@@ -121,6 +146,11 @@ export async function lireTickets(source: SourceJira, page: { mode: "actifs" } |
       timeTrackingUnavailable: source.dureesIndisponibles,
     }),
   );
+}
+
+/** Tickets actifs (tout sauf Terminé), ou une page de 25 tickets terminés ; `relire` : demandés à Jira (F5). */
+export async function lireTickets(source: SourceJira, page: PageTickets, relire = false) {
+  return ticketsDuTableau(source, await lireEtatAtom<TicketJira[]>(cibleTickets(source, page), relire));
 }
 
 /** Produits du tableau : les projets Jira des tickets, dans l’ordre des projets suivis. */
@@ -245,7 +275,7 @@ const instance = (source: SourcedTicket) => (source.ticket.instance ? { instance
 type Compte = { id: string; nom: string; email?: string };
 /** Comptes Jira assignables d’un projet qui répondent à une recherche (identifiant, nom ou e-mail). */
 export async function chercherComptes(compte: string, projet: string, recherche: string): Promise<Compte[]> {
-  const { utilisateurs } = await functions.call<{ utilisateurs: Compte[] }>("atlassian/lister-assignables", {
+  const { utilisateurs } = await etats.lire<{ utilisateurs: Compte[] }>("atlassian/assignables", "atlassian/lister-assignables", {
     ...(compte ? { instance: compte } : {}),
     projet,
     recherche,
@@ -313,8 +343,8 @@ export const etapeDe = projectTicketStage;
 export type PersonneAnnuaire = { id: string; identifiant: string; prenom: string; nom: string; email: string };
 export async function chercherAnnuaire(instanceKeycloak: string, recherche: string): Promise<PersonneAnnuaire[]> {
   const texte = recherche.trim();
-  const { utilisateurs } = await functions.call<{ utilisateurs: PersonneAnnuaire[] }>(
-    "keycloak/chercher-utilisateurs",
+  const { utilisateurs } = await etats.lire<{ utilisateurs: PersonneAnnuaire[] }>(
+    "keycloak/recherche-utilisateurs", "keycloak/chercher-utilisateurs",
     texte.includes("@") ? { instance: instanceKeycloak, email: texte } : { instance: instanceKeycloak, recherche: texte },
   );
   return utilisateurs;
@@ -334,7 +364,7 @@ export function compteAnnuaire(comptes: readonly Compte[], personne: { username:
 export async function synchroniserAbsences(member: Pick<ProjectMember, "outlookEmail" | "weekdays" | "absences">, depuis: string) {
   const email = member.outlookEmail?.trim();
   if (!email) return undefined;
-  const { statuts } = await functions.call<{ statuts: string }>("outlook/lire-disponibilites", { email, debut: depuis, jours: outlookDays });
+  const { statuts } = await etats.lire<{ statuts: string }>("outlook/disponibilites", "outlook/lire-disponibilites", { email, debut: depuis, jours: outlookDays });
   const importees = freeBusyAbsences(statuts, depuis, member.weekdays);
   return {
     absences: replaceCalendarAbsences(member.absences, importees, depuis, addProjectDays(depuis, outlookDays - 1)),
