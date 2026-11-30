@@ -1,228 +1,212 @@
 {
+  "id": "portainer",
+  "name": "Portainer",
+  "version": "0.3.0",
+  "description": "Connecteur Portainer : piles, conteneurs, journaux en direct et console d’un environnement Docker, un compte par environnement.",
+  "setup": {
+    "welcome": "Suivez les piles et les conteneurs de vos Portainer, lisez leurs journaux en direct et ouvrez une console. Il vous faut l’adresse de chaque Portainer, votre identifiant et le numéro de l’environnement Docker."
+  },
   "clients": [
     {
+      "id": "portainer",
+      "label": "Portainer",
+      "help": "Un compte par environnement : l’adresse du Portainer, votre identifiant (ou une clé d’accès) et le numéro de l’environnement Docker à suivre.",
       "client": {
+        "label": "Portainer",
         "headers": {
           "Accept": "application/json"
         },
-        "label": "Portainer",
+        "testPath": "/api/endpoints",
         "methods": [
           {
-            "help": "Votre identifiant Portainer. Je me connecte pour vous et renouvelle la session.",
             "id": "identifiant",
             "label": "Identifiant et mot de passe",
+            "type": "session",
             "login": {
-              "body": {
-                "password": "{password}",
-                "username": "{username}"
-              },
               "path": "/api/auth",
+              "body": {
+                "username": "{username}",
+                "password": "{password}"
+              },
               "token": "jwt"
             },
             "params": [
               {
-                "default": "1",
-                "example": "1",
-                "help": "Le numéro de l’environnement (endpoint) dans Portainer : il figure dans l’adresse de son tableau de bord (#!/<numéro>/docker/dashboard).",
                 "id": "endpoint",
-                "label": "Environnement Portainer"
+                "label": "Environnement Portainer",
+                "example": "1",
+                "default": "1",
+                "help": "Le numéro de l’environnement (endpoint) dans Portainer : il figure dans l’adresse de son tableau de bord (#!/<numéro>/docker/dashboard)."
               }
             ],
-            "type": "session",
-            "urlExample": "https://portainer.recette.exemple.fr"
+            "urlExample": "https://portainer.recette.exemple.fr",
+            "help": "Votre identifiant Portainer. Je me connecte pour vous et renouvelle la session."
           },
           {
-            "header": "X-API-Key",
-            "help": "Dans Portainer : votre compte (en haut à droite), Clés d’accès, Ajouter une clé.",
             "id": "cle",
             "label": "Clé d’accès Portainer",
+            "type": "apiKey",
+            "header": "X-API-Key",
             "params": [
               {
-                "default": "1",
-                "example": "1",
-                "help": "Le numéro de l’environnement (endpoint) dans Portainer : il figure dans l’adresse de son tableau de bord (#!/<numéro>/docker/dashboard).",
                 "id": "endpoint",
-                "label": "Environnement Portainer"
+                "label": "Environnement Portainer",
+                "example": "1",
+                "default": "1",
+                "help": "Le numéro de l’environnement (endpoint) dans Portainer : il figure dans l’adresse de son tableau de bord (#!/<numéro>/docker/dashboard)."
               }
             ],
-            "type": "apiKey",
-            "urlExample": "https://portainer.recette.exemple.fr"
+            "urlExample": "https://portainer.recette.exemple.fr",
+            "help": "Dans Portainer : votre compte (en haut à droite), Clés d’accès, Ajouter une clé."
           }
-        ],
-        "testPath": "/api/endpoints"
-      },
-      "help": "Un compte par environnement : l’adresse du Portainer, votre identifiant (ou une clé d’accès) et le numéro de l’environnement Docker à suivre.",
-      "id": "portainer",
-      "label": "Portainer"
+        ]
+      }
     }
   ],
-  "description": "Connecteur Portainer : piles, conteneurs, journaux en direct et console d’un environnement Docker, un compte par environnement.",
   "functions": [
     {
+      "id": "lister-comptes",
       "description": "Comptes Portainer reliés à l’espace (identifiant, nom, compte par défaut), sans adresse ni secret. `probleme` dit pourquoi la liste est vide quand le service n’est pas encore configuré.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "comptes"
+        ],
+        "properties": {
+          "comptes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "default"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "default": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "probleme": {
+            "type": "string",
+            "description": "Raison d’une liste vide (service pas encore configuré)."
+          }
+        }
+      },
       "effect": "read",
+      "tool": false,
+      "uses": {
+        "clients": [
+          "portainer"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Liste les comptes Portainer",
+          "input": {},
+          "expect": {
+            "schema": true,
+            "has": [
+              "comptes"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
-          "input": {},
           "name": "Les six comptes, un par environnement",
+          "input": {},
           "output": {
             "comptes": [
               {
-                "default": true,
                 "id": "dev",
-                "label": "Portainer Développement"
+                "label": "Portainer Développement",
+                "default": true
               },
               {
-                "default": false,
                 "id": "int",
-                "label": "Portainer Intégration"
+                "label": "Portainer Intégration",
+                "default": false
               },
               {
-                "default": false,
                 "id": "rec",
-                "label": "Portainer Recette"
+                "label": "Portainer Recette",
+                "default": false
               },
               {
-                "default": false,
                 "id": "val",
-                "label": "Portainer Validation"
+                "label": "Portainer Validation",
+                "default": false
               },
               {
-                "default": false,
                 "id": "preprod",
-                "label": "Portainer Préproduction"
+                "label": "Portainer Préproduction",
+                "default": false
               },
               {
-                "default": false,
                 "id": "prod",
-                "label": "Portainer Production"
+                "label": "Portainer Production",
+                "default": false
               }
             ]
           }
         },
         {
+          "name": "Aucun compte encore relié",
           "input": {
             "aucun": true
           },
-          "name": "Aucun compte encore relié",
           "output": {
             "comptes": [],
             "probleme": "Le service Portainer n’a encore aucun compte."
           }
         }
       ],
-      "id": "lister-comptes",
-      "input": {
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "comptes": {
-            "items": {
-              "properties": {
-                "default": {
-                  "type": "boolean"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "label",
-                "default"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "probleme": {
-            "description": "Raison d’une liste vide (service pas encore configuré).",
-            "type": "string"
-          }
-        },
-        "required": [
-          "comptes"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "comptes"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Liste les comptes Portainer"
-        }
-      ],
-      "tool": false,
-      "uses": {
-        "clients": [
-          "portainer"
-        ]
-      }
+      "state": "comptes"
     },
     {
-      "description": "Environnements (endpoints) Portainer visibles par le compte, avec leur numéro : il sert au réglage « Environnement Portainer » d’un compte.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {},
-          "name": "Deux environnements",
-          "output": {
-            "environnements": [
-              {
-                "enLigne": true,
-                "id": 1,
-                "nom": "local",
-                "type": "docker"
-              },
-              {
-                "enLigne": true,
-                "id": 3,
-                "nom": "recette-swarm",
-                "type": "agent"
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "instance": "dev"
-          },
-          "name": "Aucun environnement",
-          "output": {
-            "environnements": []
-          }
-        }
-      ],
       "id": "lister-environnements",
+      "description": "Environnements (endpoints) Portainer visibles par le compte, avec leur numéro : il sert au réglage « Environnement Portainer » d’un compte.",
       "input": {
+        "type": "object",
+        "required": [],
         "properties": {
           "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           }
-        },
-        "required": [],
-        "type": "object"
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "environnements"
+        ],
         "properties": {
           "environnements": {
+            "type": "array",
             "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nom",
+                "type",
+                "enLigne"
+              ],
               "properties": {
-                "enLigne": {
-                  "type": "boolean"
-                },
                 "id": {
                   "type": "integer"
                 },
@@ -231,71 +215,186 @@
                 },
                 "type": {
                   "type": "string"
+                },
+                "enLigne": {
+                  "type": "boolean"
                 }
-              },
-              "required": [
-                "id",
-                "nom",
-                "type",
-                "enLigne"
-              ],
-              "type": "object"
-            },
-            "type": "array"
+              }
+            }
           }
-        },
-        "required": [
-          "environnements"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "environnements"
-            ]
-          },
-          "input": {},
-          "name": "Liste les environnements Portainer"
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "portainer"
         ]
-      }
-    },
-    {
-      "description": "Piles (stacks) de l’environnement Portainer du compte, avec leur état et les noms de leurs variables.",
-      "effect": "read",
+      },
+      "tests": [
+        {
+          "name": "Liste les environnements Portainer",
+          "input": {},
+          "expect": {
+            "has": [
+              "environnements"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Deux environnements",
           "input": {},
+          "output": {
+            "environnements": [
+              {
+                "id": 1,
+                "nom": "local",
+                "type": "docker",
+                "enLigne": true
+              },
+              {
+                "id": 3,
+                "nom": "recette-swarm",
+                "type": "agent",
+                "enLigne": true
+              }
+            ]
+          }
+        },
+        {
+          "name": "Aucun environnement",
+          "input": {
+            "instance": "dev"
+          },
+          "output": {
+            "environnements": []
+          }
+        }
+      ],
+      "state": "environnements"
+    },
+    {
+      "id": "lister-piles",
+      "description": "Piles (stacks) de l’environnement Portainer du compte, avec leur état et les noms de leurs variables.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "piles"
+        ],
+        "properties": {
+          "piles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nom",
+                "etat"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "etat": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "arretee",
+                    "inconnu"
+                  ]
+                },
+                "type": {
+                  "type": "string"
+                },
+                "environnement": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "creeLe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "modifieLe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "variables": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Noms des variables d’environnement de la pile (jamais leurs valeurs)."
+                }
+              }
+            }
+          }
+        }
+      },
+      "effect": "read",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "portainer"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Liste les piles",
+          "input": {},
+          "expect": {
+            "has": [
+              "piles"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
           "name": "Deux piles",
+          "input": {},
           "output": {
             "piles": [
               {
-                "creeLe": "2026-09-14T09:12:00.000Z",
-                "environnement": 1,
-                "etat": "arretee",
                 "id": 13,
-                "modifieLe": "2026-10-02T07:05:00.000Z",
                 "nom": "batch",
+                "etat": "arretee",
                 "type": "compose",
+                "environnement": 1,
+                "creeLe": "2026-09-14T09:12:00.000Z",
+                "modifieLe": "2026-10-02T07:05:00.000Z",
                 "variables": [
                   "CRON"
                 ]
               },
               {
-                "creeLe": "2026-09-14T09:12:00.000Z",
-                "environnement": 1,
-                "etat": "active",
                 "id": 12,
-                "modifieLe": "2026-11-18T16:40:00.000Z",
                 "nom": "portail",
+                "etat": "active",
                 "type": "compose",
+                "environnement": 1,
+                "creeLe": "2026-09-14T09:12:00.000Z",
+                "modifieLe": "2026-11-18T16:40:00.000Z",
                 "variables": [
                   "DB_HOST",
                   "DB_PASSWORD",
@@ -306,317 +405,204 @@
           }
         },
         {
+          "name": "Aucune pile",
           "input": {
             "instance": "dev"
           },
-          "name": "Aucune pile",
           "output": {
             "piles": []
           }
         }
       ],
-      "id": "lister-piles",
-      "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          }
-        },
-        "required": [],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "piles": {
-            "items": {
-              "properties": {
-                "creeLe": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "environnement": {
-                  "type": [
-                    "integer",
-                    "null"
-                  ]
-                },
-                "etat": {
-                  "enum": [
-                    "active",
-                    "arretee",
-                    "inconnu"
-                  ],
-                  "type": "string"
-                },
-                "id": {
-                  "type": "integer"
-                },
-                "modifieLe": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "nom": {
-                  "type": "string"
-                },
-                "type": {
-                  "type": "string"
-                },
-                "variables": {
-                  "description": "Noms des variables d’environnement de la pile (jamais leurs valeurs).",
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                }
-              },
-              "required": [
-                "id",
-                "nom",
-                "etat"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "piles"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "piles"
-            ]
-          },
-          "input": {},
-          "name": "Liste les piles"
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "portainer"
-        ]
-      }
+      "state": "piles"
     },
     {
-      "description": "Une pile et son fichier compose.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {
-            "pile": 12
-          },
-          "name": "Pile du portail",
-          "output": {
-            "compose": "services:\n  web:\n    image: registre.exemple.fr/atom/portail-web:${TAG}\n  api:\n    image: registre.exemple.fr/atom/portail-api:${TAG}\n",
-            "creeLe": "2026-09-14T09:12:00.000Z",
-            "environnement": 1,
-            "etat": "active",
-            "id": 12,
-            "modifieLe": "2026-11-18T16:40:00.000Z",
-            "nom": "portail",
-            "type": "compose",
-            "variables": [
-              "DB_HOST",
-              "DB_PASSWORD",
-              "TAG"
-            ]
-          }
-        },
-        {
-          "input": {
-            "pile": 13
-          },
-          "name": "Pile du batch",
-          "output": {
-            "compose": "services:\n  batch:\n    image: registre.exemple.fr/atom/batch:1.2.0\n",
-            "creeLe": "2026-09-14T09:12:00.000Z",
-            "environnement": 1,
-            "etat": "arretee",
-            "id": 13,
-            "modifieLe": "2026-10-02T07:05:00.000Z",
-            "nom": "batch",
-            "type": "compose",
-            "variables": [
-              "CRON"
-            ]
-          }
-        }
-      ],
       "id": "lire-pile",
+      "description": "Une pile et son fichier compose.",
       "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "pile": {
-            "description": "Identifiant de la pile.",
-            "type": "integer"
-          }
-        },
+        "type": "object",
         "required": [
           "pile"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "pile": {
+            "type": "integer",
+            "description": "Identifiant de la pile."
+          }
+        }
       },
       "output": {
-        "properties": {
-          "compose": {
-            "description": "Contenu du fichier compose.",
-            "type": "string"
-          },
-          "creeLe": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "environnement": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "etat": {
-            "enum": [
-              "active",
-              "arretee",
-              "inconnu"
-            ],
-            "type": "string"
-          },
-          "id": {
-            "type": "integer"
-          },
-          "modifieLe": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "nom": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "variables": {
-            "description": "Noms des variables d’environnement de la pile (jamais leurs valeurs).",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
+        "type": "object",
         "required": [
           "id",
           "nom",
           "etat",
           "compose"
         ],
-        "type": "object"
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "active",
+              "arretee",
+              "inconnu"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "environnement": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "creeLe": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modifieLe": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Noms des variables d’environnement de la pile (jamais leurs valeurs)."
+          },
+          "compose": {
+            "type": "string",
+            "description": "Contenu du fichier compose."
+          }
+        }
+      },
+      "effect": "read",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "portainer"
+        ]
       },
       "tests": [
         {
+          "name": "Lit une pile",
+          "input": {
+            "pile": 12
+          },
+          "target": {
+            "field": "pile",
+            "label": "Pile à lire (identifiant)"
+          },
           "expect": {
             "has": [
               "compose"
             ]
-          },
-          "input": {
-            "pile": 12
-          },
-          "name": "Lit une pile",
-          "target": {
-            "field": "pile",
-            "label": "Pile à lire (identifiant)"
           }
         }
       ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "portainer"
-        ]
-      }
-    },
-    {
-      "description": "Démarre une pile arrêtée.",
-      "effect": "write",
       "examples": [
         {
-          "input": {
-            "pile": 13
-          },
-          "name": "Batch démarré",
-          "output": {
-            "creeLe": "2026-09-14T09:12:00.000Z",
-            "environnement": 1,
-            "etat": "active",
-            "id": 13,
-            "modifieLe": "2026-10-02T07:05:00.000Z",
-            "nom": "batch",
-            "type": "compose",
-            "variables": [
-              "CRON"
-            ]
-          }
-        },
-        {
+          "name": "Pile du portail",
           "input": {
             "pile": 12
           },
-          "name": "Portail démarré",
           "output": {
-            "creeLe": "2026-09-14T09:12:00.000Z",
-            "environnement": 1,
-            "etat": "active",
             "id": 12,
-            "modifieLe": "2026-11-18T16:40:00.000Z",
             "nom": "portail",
+            "etat": "active",
             "type": "compose",
+            "environnement": 1,
+            "creeLe": "2026-09-14T09:12:00.000Z",
+            "modifieLe": "2026-11-18T16:40:00.000Z",
             "variables": [
               "DB_HOST",
               "DB_PASSWORD",
               "TAG"
-            ]
+            ],
+            "compose": "services:\n  web:\n    image: registre.exemple.fr/atom/portail-web:${TAG}\n  api:\n    image: registre.exemple.fr/atom/portail-api:${TAG}\n"
+          }
+        },
+        {
+          "name": "Pile du batch",
+          "input": {
+            "pile": 13
+          },
+          "output": {
+            "id": 13,
+            "nom": "batch",
+            "etat": "arretee",
+            "type": "compose",
+            "environnement": 1,
+            "creeLe": "2026-09-14T09:12:00.000Z",
+            "modifieLe": "2026-10-02T07:05:00.000Z",
+            "variables": [
+              "CRON"
+            ],
+            "compose": "services:\n  batch:\n    image: registre.exemple.fr/atom/batch:1.2.0\n"
           }
         }
       ],
+      "state": "pile"
+    },
+    {
       "id": "demarrer-pile",
+      "description": "Démarre une pile arrêtée.",
       "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "pile": {
-            "description": "Identifiant de la pile.",
-            "type": "integer"
-          }
-        },
+        "type": "object",
         "required": [
           "pile"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "pile": {
+            "type": "integer",
+            "description": "Identifiant de la pile."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "id",
+          "nom",
+          "etat"
+        ],
         "properties": {
-          "creeLe": {
-            "type": [
-              "string",
-              "null"
+          "id": {
+            "type": "integer"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "active",
+              "arretee",
+              "inconnu"
             ]
+          },
+          "type": {
+            "type": "string"
           },
           "environnement": {
             "type": [
@@ -624,16 +610,11 @@
               "null"
             ]
           },
-          "etat": {
-            "enum": [
-              "active",
-              "arretee",
-              "inconnu"
-            ],
-            "type": "string"
-          },
-          "id": {
-            "type": "integer"
+          "creeLe": {
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "modifieLe": {
             "type": [
@@ -641,66 +622,190 @@
               "null"
             ]
           },
-          "nom": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
           "variables": {
-            "description": "Noms des variables d’environnement de la pile (jamais leurs valeurs).",
+            "type": "array",
             "items": {
               "type": "string"
             },
-            "type": "array"
+            "description": "Noms des variables d’environnement de la pile (jamais leurs valeurs)."
           }
-        },
-        "required": [
-          "id",
-          "nom",
-          "etat"
-        ],
-        "type": "object"
+        }
+      },
+      "effect": "write",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "portainer"
+        ]
       },
       "tests": [
         {
+          "name": "Démarre la pile de test",
+          "input": {},
+          "target": {
+            "field": "pile",
+            "label": "Pile de test (identifiant)"
+          },
           "expect": {
             "equals": {
               "etat": "active"
             }
-          },
-          "input": {},
-          "name": "Démarre la pile de test",
-          "target": {
-            "field": "pile",
-            "label": "Pile de test (identifiant)"
           }
         }
       ],
+      "examples": [
+        {
+          "name": "Batch démarré",
+          "input": {
+            "pile": 13
+          },
+          "output": {
+            "id": 13,
+            "nom": "batch",
+            "etat": "active",
+            "type": "compose",
+            "environnement": 1,
+            "creeLe": "2026-09-14T09:12:00.000Z",
+            "modifieLe": "2026-10-02T07:05:00.000Z",
+            "variables": [
+              "CRON"
+            ]
+          }
+        },
+        {
+          "name": "Portail démarré",
+          "input": {
+            "pile": 12
+          },
+          "output": {
+            "id": 12,
+            "nom": "portail",
+            "etat": "active",
+            "type": "compose",
+            "environnement": 1,
+            "creeLe": "2026-09-14T09:12:00.000Z",
+            "modifieLe": "2026-11-18T16:40:00.000Z",
+            "variables": [
+              "DB_HOST",
+              "DB_PASSWORD",
+              "TAG"
+            ]
+          }
+        }
+      ],
+      "touches": [
+        "piles",
+        "pile",
+        "conteneurs"
+      ]
+    },
+    {
+      "id": "arreter-pile",
+      "description": "Arrête une pile : ses conteneurs s’arrêtent, sa définition est gardée.",
+      "input": {
+        "type": "object",
+        "required": [
+          "pile"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "pile": {
+            "type": "integer",
+            "description": "Identifiant de la pile."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "id",
+          "nom",
+          "etat"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "nom": {
+            "type": "string"
+          },
+          "etat": {
+            "type": "string",
+            "enum": [
+              "active",
+              "arretee",
+              "inconnu"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "environnement": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "creeLe": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "modifieLe": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "variables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Noms des variables d’environnement de la pile (jamais leurs valeurs)."
+          }
+        }
+      },
+      "effect": "write",
       "tool": true,
       "uses": {
         "clients": [
           "portainer"
         ]
-      }
-    },
-    {
-      "description": "Arrête une pile : ses conteneurs s’arrêtent, sa définition est gardée.",
-      "effect": "write",
+      },
+      "tests": [
+        {
+          "name": "Arrête la pile de test",
+          "input": {},
+          "target": {
+            "field": "pile",
+            "label": "Pile de test (identifiant)"
+          },
+          "expect": {
+            "equals": {
+              "etat": "arretee"
+            }
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Portail arrêté",
           "input": {
             "pile": 12
           },
-          "name": "Portail arrêté",
           "output": {
-            "creeLe": "2026-09-14T09:12:00.000Z",
-            "environnement": 1,
-            "etat": "arretee",
             "id": 12,
-            "modifieLe": "2026-11-18T16:40:00.000Z",
             "nom": "portail",
+            "etat": "arretee",
             "type": "compose",
+            "environnement": 1,
+            "creeLe": "2026-09-14T09:12:00.000Z",
+            "modifieLe": "2026-11-18T16:40:00.000Z",
             "variables": [
               "DB_HOST",
               "DB_PASSWORD",
@@ -709,234 +814,77 @@
           }
         },
         {
+          "name": "Batch déjà arrêté",
           "input": {
             "pile": 13
           },
-          "name": "Batch déjà arrêté",
           "output": {
-            "creeLe": "2026-09-14T09:12:00.000Z",
-            "environnement": 1,
-            "etat": "arretee",
             "id": 13,
-            "modifieLe": "2026-10-02T07:05:00.000Z",
             "nom": "batch",
+            "etat": "arretee",
             "type": "compose",
+            "environnement": 1,
+            "creeLe": "2026-09-14T09:12:00.000Z",
+            "modifieLe": "2026-10-02T07:05:00.000Z",
             "variables": [
               "CRON"
             ]
           }
         }
       ],
-      "id": "arreter-pile",
-      "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "pile": {
-            "description": "Identifiant de la pile.",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "pile"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "creeLe": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "environnement": {
-            "type": [
-              "integer",
-              "null"
-            ]
-          },
-          "etat": {
-            "enum": [
-              "active",
-              "arretee",
-              "inconnu"
-            ],
-            "type": "string"
-          },
-          "id": {
-            "type": "integer"
-          },
-          "modifieLe": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "nom": {
-            "type": "string"
-          },
-          "type": {
-            "type": "string"
-          },
-          "variables": {
-            "description": "Noms des variables d’environnement de la pile (jamais leurs valeurs).",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "id",
-          "nom",
-          "etat"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "etat": "arretee"
-            }
-          },
-          "input": {},
-          "name": "Arrête la pile de test",
-          "target": {
-            "field": "pile",
-            "label": "Pile de test (identifiant)"
-          }
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "portainer"
-        ]
-      }
+      "touches": [
+        "piles",
+        "pile",
+        "conteneurs"
+      ]
     },
     {
-      "description": "Conteneurs de l’environnement Portainer du compte, arrêtés compris ; `pile` ne garde que ceux d’une pile compose.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {},
-          "name": "Trois conteneurs",
-          "output": {
-            "conteneurs": [
-              {
-                "creeLe": "2026-11-18T16:41:00.000Z",
-                "etat": "exited",
-                "id": "6b4c1e3a9d5f7b82c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9d0",
-                "image": "registre.exemple.fr/atom/batch:1.2.0",
-                "nom": "batch-1",
-                "pile": "batch",
-                "service": "batch",
-                "statut": "Exited (0) 3 hours ago"
-              },
-              {
-                "creeLe": "2026-11-18T16:41:00.000Z",
-                "etat": "running",
-                "id": "5a3b0d2f8c4e6a71b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9",
-                "image": "registre.exemple.fr/atom/portail-api:2.4.1",
-                "nom": "portail-api-1",
-                "pile": "portail",
-                "service": "api",
-                "statut": "Up 2 days"
-              },
-              {
-                "creeLe": "2026-11-18T16:41:00.000Z",
-                "etat": "running",
-                "id": "4f2a9c1e7b3d5f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8",
-                "image": "registre.exemple.fr/atom/portail-web:2.4.1",
-                "nom": "portail-web-1",
-                "pile": "portail",
-                "service": "web",
-                "statut": "Up 2 days"
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "pile": "portail"
-          },
-          "name": "Conteneurs du portail",
-          "output": {
-            "conteneurs": [
-              {
-                "creeLe": "2026-11-18T16:41:00.000Z",
-                "etat": "running",
-                "id": "5a3b0d2f8c4e6a71b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9",
-                "image": "registre.exemple.fr/atom/portail-api:2.4.1",
-                "nom": "portail-api-1",
-                "pile": "portail",
-                "service": "api",
-                "statut": "Up 2 days"
-              },
-              {
-                "creeLe": "2026-11-18T16:41:00.000Z",
-                "etat": "running",
-                "id": "4f2a9c1e7b3d5f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8",
-                "image": "registre.exemple.fr/atom/portail-web:2.4.1",
-                "nom": "portail-web-1",
-                "pile": "portail",
-                "service": "web",
-                "statut": "Up 2 days"
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "pile": "vide"
-          },
-          "name": "Pile sans conteneur",
-          "output": {
-            "conteneurs": []
-          }
-        }
-      ],
       "id": "lister-conteneurs",
+      "description": "Conteneurs de l’environnement Portainer du compte, arrêtés compris ; `pile` ne garde que ceux d’une pile compose.",
       "input": {
+        "type": "object",
+        "required": [],
         "properties": {
           "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
           "pile": {
-            "description": "Nom de la pile (projet compose).",
-            "type": "string"
+            "type": "string",
+            "description": "Nom de la pile (projet compose)."
           }
-        },
-        "required": [],
-        "type": "object"
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "conteneurs"
+        ],
         "properties": {
           "conteneurs": {
+            "type": "array",
             "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nom",
+                "etat"
+              ],
               "properties": {
-                "creeLe": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "etat": {
-                  "description": "running, exited, restarting…",
+                "id": {
                   "type": "string"
                 },
-                "id": {
+                "nom": {
                   "type": "string"
                 },
                 "image": {
                   "type": "string"
                 },
-                "nom": {
+                "etat": {
+                  "type": "string",
+                  "description": "running, exited, restarting…"
+                },
+                "statut": {
                   "type": "string"
                 },
                 "pile": {
@@ -951,93 +899,148 @@
                     "null"
                   ]
                 },
-                "statut": {
-                  "type": "string"
-                },
-                "url": {
-                  "description": "Adresse de l’application servie (étiquette atom.url ou règle Traefik Host), sinon null.",
+                "creeLe": {
                   "type": [
                     "string",
                     "null"
                   ]
+                },
+                "url": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Adresse de l’application servie (étiquette atom.url ou règle Traefik Host), sinon null."
                 }
-              },
-              "required": [
-                "id",
-                "nom",
-                "etat"
-              ],
-              "type": "object"
-            },
-            "type": "array"
+              }
+            }
           }
-        },
-        "required": [
-          "conteneurs"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "conteneurs"
-            ]
-          },
-          "input": {},
-          "name": "Liste les conteneurs"
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "portainer"
         ]
-      }
-    },
-    {
-      "description": "Redémarre un conteneur.",
-      "effect": "write",
-      "examples": [
+      },
+      "tests": [
         {
-          "input": {
-            "conteneur": "portail-web-1"
-          },
-          "name": "Web redémarré",
-          "output": {
-            "conteneur": "portail-web-1",
-            "redemarre": true
-          }
-        },
-        {
-          "input": {
-            "conteneur": "portail-api-1"
-          },
-          "name": "API redémarrée",
-          "output": {
-            "conteneur": "portail-api-1",
-            "redemarre": true
+          "name": "Liste les conteneurs",
+          "input": {},
+          "expect": {
+            "has": [
+              "conteneurs"
+            ]
           }
         }
       ],
-      "id": "redemarrer-conteneur",
-      "input": {
-        "properties": {
-          "conteneur": {
-            "description": "Identifiant ou nom du conteneur.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+      "examples": [
+        {
+          "name": "Trois conteneurs",
+          "input": {},
+          "output": {
+            "conteneurs": [
+              {
+                "id": "6b4c1e3a9d5f7b82c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9d0",
+                "nom": "batch-1",
+                "image": "registre.exemple.fr/atom/batch:1.2.0",
+                "etat": "exited",
+                "statut": "Exited (0) 3 hours ago",
+                "pile": "batch",
+                "service": "batch",
+                "creeLe": "2026-11-18T16:41:00.000Z"
+              },
+              {
+                "id": "5a3b0d2f8c4e6a71b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9",
+                "nom": "portail-api-1",
+                "image": "registre.exemple.fr/atom/portail-api:2.4.1",
+                "etat": "running",
+                "statut": "Up 2 days",
+                "pile": "portail",
+                "service": "api",
+                "creeLe": "2026-11-18T16:41:00.000Z"
+              },
+              {
+                "id": "4f2a9c1e7b3d5f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8",
+                "nom": "portail-web-1",
+                "image": "registre.exemple.fr/atom/portail-web:2.4.1",
+                "etat": "running",
+                "statut": "Up 2 days",
+                "pile": "portail",
+                "service": "web",
+                "creeLe": "2026-11-18T16:41:00.000Z"
+              }
+            ]
           }
         },
+        {
+          "name": "Conteneurs du portail",
+          "input": {
+            "pile": "portail"
+          },
+          "output": {
+            "conteneurs": [
+              {
+                "id": "5a3b0d2f8c4e6a71b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8c9",
+                "nom": "portail-api-1",
+                "image": "registre.exemple.fr/atom/portail-api:2.4.1",
+                "etat": "running",
+                "statut": "Up 2 days",
+                "pile": "portail",
+                "service": "api",
+                "creeLe": "2026-11-18T16:41:00.000Z"
+              },
+              {
+                "id": "4f2a9c1e7b3d5f60a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f6a7b8",
+                "nom": "portail-web-1",
+                "image": "registre.exemple.fr/atom/portail-web:2.4.1",
+                "etat": "running",
+                "statut": "Up 2 days",
+                "pile": "portail",
+                "service": "web",
+                "creeLe": "2026-11-18T16:41:00.000Z"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Pile sans conteneur",
+          "input": {
+            "pile": "vide"
+          },
+          "output": {
+            "conteneurs": []
+          }
+        }
+      ],
+      "state": "conteneurs"
+    },
+    {
+      "id": "redemarrer-conteneur",
+      "description": "Redémarre un conteneur.",
+      "input": {
+        "type": "object",
         "required": [
           "conteneur"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "conteneur": {
+            "type": "string",
+            "description": "Identifiant ou nom du conteneur."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "conteneur",
+          "redemarre"
+        ],
         "properties": {
           "conteneur": {
             "type": "string"
@@ -1045,202 +1048,207 @@
           "redemarre": {
             "type": "boolean"
           }
-        },
-        "required": [
-          "conteneur",
-          "redemarre"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "redemarre": true
-            }
-          },
-          "input": {},
-          "name": "Redémarre le conteneur de test",
-          "target": {
-            "field": "conteneur",
-            "label": "Conteneur de test (nom)"
-          }
         }
-      ],
+      },
+      "effect": "write",
       "tool": true,
       "uses": {
         "clients": [
           "portainer"
         ]
-      }
-    },
-    {
-      "description": "Dernières lignes du journal d’un conteneur (200 par défaut, 5 000 au plus), sortie standard et sortie d’erreur.",
-      "effect": "read",
+      },
+      "tests": [
+        {
+          "name": "Redémarre le conteneur de test",
+          "input": {},
+          "target": {
+            "field": "conteneur",
+            "label": "Conteneur de test (nom)"
+          },
+          "expect": {
+            "equals": {
+              "redemarre": true
+            }
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Web redémarré",
           "input": {
             "conteneur": "portail-web-1"
           },
+          "output": {
+            "conteneur": "portail-web-1",
+            "redemarre": true
+          }
+        },
+        {
+          "name": "API redémarrée",
+          "input": {
+            "conteneur": "portail-api-1"
+          },
+          "output": {
+            "conteneur": "portail-api-1",
+            "redemarre": true
+          }
+        }
+      ],
+      "touches": [
+        "conteneurs"
+      ]
+    },
+    {
+      "id": "lire-journal",
+      "description": "Dernières lignes du journal d’un conteneur (200 par défaut, 5 000 au plus), sortie standard et sortie d’erreur.",
+      "input": {
+        "type": "object",
+        "required": [
+          "conteneur"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "conteneur": {
+            "type": "string",
+            "description": "Identifiant ou nom du conteneur."
+          },
+          "lignes": {
+            "type": "integer",
+            "description": "Nombre de lignes."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "conteneur",
+          "lignes"
+        ],
+        "properties": {
+          "conteneur": {
+            "type": "string"
+          },
+          "lignes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "texte",
+                "flux"
+              ],
+              "properties": {
+                "texte": {
+                  "type": "string"
+                },
+                "flux": {
+                  "type": "string",
+                  "enum": [
+                    "stdout",
+                    "stderr"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "effect": "read",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "portainer"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Lit le journal d’un conteneur",
+          "input": {
+            "conteneur": "portail-web-1",
+            "lignes": 20
+          },
+          "target": {
+            "field": "conteneur",
+            "label": "Conteneur à lire (nom)"
+          },
+          "expect": {
+            "has": [
+              "lignes"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
           "name": "Démarrage du web",
+          "input": {
+            "conteneur": "portail-web-1"
+          },
           "output": {
             "conteneur": "portail-web-1",
             "lignes": [
               {
-                "flux": "stdout",
-                "texte": "2026-11-20T08:00:01Z INFO Démarrage du portail 2.4.1"
+                "texte": "2026-11-20T08:00:01Z INFO Démarrage du portail 2.4.1",
+                "flux": "stdout"
               },
               {
-                "flux": "stdout",
-                "texte": "2026-11-20T08:00:02Z INFO Écoute sur le port 8080"
+                "texte": "2026-11-20T08:00:02Z INFO Écoute sur le port 8080",
+                "flux": "stdout"
               },
               {
-                "flux": "stderr",
-                "texte": "2026-11-20T08:03:17Z WARN Délai dépassé vers api:9000, nouvel essai"
+                "texte": "2026-11-20T08:03:17Z WARN Délai dépassé vers api:9000, nouvel essai",
+                "flux": "stderr"
               }
             ]
           }
         },
         {
+          "name": "Journal vide",
           "input": {
             "conteneur": "batch-1"
           },
-          "name": "Journal vide",
           "output": {
             "conteneur": "batch-1",
             "lignes": []
           }
         }
       ],
-      "id": "lire-journal",
-      "input": {
-        "properties": {
-          "conteneur": {
-            "description": "Identifiant ou nom du conteneur.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "lignes": {
-            "description": "Nombre de lignes.",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "conteneur"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "conteneur": {
-            "type": "string"
-          },
-          "lignes": {
-            "items": {
-              "properties": {
-                "flux": {
-                  "enum": [
-                    "stdout",
-                    "stderr"
-                  ],
-                  "type": "string"
-                },
-                "texte": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "texte",
-                "flux"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "conteneur",
-          "lignes"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "lignes"
-            ]
-          },
-          "input": {
-            "conteneur": "portail-web-1",
-            "lignes": 20
-          },
-          "name": "Lit le journal d’un conteneur",
-          "target": {
-            "field": "conteneur",
-            "label": "Conteneur à lire (nom)"
-          }
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "portainer"
-        ]
-      }
+      "state": "journal"
     },
     {
-      "description": "Ouvre le journal en direct d’un conteneur et rend le canal que la page lit avec useChannel et LogViewer. Sans service (données d’exemple), `canal` vaut null.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {
-            "conteneur": "portail-web-1"
-          },
-          "name": "Journal du web (exemple, sans direct)",
-          "output": {
-            "canal": null
-          }
-        },
-        {
-          "input": {
-            "conteneur": "portail-api-1"
-          },
-          "name": "Journal de l’API (exemple, sans direct)",
-          "output": {
-            "canal": null
-          }
-        }
-      ],
       "id": "suivre-journal",
+      "description": "Ouvre le journal en direct d’un conteneur et rend le canal que la page lit avec useChannel et LogViewer. Sans service (données d’exemple), `canal` vaut null.",
       "input": {
-        "properties": {
-          "conteneur": {
-            "description": "Identifiant ou nom du conteneur.",
-            "type": "string"
-          },
-          "horodatage": {
-            "description": "Chaque ligne commence par son heure (docker logs --timestamps).",
-            "type": "boolean"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "lignes": {
-            "description": "Lignes déjà écrites à reprendre (200 par défaut, 10 000 au plus).",
-            "type": "integer"
-          }
-        },
+        "type": "object",
         "required": [
           "conteneur"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "conteneur": {
+            "type": "string",
+            "description": "Identifiant ou nom du conteneur."
+          },
+          "lignes": {
+            "type": "integer",
+            "description": "Lignes déjà écrites à reprendre (200 par défaut, 10 000 au plus)."
+          },
+          "horodatage": {
+            "type": "boolean",
+            "description": "Chaque ligne commence par son heure (docker logs --timestamps)."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "canal"
+        ],
         "properties": {
           "canal": {
             "type": [
@@ -1248,98 +1256,97 @@
               "null"
             ]
           }
-        },
-        "required": [
-          "canal"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "canal"
-            ]
-          },
-          "input": {
-            "conteneur": "portail-web-1"
-          },
-          "name": "Ouvre le journal en direct",
-          "target": {
-            "field": "conteneur",
-            "label": "Conteneur à suivre (nom)"
-          }
         }
-      ],
+      },
+      "effect": "write",
       "tool": false,
       "uses": {
         "clients": [
           "portainer"
         ]
-      }
-    },
-    {
-      "description": "Ouvre une console interactive (TTY) dans un conteneur, comme `docker exec -it`, et rend son canal (Terminal) et l’identifiant de l’exécution (pour redimensionner). Sans service, `canal` vaut null.",
-      "effect": "write",
-      "examples": [
+      },
+      "tests": [
         {
+          "name": "Ouvre le journal en direct",
           "input": {
             "conteneur": "portail-web-1"
           },
-          "name": "Console du web (exemple, sans direct)",
-          "output": {
-            "canal": null,
-            "exec": null
-          }
-        },
-        {
-          "input": {
-            "conteneur": "portail-api-1",
-            "shell": "bash"
+          "target": {
+            "field": "conteneur",
+            "label": "Conteneur à suivre (nom)"
           },
-          "name": "Console de l’API (exemple, sans direct)",
-          "output": {
-            "canal": null,
-            "exec": null
+          "expect": {
+            "has": [
+              "canal"
+            ]
           }
         }
       ],
+      "examples": [
+        {
+          "name": "Journal du web (exemple, sans direct)",
+          "input": {
+            "conteneur": "portail-web-1"
+          },
+          "output": {
+            "canal": null
+          }
+        },
+        {
+          "name": "Journal de l’API (exemple, sans direct)",
+          "input": {
+            "conteneur": "portail-api-1"
+          },
+          "output": {
+            "canal": null
+          }
+        }
+      ],
+      "touches": []
+    },
+    {
       "id": "ouvrir-console",
+      "description": "Ouvre une console interactive (TTY) dans un conteneur, comme `docker exec -it`, et rend son canal (Terminal) et l’identifiant de l’exécution (pour redimensionner). Sans service, `canal` vaut null.",
       "input": {
+        "type": "object",
+        "required": [
+          "conteneur"
+        ],
         "properties": {
-          "colonnes": {
-            "type": "integer"
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
           "conteneur": {
-            "description": "Identifiant ou nom du conteneur.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "lignes": {
-            "type": "integer"
+            "type": "string",
+            "description": "Identifiant ou nom du conteneur."
           },
           "shell": {
-            "description": "bash s’il existe dans l’image, sinon sh.",
+            "type": "string",
             "enum": [
               "sh",
               "bash"
             ],
-            "type": "string"
+            "description": "bash s’il existe dans l’image, sinon sh."
           },
           "utilisateur": {
-            "description": "Utilisateur du conteneur.",
-            "type": "string"
+            "type": "string",
+            "description": "Utilisateur du conteneur."
+          },
+          "colonnes": {
+            "type": "integer"
+          },
+          "lignes": {
+            "type": "integer"
           }
-        },
-        "required": [
-          "conteneur"
-        ],
-        "type": "object"
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "canal",
+          "exec"
+        ],
         "properties": {
           "canal": {
             "type": [
@@ -1353,143 +1360,249 @@
               "null"
             ]
           }
-        },
-        "required": [
-          "canal",
-          "exec"
-        ],
-        "type": "object"
+        }
+      },
+      "effect": "write",
+      "tool": false,
+      "uses": {
+        "clients": [
+          "portainer"
+        ]
       },
       "tests": [
         {
+          "name": "Ouvre une console dans le conteneur de test",
+          "input": {
+            "shell": "sh"
+          },
+          "target": {
+            "field": "conteneur",
+            "label": "Conteneur de test (nom)"
+          },
           "expect": {
             "has": [
               "canal",
               "exec"
             ]
-          },
-          "input": {
-            "shell": "sh"
-          },
-          "name": "Ouvre une console dans le conteneur de test",
-          "target": {
-            "field": "conteneur",
-            "label": "Conteneur de test (nom)"
           }
         }
       ],
+      "examples": [
+        {
+          "name": "Console du web (exemple, sans direct)",
+          "input": {
+            "conteneur": "portail-web-1"
+          },
+          "output": {
+            "canal": null,
+            "exec": null
+          }
+        },
+        {
+          "name": "Console de l’API (exemple, sans direct)",
+          "input": {
+            "conteneur": "portail-api-1",
+            "shell": "bash"
+          },
+          "output": {
+            "canal": null,
+            "exec": null
+          }
+        }
+      ],
+      "touches": []
+    },
+    {
+      "id": "redimensionner-console",
+      "description": "Donne à une console ouverte sa nouvelle taille, en colonnes et en lignes.",
+      "input": {
+        "type": "object",
+        "required": [
+          "exec",
+          "colonnes",
+          "lignes"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "exec": {
+            "type": "string",
+            "description": "Identifiant de l’exécution rendu par ouvrir-console."
+          },
+          "colonnes": {
+            "type": "integer"
+          },
+          "lignes": {
+            "type": "integer"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "exec",
+          "colonnes",
+          "lignes"
+        ],
+        "properties": {
+          "exec": {
+            "type": "string"
+          },
+          "colonnes": {
+            "type": "integer"
+          },
+          "lignes": {
+            "type": "integer"
+          }
+        }
+      },
+      "effect": "write",
       "tool": false,
       "uses": {
         "clients": [
           "portainer"
         ]
-      }
-    },
-    {
-      "description": "Donne à une console ouverte sa nouvelle taille, en colonnes et en lignes.",
-      "effect": "write",
-      "examples": [
-        {
-          "input": {
-            "colonnes": 160,
-            "exec": "9f8e7d6c5b4a",
-            "lignes": 48
-          },
-          "name": "Console agrandie",
-          "output": {
-            "colonnes": 160,
-            "exec": "9f8e7d6c5b4a",
-            "lignes": 48
-          }
-        },
-        {
-          "input": {
-            "colonnes": 80,
-            "exec": "9f8e7d6c5b4a",
-            "lignes": 24
-          },
-          "name": "Console réduite",
-          "output": {
-            "colonnes": 80,
-            "exec": "9f8e7d6c5b4a",
-            "lignes": 24
-          }
-        }
-      ],
-      "id": "redimensionner-console",
-      "input": {
-        "properties": {
-          "colonnes": {
-            "type": "integer"
-          },
-          "exec": {
-            "description": "Identifiant de l’exécution rendu par ouvrir-console.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "lignes": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "exec",
-          "colonnes",
-          "lignes"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "colonnes": {
-            "type": "integer"
-          },
-          "exec": {
-            "type": "string"
-          },
-          "lignes": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "exec",
-          "colonnes",
-          "lignes"
-        ],
-        "type": "object"
       },
       "tests": [
         {
-          "expect": {
-            "has": [
-              "exec"
-            ]
-          },
+          "name": "Redimensionne la console de test",
           "input": {
             "colonnes": 100,
             "lignes": 30
           },
-          "name": "Redimensionne la console de test",
           "target": {
             "field": "exec",
             "label": "Exécution ouverte (identifiant)"
+          },
+          "expect": {
+            "has": [
+              "exec"
+            ]
           }
         }
       ],
-      "tool": false,
-      "uses": {
-        "clients": [
-          "portainer"
-        ]
-      }
+      "examples": [
+        {
+          "name": "Console agrandie",
+          "input": {
+            "exec": "9f8e7d6c5b4a",
+            "colonnes": 160,
+            "lignes": 48
+          },
+          "output": {
+            "exec": "9f8e7d6c5b4a",
+            "colonnes": 160,
+            "lignes": 48
+          }
+        },
+        {
+          "name": "Console réduite",
+          "input": {
+            "exec": "9f8e7d6c5b4a",
+            "colonnes": 80,
+            "lignes": 24
+          },
+          "output": {
+            "exec": "9f8e7d6c5b4a",
+            "colonnes": 80,
+            "lignes": 24
+          }
+        }
+      ],
+      "touches": []
     }
   ],
-  "id": "portainer",
-  "name": "Portainer",
-  "setup": {
-    "welcome": "Suivez les piles et les conteneurs de vos Portainer, lisez leurs journaux en direct et ouvrez une console. Il vous faut l’adresse de chaque Portainer, votre identifiant et le numéro de l’environnement Docker."
-  },
-  "version": "0.1.0"
+  "states": [
+    {
+      "id": "conteneurs",
+      "client": "portainer",
+      "description": "Conteneurs de l’environnement Portainer d’un compte, arrêtés compris, avec leur état, leur image et leur pile : { conteneurs }.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "conteneurs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "params": [
+        {
+          "id": "pile",
+          "description": "Nom de la pile (projet compose) ; omis, tous les conteneurs",
+          "example": "portail"
+        }
+      ],
+      "refresh": {
+        "function": "lister-conteneurs",
+        "every": 60
+      },
+      "maxAge": 60
+    },
+    {
+      "id": "comptes",
+      "description": "Comptes Portainer reliés à l’espace (identifiant, nom, compte par défaut), sans adresse ni secret.",
+      "client": "portainer",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 900
+    },
+    {
+      "id": "environnements",
+      "description": "Environnements (endpoints) Portainer visibles par le compte, avec leur numéro : il sert au réglage « Environnement Portainer » d’un compte.",
+      "client": "portainer",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 3600
+    },
+    {
+      "id": "piles",
+      "description": "Piles (stacks) de l’environnement Portainer du compte, avec leur état et les noms de leurs variables.",
+      "client": "portainer",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 60
+    },
+    {
+      "id": "pile",
+      "description": "Une pile et son fichier compose.",
+      "client": "portainer",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 300,
+      "params": [
+        {
+          "id": "pile",
+          "description": "Identifiant de la pile"
+        }
+      ]
+    },
+    {
+      "id": "journal",
+      "description": "Dernières lignes du journal d’un conteneur (200 par défaut, 5 000 au plus), sortie standard et sortie d’erreur.",
+      "client": "portainer",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 10,
+      "params": [
+        {
+          "id": "conteneur",
+          "description": "Identifiant ou nom du conteneur"
+        },
+        {
+          "id": "lignes",
+          "description": "Nombre de lignes"
+        }
+      ]
+    }
+  ]
 }
