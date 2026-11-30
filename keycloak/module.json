@@ -1,728 +1,867 @@
 {
+  "id": "keycloak",
+  "name": "Keycloak",
+  "version": "0.2.0",
+  "description": "Connecteur Keycloak : groupes, personnes, rôles et clients applicatifs d’un royaume, un compte par environnement.",
+  "setup": {
+    "welcome": "Gérez les groupes, les personnes, les rôles et les clients de vos royaumes Keycloak. Il vous faut l’adresse de chaque Keycloak, le nom du royaume et un client autorisé à administrer ce royaume."
+  },
   "clients": [
     {
+      "id": "keycloak",
+      "label": "Keycloak",
+      "help": "Un compte par environnement : l’adresse du Keycloak (sans /realms), le royaume, et soit un client public autorisé à la connexion PKCE, soit un compte de service avec le rôle realm-management.",
       "client": {
+        "label": "Keycloak",
         "headers": {
           "Accept": "application/json"
         },
-        "label": "Keycloak",
+        "testPath": "/admin/realms/{realm}/users/count",
+        "sealed": [
+          {
+            "path": "/admin/realms/{realm}/clients/*/client-secret",
+            "fields": [
+              "value"
+            ]
+          }
+        ],
         "methods": [
           {
-            "authorizationUrl": "{url}/realms/{realm}/protocol/openid-connect/auth",
-            "help": "Saisissez l’identifiant d’un client public de ce royaume, qui accepte la redirection vers http://127.0.0.1. Vos droits d’administration du royaume s’appliquent.",
             "id": "navigateur",
             "label": "Connexion dans le navigateur (PKCE)",
-            "params": [
-              {
-                "example": "atom",
-                "help": "Le royaume Keycloak à administrer, tel qu’il apparaît dans l’adresse de la console (/admin/master/console/#/<royaume>).",
-                "id": "realm",
-                "label": "Royaume"
-              }
-            ],
+            "type": "oauth2",
+            "authorizationUrl": "{url}/realms/{realm}/protocol/openid-connect/auth",
+            "tokenUrl": "{url}/realms/{realm}/protocol/openid-connect/token",
             "scopes": [
               "openid",
               "offline_access"
             ],
-            "tokenUrl": "{url}/realms/{realm}/protocol/openid-connect/token",
-            "type": "oauth2",
-            "urlExample": "https://sso.recette.exemple.fr"
-          },
-          {
-            "help": "Dans la console Keycloak : Clients, votre client confidentiel, onglet Identifiants. Il lui faut le rôle « realm-admin » du client realm-management.",
-            "id": "compte-de-service",
-            "label": "Compte de service (client confidentiel)",
             "params": [
               {
-                "example": "atom",
-                "help": "Le royaume où le compte de service est déclaré et qu’il administre.",
                 "id": "realm",
-                "label": "Royaume"
+                "label": "Royaume",
+                "example": "atom",
+                "help": "Le royaume Keycloak à administrer, tel qu’il apparaît dans l’adresse de la console (/admin/master/console/#/<royaume>)."
               }
             ],
-            "scopes": [],
-            "tokenUrl": "{url}/realms/{realm}/protocol/openid-connect/token",
-            "type": "clientCredentials",
-            "urlExample": "https://sso.recette.exemple.fr"
-          }
-        ],
-        "sealed": [
+            "urlExample": "https://sso.recette.exemple.fr",
+            "help": "Saisissez l’identifiant d’un client public de ce royaume, qui accepte la redirection vers http://127.0.0.1. Vos droits d’administration du royaume s’appliquent."
+          },
           {
-            "fields": [
-              "value"
+            "id": "compte-de-service",
+            "label": "Compte de service (client confidentiel)",
+            "type": "clientCredentials",
+            "tokenUrl": "{url}/realms/{realm}/protocol/openid-connect/token",
+            "scopes": [],
+            "params": [
+              {
+                "id": "realm",
+                "label": "Royaume",
+                "example": "atom",
+                "help": "Le royaume où le compte de service est déclaré et qu’il administre."
+              }
             ],
-            "path": "/admin/realms/{realm}/clients/*/client-secret"
+            "urlExample": "https://sso.recette.exemple.fr",
+            "help": "Dans la console Keycloak : Clients, votre client confidentiel, onglet Identifiants. Il lui faut le rôle « realm-admin » du client realm-management."
           }
-        ],
-        "testPath": "/admin/realms/{realm}/users/count"
-      },
-      "help": "Un compte par environnement : l’adresse du Keycloak (sans /realms), le royaume, et soit un client public autorisé à la connexion PKCE, soit un compte de service avec le rôle realm-management.",
-      "id": "keycloak",
-      "label": "Keycloak"
+        ]
+      }
     }
   ],
-  "description": "Connecteur Keycloak : groupes, personnes, rôles et clients applicatifs d’un royaume, un compte par environnement.",
   "functions": [
     {
+      "id": "lister-comptes",
       "description": "Comptes Keycloak reliés à l’espace (identifiant, nom, compte par défaut), sans adresse ni secret. `probleme` dit pourquoi la liste est vide quand le service n’est pas encore configuré.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "comptes"
+        ],
+        "properties": {
+          "comptes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "default"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "default": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "probleme": {
+            "type": "string",
+            "description": "Raison d’une liste vide (service pas encore configuré)."
+          }
+        }
+      },
       "effect": "read",
+      "tool": false,
+      "uses": {
+        "clients": [
+          "keycloak"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Liste les comptes Keycloak",
+          "input": {},
+          "expect": {
+            "schema": true,
+            "has": [
+              "comptes"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
-          "input": {},
           "name": "Les six comptes, un par environnement",
+          "input": {},
           "output": {
             "comptes": [
               {
-                "default": true,
                 "id": "dev",
-                "label": "Keycloak Développement"
+                "label": "Keycloak Développement",
+                "default": true
               },
               {
-                "default": false,
                 "id": "int",
-                "label": "Keycloak Intégration"
+                "label": "Keycloak Intégration",
+                "default": false
               },
               {
-                "default": false,
                 "id": "rec",
-                "label": "Keycloak Recette"
+                "label": "Keycloak Recette",
+                "default": false
               },
               {
-                "default": false,
                 "id": "val",
-                "label": "Keycloak Validation"
+                "label": "Keycloak Validation",
+                "default": false
               },
               {
-                "default": false,
                 "id": "preprod",
-                "label": "Keycloak Préproduction"
+                "label": "Keycloak Préproduction",
+                "default": false
               },
               {
-                "default": false,
                 "id": "prod",
-                "label": "Keycloak Production"
+                "label": "Keycloak Production",
+                "default": false
               }
             ]
           }
         },
         {
+          "name": "Aucun compte encore relié",
           "input": {
             "aucun": true
           },
-          "name": "Aucun compte encore relié",
           "output": {
             "comptes": [],
             "probleme": "Le service Keycloak n’a encore aucun compte."
           }
         }
       ],
-      "id": "lister-comptes",
-      "input": {
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "comptes": {
-            "items": {
-              "properties": {
-                "default": {
-                  "type": "boolean"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "label",
-                "default"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "probleme": {
-            "description": "Raison d’une liste vide (service pas encore configuré).",
-            "type": "string"
-          }
-        },
-        "required": [
-          "comptes"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "comptes"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Liste les comptes Keycloak"
-        }
-      ],
-      "tool": false,
-      "uses": {
-        "clients": [
-          "keycloak"
-        ]
-      }
+      "state": "comptes"
     },
     {
-      "description": "Un niveau de l’arbre des groupes du royaume : les groupes racine, ou les sous-groupes de `parent`. `sousGroupes` dit combien un groupe en a, pour l’ouvrir à la demande.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {},
-          "name": "Deux groupes racine",
-          "output": {
-            "groupes": [
-              {
-                "chemin": "/ATOM",
-                "id": "c1a7e0f4-6b2d-4e8a-9f31-0a1b2c3d4e10",
-                "nom": "ATOM",
-                "sousGroupes": 2
-              },
-              {
-                "chemin": "/Support",
-                "id": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40",
-                "nom": "Support",
-                "sousGroupes": 0
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "parent": "c1a7e0f4-6b2d-4e8a-9f31-0a1b2c3d4e10"
-          },
-          "name": "Sous-groupes d’ATOM",
-          "output": {
-            "groupes": [
-              {
-                "chemin": "/ATOM/Développeurs",
-                "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
-                "nom": "Développeurs",
-                "sousGroupes": 0
-              },
-              {
-                "chemin": "/ATOM/Exploitation",
-                "id": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30",
-                "nom": "Exploitation",
-                "sousGroupes": 0
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "parent": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40"
-          },
-          "name": "Aucun sous-groupe",
-          "output": {
-            "groupes": []
-          }
-        }
-      ],
       "id": "lister-groupes",
+      "description": "Un niveau de l’arbre des groupes du royaume : les groupes racine, ou les sous-groupes de `parent`. `sousGroupes` dit combien un groupe en a, pour l’ouvrir à la demande.",
       "input": {
+        "type": "object",
+        "required": [],
         "properties": {
           "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
           "parent": {
-            "description": "Identifiant du groupe dont on veut les sous-groupes.",
-            "type": "string"
+            "type": "string",
+            "description": "Identifiant du groupe dont on veut les sous-groupes."
           },
           "recherche": {
-            "description": "Texte cherché dans les noms (racine seulement).",
-            "type": "string"
+            "type": "string",
+            "description": "Texte cherché dans les noms (racine seulement)."
           }
-        },
-        "required": [],
-        "type": "object"
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "groupes"
+        ],
         "properties": {
           "groupes": {
+            "type": "array",
             "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nom",
+                "chemin"
+              ],
               "properties": {
-                "chemin": {
-                  "type": "string"
-                },
                 "id": {
                   "type": "string"
                 },
                 "nom": {
                   "type": "string"
                 },
+                "chemin": {
+                  "type": "string"
+                },
                 "sousGroupes": {
                   "type": "integer"
                 }
-              },
-              "required": [
-                "id",
-                "nom",
-                "chemin"
-              ],
-              "type": "object"
-            },
-            "type": "array"
+              }
+            }
           }
-        },
-        "required": [
-          "groupes"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "groupes"
-            ]
-          },
-          "input": {},
-          "name": "Liste les groupes racine"
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Crée un groupe à la racine du royaume, ou sous le groupe `parent`.",
-      "effect": "write",
+      },
+      "tests": [
+        {
+          "name": "Liste les groupes racine",
+          "input": {},
+          "expect": {
+            "has": [
+              "groupes"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Deux groupes racine",
+          "input": {},
+          "output": {
+            "groupes": [
+              {
+                "id": "c1a7e0f4-6b2d-4e8a-9f31-0a1b2c3d4e10",
+                "nom": "ATOM",
+                "chemin": "/ATOM",
+                "sousGroupes": 2
+              },
+              {
+                "id": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40",
+                "nom": "Support",
+                "chemin": "/Support",
+                "sousGroupes": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "Sous-groupes d’ATOM",
+          "input": {
+            "parent": "c1a7e0f4-6b2d-4e8a-9f31-0a1b2c3d4e10"
+          },
+          "output": {
+            "groupes": [
+              {
+                "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
+                "nom": "Développeurs",
+                "chemin": "/ATOM/Développeurs",
+                "sousGroupes": 0
+              },
+              {
+                "id": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30",
+                "nom": "Exploitation",
+                "chemin": "/ATOM/Exploitation",
+                "sousGroupes": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "Aucun sous-groupe",
+          "input": {
+            "parent": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40"
+          },
+          "output": {
+            "groupes": []
+          }
+        }
+      ],
+      "state": "groupes"
+    },
+    {
+      "id": "creer-groupe",
+      "description": "Crée un groupe à la racine du royaume, ou sous le groupe `parent`.",
+      "input": {
+        "type": "object",
+        "required": [
+          "nom"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "nom": {
+            "type": "string",
+            "description": "Nom du groupe."
+          },
+          "parent": {
+            "type": "string",
+            "description": "Identifiant du groupe parent."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "id",
+          "nom"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "nom": {
+            "type": "string"
+          }
+        }
+      },
+      "effect": "write",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "keycloak"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Crée un groupe de test",
+          "input": {
+            "nom": "Alfred - essai"
+          },
+          "target": {
+            "field": "parent",
+            "label": "Groupe parent de test"
+          },
+          "expect": {
+            "has": [
+              "nom"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Groupe créé sous ATOM",
           "input": {
             "nom": "Qualité",
             "parent": "c1a7e0f4-6b2d-4e8a-9f31-0a1b2c3d4e10"
           },
-          "name": "Groupe créé sous ATOM",
           "output": {
             "id": "a5e1c4d8-0f6b-4c2e-d375-4e5f6a7b8c90",
             "nom": "Qualité"
           }
         },
         {
+          "name": "Groupe racine créé",
           "input": {
             "nom": "Prestataires"
           },
-          "name": "Groupe racine créé",
           "output": {
             "id": "b6f2d5e9-1a7c-4d3f-e486-5f6a7b8c9da0",
             "nom": "Prestataires"
           }
         }
       ],
-      "id": "creer-groupe",
+      "touches": [
+        "groupes",
+        "groupe-par-chemin",
+        "groupes-par-chemins"
+      ]
+    },
+    {
+      "id": "renommer-groupe",
+      "description": "Renomme un groupe ; ses membres et ses sous-groupes ne changent pas.",
       "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "nom": {
-            "description": "Nom du groupe.",
-            "type": "string"
-          },
-          "parent": {
-            "description": "Identifiant du groupe parent.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
+          "groupe",
           "nom"
         ],
-        "type": "object"
-      },
-      "output": {
         "properties": {
-          "id": {
-            "type": [
-              "string",
-              "null"
-            ]
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "groupe": {
+            "type": "string",
+            "description": "Identifiant du groupe."
           },
           "nom": {
-            "type": "string"
+            "type": "string",
+            "description": "Nouveau nom."
           }
-        },
+        }
+      },
+      "output": {
+        "type": "object",
         "required": [
           "id",
           "nom"
         ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "nom"
-            ]
+        "properties": {
+          "id": {
+            "type": "string"
           },
-          "input": {
-            "nom": "Alfred - essai"
-          },
-          "name": "Crée un groupe de test",
-          "target": {
-            "field": "parent",
-            "label": "Groupe parent de test"
+          "nom": {
+            "type": "string"
           }
         }
-      ],
+      },
+      "effect": "write",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Renomme un groupe ; ses membres et ses sous-groupes ne changent pas.",
-      "effect": "write",
+      },
+      "tests": [
+        {
+          "name": "Renomme le groupe de test",
+          "input": {
+            "nom": "Alfred - essai renommé"
+          },
+          "target": {
+            "field": "groupe",
+            "label": "Groupe de test (identifiant)"
+          },
+          "expect": {
+            "has": [
+              "nom"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Groupe renommé",
           "input": {
             "groupe": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
             "nom": "Développement"
           },
-          "name": "Groupe renommé",
           "output": {
             "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
             "nom": "Développement"
           }
         },
         {
+          "name": "Autre groupe renommé",
           "input": {
             "groupe": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40",
             "nom": "Support N2"
           },
-          "name": "Autre groupe renommé",
           "output": {
             "id": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40",
             "nom": "Support N2"
           }
         }
       ],
-      "id": "renommer-groupe",
-      "input": {
-        "properties": {
-          "groupe": {
-            "description": "Identifiant du groupe.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "nom": {
-            "description": "Nouveau nom.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "groupe",
-          "nom"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "nom": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "nom"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "nom"
-            ]
-          },
-          "input": {
-            "nom": "Alfred - essai renommé"
-          },
-          "name": "Renomme le groupe de test",
-          "target": {
-            "field": "groupe",
-            "label": "Groupe de test (identifiant)"
-          }
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "keycloak"
-        ]
-      }
+      "touches": [
+        "groupes",
+        "groupe-par-chemin",
+        "groupes-par-chemins"
+      ]
     },
     {
-      "description": "Supprime un groupe et ses sous-groupes ; les personnes restent dans le royaume.",
-      "effect": "write",
-      "examples": [
-        {
-          "input": {
-            "groupe": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30"
-          },
-          "name": "Groupe supprimé",
-          "output": {
-            "id": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30",
-            "supprime": true
-          }
-        },
-        {
-          "input": {
-            "groupe": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40"
-          },
-          "name": "Autre groupe supprimé",
-          "output": {
-            "id": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40",
-            "supprime": true
-          }
-        }
-      ],
       "id": "supprimer-groupe",
+      "description": "Supprime un groupe et ses sous-groupes ; les personnes restent dans le royaume.",
       "input": {
-        "properties": {
-          "groupe": {
-            "description": "Identifiant du groupe.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
           "groupe"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "groupe": {
+            "type": "string",
+            "description": "Identifiant du groupe."
+          }
+        }
       },
       "output": {
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "supprime": {
-            "type": "boolean"
-          }
-        },
+        "type": "object",
         "required": [
           "supprime",
           "id"
         ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "supprime": true
-            }
+        "properties": {
+          "supprime": {
+            "type": "boolean"
           },
-          "input": {},
-          "name": "Supprime le groupe de test",
-          "target": {
-            "field": "groupe",
-            "label": "Groupe de test à supprimer (identifiant)"
+          "id": {
+            "type": "string"
           }
         }
-      ],
+      },
+      "effect": "write",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Groupe désigné par son chemin complet (/ATOM/Développeurs), avec son identifiant ; `groupe` vaut null s’il n’existe pas.",
-      "effect": "read",
-      "examples": [
+      },
+      "tests": [
         {
-          "input": {
-            "chemin": "/ATOM/Développeurs"
+          "name": "Supprime le groupe de test",
+          "input": {},
+          "target": {
+            "field": "groupe",
+            "label": "Groupe de test à supprimer (identifiant)"
           },
-          "name": "Groupe des développeurs",
-          "output": {
-            "groupe": {
-              "chemin": "/ATOM/Développeurs",
-              "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
-              "nom": "Développeurs",
-              "sousGroupes": 0
+          "expect": {
+            "equals": {
+              "supprime": true
             }
-          }
-        },
-        {
-          "input": {
-            "chemin": "/ATOM/Inconnu"
-          },
-          "name": "Groupe absent",
-          "output": {
-            "groupe": null
           }
         }
       ],
-      "id": "lire-groupe-par-chemin",
-      "input": {
-        "properties": {
-          "chemin": {
-            "description": "Chemin complet du groupe, par exemple /ATOM/Développeurs.",
-            "type": "string"
+      "examples": [
+        {
+          "name": "Groupe supprimé",
+          "input": {
+            "groupe": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30"
           },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+          "output": {
+            "supprime": true,
+            "id": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30"
           }
         },
+        {
+          "name": "Autre groupe supprimé",
+          "input": {
+            "groupe": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40"
+          },
+          "output": {
+            "supprime": true,
+            "id": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40"
+          }
+        }
+      ],
+      "touches": [
+        "groupes",
+        "groupe-par-chemin",
+        "groupes-par-chemins"
+      ]
+    },
+    {
+      "id": "lire-groupe-par-chemin",
+      "description": "Groupe désigné par son chemin complet (/ATOM/Développeurs), avec son identifiant ; `groupe` vaut null s’il n’existe pas.",
+      "input": {
+        "type": "object",
         "required": [
           "chemin"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "chemin": {
+            "type": "string",
+            "description": "Chemin complet du groupe, par exemple /ATOM/Développeurs."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "groupe"
+        ],
         "properties": {
           "groupe": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "id",
+              "nom",
+              "chemin"
+            ],
             "properties": {
-              "chemin": {
-                "type": "string"
-              },
               "id": {
                 "type": "string"
               },
               "nom": {
                 "type": "string"
               },
+              "chemin": {
+                "type": "string"
+              },
               "sousGroupes": {
                 "type": "integer"
               }
-            },
-            "required": [
-              "id",
-              "nom",
-              "chemin"
-            ],
-            "type": [
-              "object",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "groupe"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "groupe"
-            ]
-          },
-          "input": {
-            "chemin": "/ATOM/Développeurs"
-          },
-          "name": "Retrouve un groupe par son chemin",
-          "target": {
-            "field": "chemin",
-            "label": "Chemin d’un groupe existant"
+            }
           }
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Membres directs d’un groupe (toutes les pages).",
-      "effect": "read",
+      },
+      "tests": [
+        {
+          "name": "Retrouve un groupe par son chemin",
+          "input": {
+            "chemin": "/ATOM/Développeurs"
+          },
+          "target": {
+            "field": "chemin",
+            "label": "Chemin d’un groupe existant"
+          },
+          "expect": {
+            "has": [
+              "groupe"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Groupe des développeurs",
+          "input": {
+            "chemin": "/ATOM/Développeurs"
+          },
+          "output": {
+            "groupe": {
+              "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
+              "nom": "Développeurs",
+              "chemin": "/ATOM/Développeurs",
+              "sousGroupes": 0
+            }
+          }
+        },
+        {
+          "name": "Groupe absent",
+          "input": {
+            "chemin": "/ATOM/Inconnu"
+          },
+          "output": {
+            "groupe": null
+          }
+        }
+      ],
+      "state": "groupe-par-chemin"
+    },
+    {
+      "id": "lister-membres",
+      "description": "Membres directs d’un groupe (toutes les pages).",
+      "input": {
+        "type": "object",
+        "required": [
+          "groupe"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "groupe": {
+            "type": "string",
+            "description": "Identifiant du groupe."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "membres"
+        ],
+        "properties": {
+          "membres": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "identifiant"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "identifiant": {
+                  "type": "string"
+                },
+                "prenom": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "actif": {
+                  "type": "boolean"
+                },
+                "creeLe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "effect": "read",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "keycloak"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Liste les membres d’un groupe",
+          "input": {
+            "groupe": "g-dev"
+          },
+          "target": {
+            "field": "groupe",
+            "label": "Groupe à lire (identifiant)"
+          },
+          "expect": {
+            "has": [
+              "membres"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Deux développeurs",
           "input": {
             "groupe": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20"
           },
-          "name": "Deux développeurs",
           "output": {
             "membres": [
               {
-                "actif": true,
-                "creeLe": "2026-03-02T08:15:00.000Z",
-                "email": "lea.martin@exemple.fr",
                 "id": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
                 "identifiant": "lea.martin",
+                "prenom": "Léa",
                 "nom": "Martin",
-                "prenom": "Léa"
+                "email": "lea.martin@exemple.fr",
+                "actif": true,
+                "creeLe": "2026-03-02T08:15:00.000Z"
               },
               {
-                "actif": true,
-                "creeLe": "2026-05-18T13:40:00.000Z",
-                "email": "hugo.bernard@exemple.fr",
                 "id": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
                 "identifiant": "hugo.bernard",
+                "prenom": "Hugo",
                 "nom": "Bernard",
-                "prenom": "Hugo"
+                "email": "hugo.bernard@exemple.fr",
+                "actif": true,
+                "creeLe": "2026-05-18T13:40:00.000Z"
               }
             ]
           }
         },
         {
+          "name": "Groupe vide",
           "input": {
             "groupe": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40"
           },
-          "name": "Groupe vide",
           "output": {
             "membres": []
           }
         }
       ],
-      "id": "lister-membres",
+      "state": "membres"
+    },
+    {
+      "id": "chercher-utilisateurs",
+      "description": "Personnes du royaume dont l’identifiant, le nom ou le courriel contient `recherche` (50 au plus), ou la personne au courriel exact `email`.",
       "input": {
+        "type": "object",
+        "required": [],
         "properties": {
-          "groupe": {
-            "description": "Identifiant du groupe.",
-            "type": "string"
-          },
           "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "recherche": {
+            "type": "string",
+            "description": "Texte cherché."
+          },
+          "email": {
+            "type": "string",
+            "description": "Courriel exact, à la place de la recherche."
           }
-        },
-        "required": [
-          "groupe"
-        ],
-        "type": "object"
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "utilisateurs"
+        ],
         "properties": {
-          "membres": {
+          "utilisateurs": {
+            "type": "array",
             "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "identifiant"
+              ],
               "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "identifiant": {
+                  "type": "string"
+                },
+                "prenom": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
                 "actif": {
                   "type": "boolean"
                 },
@@ -731,928 +870,813 @@
                     "string",
                     "null"
                   ]
-                },
-                "email": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "identifiant": {
-                  "type": "string"
-                },
-                "nom": {
-                  "type": "string"
-                },
-                "prenom": {
-                  "type": "string"
                 }
-              },
-              "required": [
-                "id",
-                "identifiant"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "membres"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "membres"
-            ]
-          },
-          "input": {
-            "groupe": "g-dev"
-          },
-          "name": "Liste les membres d’un groupe",
-          "target": {
-            "field": "groupe",
-            "label": "Groupe à lire (identifiant)"
+              }
+            }
           }
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Personnes du royaume dont l’identifiant, le nom ou le courriel contient `recherche` (50 au plus), ou la personne au courriel exact `email`.",
-      "effect": "read",
+      },
+      "tests": [
+        {
+          "name": "Cherche les personnes « a »",
+          "input": {
+            "recherche": "a"
+          },
+          "expect": {
+            "has": [
+              "utilisateurs"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Deux personnes trouvées",
           "input": {
             "recherche": "e"
           },
-          "name": "Deux personnes trouvées",
           "output": {
             "utilisateurs": [
               {
-                "actif": true,
-                "creeLe": "2026-03-02T08:15:00.000Z",
-                "email": "lea.martin@exemple.fr",
                 "id": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
                 "identifiant": "lea.martin",
+                "prenom": "Léa",
                 "nom": "Martin",
-                "prenom": "Léa"
+                "email": "lea.martin@exemple.fr",
+                "actif": true,
+                "creeLe": "2026-03-02T08:15:00.000Z"
               },
               {
-                "actif": true,
-                "creeLe": "2026-05-18T13:40:00.000Z",
-                "email": "hugo.bernard@exemple.fr",
                 "id": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
                 "identifiant": "hugo.bernard",
+                "prenom": "Hugo",
                 "nom": "Bernard",
-                "prenom": "Hugo"
+                "email": "hugo.bernard@exemple.fr",
+                "actif": true,
+                "creeLe": "2026-05-18T13:40:00.000Z"
               }
             ]
           }
         },
         {
+          "name": "Par courriel",
           "input": {
             "email": "lea.martin@exemple.fr"
           },
-          "name": "Par courriel",
           "output": {
             "utilisateurs": [
               {
-                "actif": true,
-                "creeLe": "2026-03-02T08:15:00.000Z",
-                "email": "lea.martin@exemple.fr",
                 "id": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
                 "identifiant": "lea.martin",
+                "prenom": "Léa",
                 "nom": "Martin",
-                "prenom": "Léa"
+                "email": "lea.martin@exemple.fr",
+                "actif": true,
+                "creeLe": "2026-03-02T08:15:00.000Z"
               }
             ]
           }
         },
         {
+          "name": "Personne",
           "input": {
             "recherche": "zzz"
           },
-          "name": "Personne",
           "output": {
             "utilisateurs": []
           }
         }
       ],
-      "id": "chercher-utilisateurs",
-      "input": {
-        "properties": {
-          "email": {
-            "description": "Courriel exact, à la place de la recherche.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "recherche": {
-            "description": "Texte cherché.",
-            "type": "string"
-          }
-        },
-        "required": [],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "utilisateurs": {
-            "items": {
-              "properties": {
-                "actif": {
-                  "type": "boolean"
-                },
-                "creeLe": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "email": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "identifiant": {
-                  "type": "string"
-                },
-                "nom": {
-                  "type": "string"
-                },
-                "prenom": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "identifiant"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "utilisateurs"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "utilisateurs"
-            ]
-          },
-          "input": {
-            "recherche": "a"
-          },
-          "name": "Cherche les personnes « a »"
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "keycloak"
-        ]
-      }
+      "state": "recherche-utilisateurs"
     },
     {
-      "description": "Groupes dont une personne est membre directe.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
-          },
-          "name": "Léa, développeuse",
-          "output": {
-            "groupes": [
-              {
-                "chemin": "/ATOM/Développeurs",
-                "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
-                "nom": "Développeurs",
-                "sousGroupes": 0
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
-          },
-          "name": "Hugo, dans deux groupes",
-          "output": {
-            "groupes": [
-              {
-                "chemin": "/ATOM/Développeurs",
-                "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
-                "nom": "Développeurs",
-                "sousGroupes": 0
-              },
-              {
-                "chemin": "/ATOM/Exploitation",
-                "id": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30",
-                "nom": "Exploitation",
-                "sousGroupes": 0
-              }
-            ]
-          }
-        }
-      ],
       "id": "lister-groupes-utilisateur",
+      "description": "Groupes dont une personne est membre directe.",
       "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant (UUID) de la personne.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
           "utilisateur"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "utilisateur": {
+            "type": "string",
+            "description": "Identifiant (UUID) de la personne."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "groupes"
+        ],
         "properties": {
           "groupes": {
+            "type": "array",
             "items": {
-              "properties": {
-                "chemin": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "nom": {
-                  "type": "string"
-                },
-                "sousGroupes": {
-                  "type": "integer"
-                }
-              },
+              "type": "object",
               "required": [
                 "id",
                 "nom",
                 "chemin"
               ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "groupes"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "groupes"
-            ]
-          },
-          "input": {
-            "utilisateur": "u-lea"
-          },
-          "name": "Groupes d’une personne",
-          "target": {
-            "field": "utilisateur",
-            "label": "Personne à lire (identifiant)"
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "chemin": {
+                  "type": "string"
+                },
+                "sousGroupes": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Crée une personne dans le royaume, sans mot de passe (elle se connecte par le fournisseur d’identité du royaume).",
-      "effect": "write",
+      },
+      "tests": [
+        {
+          "name": "Groupes d’une personne",
+          "input": {
+            "utilisateur": "u-lea"
+          },
+          "target": {
+            "field": "utilisateur",
+            "label": "Personne à lire (identifiant)"
+          },
+          "expect": {
+            "has": [
+              "groupes"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Léa, développeuse",
           "input": {
-            "email": "chloe.petit@exemple.fr",
-            "identifiant": "chloe.petit",
-            "nom": "Petit",
-            "prenom": "Chloé"
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
           },
+          "output": {
+            "groupes": [
+              {
+                "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
+                "nom": "Développeurs",
+                "chemin": "/ATOM/Développeurs",
+                "sousGroupes": 0
+              }
+            ]
+          }
+        },
+        {
+          "name": "Hugo, dans deux groupes",
+          "input": {
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
+          },
+          "output": {
+            "groupes": [
+              {
+                "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
+                "nom": "Développeurs",
+                "chemin": "/ATOM/Développeurs",
+                "sousGroupes": 0
+              },
+              {
+                "id": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30",
+                "nom": "Exploitation",
+                "chemin": "/ATOM/Exploitation",
+                "sousGroupes": 0
+              }
+            ]
+          }
+        }
+      ],
+      "state": "groupes-utilisateur"
+    },
+    {
+      "id": "creer-utilisateur",
+      "description": "Crée une personne dans le royaume, sans mot de passe (elle se connecte par le fournisseur d’identité du royaume).",
+      "input": {
+        "type": "object",
+        "required": [
+          "identifiant"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "identifiant": {
+            "type": "string",
+            "description": "Identifiant de connexion."
+          },
+          "email": {
+            "type": "string"
+          },
+          "prenom": {
+            "type": "string"
+          },
+          "nom": {
+            "type": "string"
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "id",
+          "identifiant"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "identifiant": {
+            "type": "string"
+          }
+        }
+      },
+      "effect": "write",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "keycloak"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Crée une personne de test",
+          "input": {
+            "email": "alfred.essai@exemple.fr"
+          },
+          "target": {
+            "field": "identifiant",
+            "label": "Identifiant de la personne de test"
+          },
+          "expect": {
+            "has": [
+              "identifiant"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
           "name": "Personne créée",
+          "input": {
+            "identifiant": "chloe.petit",
+            "email": "chloe.petit@exemple.fr",
+            "prenom": "Chloé",
+            "nom": "Petit"
+          },
           "output": {
             "id": "c7a3e6f0-2b8d-4e4a-f597-6a7b8c9d0eb0",
             "identifiant": "chloe.petit"
           }
         },
         {
+          "name": "Sans courriel",
           "input": {
             "identifiant": "svc-batch"
           },
-          "name": "Sans courriel",
           "output": {
             "id": "d8b4f7a1-3c9e-4f5b-a608-7b8c9d0e1fc0",
             "identifiant": "svc-batch"
           }
         }
       ],
-      "id": "creer-utilisateur",
-      "input": {
-        "properties": {
-          "email": {
-            "type": "string"
-          },
-          "identifiant": {
-            "description": "Identifiant de connexion.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "nom": {
-            "type": "string"
-          },
-          "prenom": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "identifiant"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "id": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "identifiant": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "identifiant"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "identifiant"
-            ]
-          },
-          "input": {
-            "email": "alfred.essai@exemple.fr"
-          },
-          "name": "Crée une personne de test",
-          "target": {
-            "field": "identifiant",
-            "label": "Identifiant de la personne de test"
-          }
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "keycloak"
-        ]
-      }
+      "touches": [
+        "recherche-utilisateurs"
+      ]
     },
     {
-      "description": "Ajoute une personne à un groupe (sans effet si elle en est déjà membre).",
-      "effect": "write",
-      "examples": [
-        {
-          "input": {
-            "groupe": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30",
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
-          },
-          "name": "Léa ajoutée à l’exploitation",
-          "output": {
-            "groupe": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30",
-            "membre": true,
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
-          }
-        },
-        {
-          "input": {
-            "groupe": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40",
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
-          },
-          "name": "Hugo ajouté au support",
-          "output": {
-            "groupe": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40",
-            "membre": true,
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
-          }
-        }
-      ],
       "id": "ajouter-au-groupe",
+      "description": "Ajoute une personne à un groupe (sans effet si elle en est déjà membre).",
       "input": {
-        "properties": {
-          "groupe": {
-            "description": "Identifiant du groupe.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant de la personne.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
           "utilisateur",
           "groupe"
         ],
-        "type": "object"
-      },
-      "output": {
         "properties": {
-          "groupe": {
-            "type": "string"
-          },
-          "membre": {
-            "type": "boolean"
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
           "utilisateur": {
-            "type": "string"
+            "type": "string",
+            "description": "Identifiant de la personne."
+          },
+          "groupe": {
+            "type": "string",
+            "description": "Identifiant du groupe."
           }
-        },
+        }
+      },
+      "output": {
+        "type": "object",
         "required": [
           "utilisateur",
           "groupe",
           "membre"
         ],
-        "type": "object"
+        "properties": {
+          "utilisateur": {
+            "type": "string"
+          },
+          "groupe": {
+            "type": "string"
+          },
+          "membre": {
+            "type": "boolean"
+          }
+        }
+      },
+      "effect": "write",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "keycloak"
+        ]
       },
       "tests": [
         {
+          "name": "Ajoute la personne de test au groupe",
+          "input": {
+            "groupe": "à remplacer"
+          },
+          "target": {
+            "field": "utilisateur",
+            "label": "Personne de test (identifiant)",
+            "hint": "Le groupe de l’entrée est à modifier dans la fiche du test."
+          },
           "expect": {
             "equals": {
               "membre": true
             }
-          },
-          "input": {
-            "groupe": "à remplacer"
-          },
-          "name": "Ajoute la personne de test au groupe",
-          "target": {
-            "field": "utilisateur",
-            "hint": "Le groupe de l’entrée est à modifier dans la fiche du test.",
-            "label": "Personne de test (identifiant)"
           }
         }
       ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "keycloak"
-        ]
-      }
-    },
-    {
-      "description": "Retire une personne d’un groupe.",
-      "effect": "write",
       "examples": [
         {
+          "name": "Léa ajoutée à l’exploitation",
           "input": {
-            "groupe": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30",
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+            "groupe": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30"
           },
-          "name": "Hugo retiré de l’exploitation",
           "output": {
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
             "groupe": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30",
-            "membre": false,
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
+            "membre": true
           }
         },
         {
+          "name": "Hugo ajouté au support",
           "input": {
-            "groupe": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+            "groupe": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40"
           },
-          "name": "Léa retirée des développeurs",
           "output": {
-            "groupe": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
-            "membre": false,
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+            "groupe": "f4d0b3c7-9e5a-4b1d-c264-3d4e5f6a7b40",
+            "membre": true
           }
         }
       ],
+      "touches": [
+        "membres",
+        "groupes-utilisateur",
+        "groupes-par-chemins",
+        "utilisateur"
+      ]
+    },
+    {
       "id": "retirer-du-groupe",
+      "description": "Retire une personne d’un groupe.",
       "input": {
-        "properties": {
-          "groupe": {
-            "description": "Identifiant du groupe.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant de la personne.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
           "utilisateur",
           "groupe"
         ],
-        "type": "object"
-      },
-      "output": {
         "properties": {
-          "groupe": {
-            "type": "string"
-          },
-          "membre": {
-            "type": "boolean"
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
           "utilisateur": {
-            "type": "string"
+            "type": "string",
+            "description": "Identifiant de la personne."
+          },
+          "groupe": {
+            "type": "string",
+            "description": "Identifiant du groupe."
           }
-        },
+        }
+      },
+      "output": {
+        "type": "object",
         "required": [
           "utilisateur",
           "groupe",
           "membre"
         ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "membre": false
-            }
+        "properties": {
+          "utilisateur": {
+            "type": "string"
           },
-          "input": {
-            "groupe": "à remplacer"
+          "groupe": {
+            "type": "string"
           },
-          "name": "Retire la personne de test du groupe",
-          "target": {
-            "field": "utilisateur",
-            "label": "Personne de test (identifiant)"
+          "membre": {
+            "type": "boolean"
           }
         }
-      ],
+      },
+      "effect": "write",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Clients applicatifs OpenID Connect du royaume, triés par identifiant public.",
-      "effect": "read",
+      },
+      "tests": [
+        {
+          "name": "Retire la personne de test du groupe",
+          "input": {
+            "groupe": "à remplacer"
+          },
+          "target": {
+            "field": "utilisateur",
+            "label": "Personne de test (identifiant)"
+          },
+          "expect": {
+            "equals": {
+              "membre": false
+            }
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Hugo retiré de l’exploitation",
+          "input": {
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+            "groupe": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30"
+          },
+          "output": {
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+            "groupe": "e3c9a2b6-8d4f-4a0c-b153-2c3d4e5f6a30",
+            "membre": false
+          }
+        },
+        {
+          "name": "Léa retirée des développeurs",
+          "input": {
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+            "groupe": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20"
+          },
+          "output": {
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+            "groupe": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
+            "membre": false
+          }
+        }
+      ],
+      "touches": [
+        "membres",
+        "groupes-utilisateur",
+        "groupes-par-chemins",
+        "utilisateur"
+      ]
+    },
+    {
+      "id": "lister-clients",
+      "description": "Clients applicatifs OpenID Connect du royaume, triés par identifiant public.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "clients"
+        ],
+        "properties": {
+          "clients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "clientId"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "Identifiant interne (UUID) du client."
+                },
+                "clientId": {
+                  "type": "string",
+                  "description": "Identifiant public du client (client_id)."
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "actif": {
+                  "type": "boolean"
+                },
+                "public": {
+                  "type": "boolean",
+                  "description": "Client public (sans secret), sinon confidentiel."
+                },
+                "redirections": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "origines": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "effect": "read",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "keycloak"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Liste les clients du royaume",
           "input": {},
+          "expect": {
+            "has": [
+              "clients"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
           "name": "Deux clients",
+          "input": {},
           "output": {
             "clients": [
               {
-                "actif": true,
-                "clientId": "api-commandes",
-                "description": "Compte de service de l’API des commandes.",
                 "id": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60",
+                "clientId": "api-commandes",
                 "nom": "API Commandes",
-                "origines": [],
+                "description": "Compte de service de l’API des commandes.",
+                "actif": true,
                 "public": false,
-                "redirections": []
+                "redirections": [],
+                "origines": []
               },
               {
-                "actif": true,
-                "clientId": "portail-web",
-                "description": "Application web du portail ATOM.",
                 "id": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50",
+                "clientId": "portail-web",
                 "nom": "Portail web",
-                "origines": [
-                  "https://portail.recette.exemple.fr"
-                ],
+                "description": "Application web du portail ATOM.",
+                "actif": true,
                 "public": true,
                 "redirections": [
                   "https://portail.recette.exemple.fr/*"
+                ],
+                "origines": [
+                  "https://portail.recette.exemple.fr"
                 ]
               }
             ]
           }
         },
         {
+          "name": "Aucun client",
           "input": {
             "instance": "dev"
           },
-          "name": "Aucun client",
           "output": {
             "clients": []
           }
         }
       ],
-      "id": "lister-clients",
-      "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          }
-        },
-        "required": [],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "clients": {
-            "items": {
-              "properties": {
-                "actif": {
-                  "type": "boolean"
-                },
-                "clientId": {
-                  "description": "Identifiant public du client (client_id).",
-                  "type": "string"
-                },
-                "description": {
-                  "type": "string"
-                },
-                "id": {
-                  "description": "Identifiant interne (UUID) du client.",
-                  "type": "string"
-                },
-                "nom": {
-                  "type": "string"
-                },
-                "origines": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                },
-                "public": {
-                  "description": "Client public (sans secret), sinon confidentiel.",
-                  "type": "boolean"
-                },
-                "redirections": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "type": "array"
-                }
-              },
-              "required": [
-                "id",
-                "clientId"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "clients"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "clients"
-            ]
-          },
-          "input": {},
-          "name": "Liste les clients du royaume"
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "keycloak"
-        ]
-      }
+      "state": "clients"
     },
     {
-      "description": "Crée un client applicatif OpenID Connect (confidentiel par défaut).",
-      "effect": "write",
-      "examples": [
-        {
-          "input": {
-            "clientId": "api-factures",
-            "nom": "API Factures"
-          },
-          "name": "Client confidentiel créé",
-          "output": {
-            "clientId": "api-factures",
-            "id": "e9c5a8b2-4d0f-4a6c-b719-8c9d0e1f2ad0"
-          }
-        },
-        {
-          "input": {
-            "clientId": "portail-mobile",
-            "public": true
-          },
-          "name": "Client public créé",
-          "output": {
-            "clientId": "portail-mobile",
-            "id": "f0d6b9c3-5e1a-4b7d-c82a-9d0e1f2a3be0"
-          }
-        }
-      ],
       "id": "creer-client",
+      "description": "Crée un client applicatif OpenID Connect (confidentiel par défaut).",
       "input": {
+        "type": "object",
+        "required": [
+          "clientId"
+        ],
         "properties": {
-          "actif": {
-            "type": "boolean"
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
           "clientId": {
-            "description": "Identifiant public (client_id).",
-            "type": "string"
+            "type": "string",
+            "description": "Identifiant public (client_id)."
+          },
+          "nom": {
+            "type": "string",
+            "description": "Nom affiché."
           },
           "description": {
             "type": "string"
           },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "nom": {
-            "description": "Nom affiché.",
-            "type": "string"
-          },
-          "origines": {
-            "description": "Origines web autorisées (CORS).",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "public": {
-            "description": "Client public (sans secret, pour une application web ou de bureau).",
+          "actif": {
             "type": "boolean"
           },
+          "public": {
+            "type": "boolean",
+            "description": "Client public (sans secret, pour une application web ou de bureau)."
+          },
           "redirections": {
-            "description": "Adresses de redirection autorisées.",
+            "type": "array",
             "items": {
               "type": "string"
             },
-            "type": "array"
+            "description": "Adresses de redirection autorisées."
+          },
+          "origines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Origines web autorisées (CORS)."
           }
-        },
-        "required": [
-          "clientId"
-        ],
-        "type": "object"
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "id",
+          "clientId"
+        ],
         "properties": {
-          "clientId": {
-            "type": "string"
-          },
           "id": {
             "type": [
               "string",
               "null"
             ]
-          }
-        },
-        "required": [
-          "id",
-          "clientId"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "clientId"
-            ]
           },
-          "input": {
-            "nom": "Client d’essai d’Alfred"
-          },
-          "name": "Crée un client de test",
-          "target": {
-            "field": "clientId",
-            "label": "Identifiant du client de test"
+          "clientId": {
+            "type": "string"
           }
         }
-      ],
+      },
+      "effect": "write",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Modifie un client applicatif ; seuls les champs fournis changent.",
-      "effect": "write",
-      "examples": [
+      },
+      "tests": [
         {
+          "name": "Crée un client de test",
           "input": {
-            "client": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50",
-            "redirections": [
-              "https://portail.exemple.fr/*"
+            "nom": "Client d’essai d’Alfred"
+          },
+          "target": {
+            "field": "clientId",
+            "label": "Identifiant du client de test"
+          },
+          "expect": {
+            "has": [
+              "clientId"
             ]
-          },
-          "name": "Redirections modifiées",
-          "output": {
-            "id": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50",
-            "modifie": true
-          }
-        },
-        {
-          "input": {
-            "actif": false,
-            "client": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60"
-          },
-          "name": "Client désactivé",
-          "output": {
-            "id": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60",
-            "modifie": true
           }
         }
       ],
+      "examples": [
+        {
+          "name": "Client confidentiel créé",
+          "input": {
+            "clientId": "api-factures",
+            "nom": "API Factures"
+          },
+          "output": {
+            "id": "e9c5a8b2-4d0f-4a6c-b719-8c9d0e1f2ad0",
+            "clientId": "api-factures"
+          }
+        },
+        {
+          "name": "Client public créé",
+          "input": {
+            "clientId": "portail-mobile",
+            "public": true
+          },
+          "output": {
+            "id": "f0d6b9c3-5e1a-4b7d-c82a-9d0e1f2a3be0",
+            "clientId": "portail-mobile"
+          }
+        }
+      ],
+      "touches": [
+        "clients"
+      ]
+    },
+    {
       "id": "modifier-client",
+      "description": "Modifie un client applicatif ; seuls les champs fournis changent.",
       "input": {
+        "type": "object",
+        "required": [
+          "client"
+        ],
         "properties": {
-          "actif": {
-            "type": "boolean"
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
           "client": {
-            "description": "Identifiant interne (UUID) du client.",
-            "type": "string"
+            "type": "string",
+            "description": "Identifiant interne (UUID) du client."
           },
           "clientId": {
-            "description": "Nouvel identifiant public.",
-            "type": "string"
+            "type": "string",
+            "description": "Nouvel identifiant public."
+          },
+          "nom": {
+            "type": "string",
+            "description": "Nom affiché."
           },
           "description": {
             "type": "string"
           },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "nom": {
-            "description": "Nom affiché.",
-            "type": "string"
-          },
-          "origines": {
-            "description": "Origines web autorisées (CORS).",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "public": {
-            "description": "Client public (sans secret, pour une application web ou de bureau).",
+          "actif": {
             "type": "boolean"
           },
+          "public": {
+            "type": "boolean",
+            "description": "Client public (sans secret, pour une application web ou de bureau)."
+          },
           "redirections": {
-            "description": "Adresses de redirection autorisées.",
+            "type": "array",
             "items": {
               "type": "string"
             },
-            "type": "array"
+            "description": "Adresses de redirection autorisées."
+          },
+          "origines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Origines web autorisées (CORS)."
           }
-        },
-        "required": [
-          "client"
-        ],
-        "type": "object"
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "id",
+          "modifie"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1660,80 +1684,87 @@
           "modifie": {
             "type": "boolean"
           }
-        },
-        "required": [
-          "id",
-          "modifie"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "modifie": true
-            }
-          },
-          "input": {
-            "description": "Modifié par Alfred"
-          },
-          "name": "Modifie la description du client de test",
-          "target": {
-            "field": "client",
-            "label": "Client de test (identifiant interne)"
-          }
         }
-      ],
+      },
+      "effect": "write",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Supprime un client applicatif du royaume ; les applications qui s’en servent ne peuvent plus se connecter.",
-      "effect": "write",
-      "examples": [
+      },
+      "tests": [
         {
+          "name": "Modifie la description du client de test",
           "input": {
-            "client": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60"
+            "description": "Modifié par Alfred"
           },
-          "name": "Client supprimé",
-          "output": {
-            "id": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60",
-            "supprime": true
-          }
-        },
-        {
-          "input": {
-            "client": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50"
+          "target": {
+            "field": "client",
+            "label": "Client de test (identifiant interne)"
           },
-          "name": "Autre client supprimé",
-          "output": {
-            "id": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50",
-            "supprime": true
+          "expect": {
+            "equals": {
+              "modifie": true
+            }
           }
         }
       ],
-      "id": "supprimer-client",
-      "input": {
-        "properties": {
-          "client": {
-            "description": "Identifiant interne (UUID) du client.",
-            "type": "string"
+      "examples": [
+        {
+          "name": "Redirections modifiées",
+          "input": {
+            "client": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50",
+            "redirections": [
+              "https://portail.exemple.fr/*"
+            ]
           },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+          "output": {
+            "id": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50",
+            "modifie": true
           }
         },
+        {
+          "name": "Client désactivé",
+          "input": {
+            "client": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60",
+            "actif": false
+          },
+          "output": {
+            "id": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60",
+            "modifie": true
+          }
+        }
+      ],
+      "touches": [
+        "clients"
+      ]
+    },
+    {
+      "id": "supprimer-client",
+      "description": "Supprime un client applicatif du royaume ; les applications qui s’en servent ne peuvent plus se connecter.",
+      "input": {
+        "type": "object",
         "required": [
           "client"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "client": {
+            "type": "string",
+            "description": "Identifiant interne (UUID) du client."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "id",
+          "supprime"
+        ],
         "properties": {
           "id": {
             "type": "string"
@@ -1741,644 +1772,822 @@
           "supprime": {
             "type": "boolean"
           }
-        },
-        "required": [
-          "id",
-          "supprime"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "supprime": true
-            }
-          },
-          "input": {},
-          "name": "Supprime le client de test",
-          "target": {
-            "field": "client",
-            "label": "Client de test à supprimer (identifiant interne)"
-          }
         }
-      ],
+      },
+      "effect": "write",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Secret d’un client confidentiel, scellé : `secret` est une référence que la page affiche par secrets.reveal ou écrit dans un .env, jamais la valeur.",
-      "effect": "read",
+      },
+      "tests": [
+        {
+          "name": "Supprime le client de test",
+          "input": {},
+          "target": {
+            "field": "client",
+            "label": "Client de test à supprimer (identifiant interne)"
+          },
+          "expect": {
+            "equals": {
+              "supprime": true
+            }
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Client supprimé",
           "input": {
             "client": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60"
           },
+          "output": {
+            "id": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60",
+            "supprime": true
+          }
+        },
+        {
+          "name": "Autre client supprimé",
+          "input": {
+            "client": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50"
+          },
+          "output": {
+            "id": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50",
+            "supprime": true
+          }
+        }
+      ],
+      "touches": [
+        "clients"
+      ]
+    },
+    {
+      "id": "lire-secret-client",
+      "description": "Secret d’un client confidentiel, scellé : `secret` est une référence que la page affiche par secrets.reveal ou écrit dans un .env, jamais la valeur.",
+      "input": {
+        "type": "object",
+        "required": [
+          "client"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "client": {
+            "type": "string",
+            "description": "Identifiant interne (UUID) du client."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "client",
+          "secret"
+        ],
+        "properties": {
+          "client": {
+            "type": "string"
+          },
+          "secret": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Référence scellée du secret."
+          }
+        }
+      },
+      "effect": "read",
+      "tool": false,
+      "uses": {
+        "clients": [
+          "keycloak"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Lit le secret scellé d’un client",
+          "input": {
+            "client": "c-api"
+          },
+          "target": {
+            "field": "client",
+            "label": "Client confidentiel (identifiant interne)"
+          },
+          "expect": {
+            "has": [
+              "secret"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
           "name": "Secret de l’API des commandes",
+          "input": {
+            "client": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60"
+          },
           "output": {
             "client": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60",
             "secret": "alfred-secret-ref:v1:Zm9vYmFyZXhlbXBsZWRlcmVmZXJlbmNlc2NlbGxlZTAx"
           }
         },
         {
+          "name": "Client public, sans secret",
           "input": {
             "client": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50"
           },
-          "name": "Client public, sans secret",
           "output": {
             "client": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50",
             "secret": null
           }
         }
       ],
-      "id": "lire-secret-client",
+      "state": "secret-client"
+    },
+    {
+      "id": "regenerer-secret-client",
+      "description": "Remplace le secret d’un client confidentiel (l’ancien cesse aussitôt de fonctionner) et rend le nouveau, scellé.",
       "input": {
-        "properties": {
-          "client": {
-            "description": "Identifiant interne (UUID) du client.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
           "client"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "client": {
+            "type": "string",
+            "description": "Identifiant interne (UUID) du client."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "client",
+          "secret"
+        ],
         "properties": {
           "client": {
             "type": "string"
           },
           "secret": {
-            "description": "Référence scellée du secret.",
             "type": [
               "string",
               "null"
-            ]
-          }
-        },
-        "required": [
-          "client",
-          "secret"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "secret"
-            ]
-          },
-          "input": {
-            "client": "c-api"
-          },
-          "name": "Lit le secret scellé d’un client",
-          "target": {
-            "field": "client",
-            "label": "Client confidentiel (identifiant interne)"
+            ],
+            "description": "Référence scellée du nouveau secret."
           }
         }
-      ],
+      },
+      "effect": "write",
       "tool": false,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Remplace le secret d’un client confidentiel (l’ancien cesse aussitôt de fonctionner) et rend le nouveau, scellé.",
-      "effect": "write",
+      },
+      "tests": [
+        {
+          "name": "Renouvelle le secret du client de test",
+          "input": {},
+          "target": {
+            "field": "client",
+            "label": "Client de test (identifiant interne)"
+          },
+          "expect": {
+            "has": [
+              "secret"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Nouveau secret",
           "input": {
             "client": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60"
           },
-          "name": "Nouveau secret",
           "output": {
             "client": "1b0c9d8e-7f6a-4b5c-8d3e-2f1a0b9c8d60",
             "secret": "alfred-secret-ref:v1:Zm9vYmFyZXhlbXBsZWRlcmVmZXJlbmNlc2NlbGxlZTAx"
           }
         },
         {
+          "name": "Nouveau secret d’un autre client",
           "input": {
             "client": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50"
           },
-          "name": "Nouveau secret d’un autre client",
           "output": {
             "client": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50",
             "secret": "alfred-secret-ref:v1:Zm9vYmFyZXhlbXBsZWRlcmVmZXJlbmNlc2NlbGxlZTAx"
           }
         }
       ],
-      "id": "regenerer-secret-client",
+      "touches": [
+        "secret-client"
+      ]
+    },
+    {
+      "id": "lister-roles",
+      "description": "Rôles du royaume, ou rôles du client applicatif `client` (identifiant interne).",
       "input": {
+        "type": "object",
+        "required": [],
         "properties": {
-          "client": {
-            "description": "Identifiant interne (UUID) du client.",
-            "type": "string"
-          },
           "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "client"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
           "client": {
-            "type": "string"
-          },
-          "secret": {
-            "description": "Référence scellée du nouveau secret.",
-            "type": [
-              "string",
-              "null"
-            ]
-          }
-        },
-        "required": [
-          "client",
-          "secret"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "secret"
-            ]
-          },
-          "input": {},
-          "name": "Renouvelle le secret du client de test",
-          "target": {
-            "field": "client",
-            "label": "Client de test (identifiant interne)"
+            "type": "string",
+            "description": "Identifiant interne d’un client, pour ses rôles propres."
           }
         }
-      ],
-      "tool": false,
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "roles"
+        ],
+        "properties": {
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nom"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "composite": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "effect": "read",
+      "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Rôles du royaume, ou rôles du client applicatif `client` (identifiant interne).",
-      "effect": "read",
+      },
+      "tests": [
+        {
+          "name": "Liste les rôles du royaume",
+          "input": {},
+          "expect": {
+            "has": [
+              "roles"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
-          "input": {},
           "name": "Rôles du royaume",
+          "input": {},
           "output": {
             "roles": [
               {
-                "composite": false,
-                "description": "Administration d’ATOM",
                 "id": "2c1d0e9f-8a7b-4c6d-9e4f-3a2b1c0d9e70",
-                "nom": "atom-admin"
+                "nom": "atom-admin",
+                "description": "Administration d’ATOM",
+                "composite": false
               },
               {
-                "composite": false,
-                "description": "Lecture seule",
                 "id": "3d2e1f0a-9b8c-4d7e-af50-4b3c2d1e0f80",
-                "nom": "atom-lecteur"
+                "nom": "atom-lecteur",
+                "description": "Lecture seule",
+                "composite": false
               }
             ]
           }
         },
         {
+          "name": "Client sans rôle propre",
           "input": {
             "client": "0a9b8c7d-6e5f-4a3b-9c2d-1e0f9a8b7c50"
           },
-          "name": "Client sans rôle propre",
           "output": {
             "roles": []
           }
         }
       ],
-      "id": "lister-roles",
+      "state": "roles"
+    },
+    {
+      "id": "lister-roles-utilisateur",
+      "description": "Rôles du royaume attribués directement à une personne.",
       "input": {
+        "type": "object",
+        "required": [
+          "utilisateur"
+        ],
         "properties": {
-          "client": {
-            "description": "Identifiant interne d’un client, pour ses rôles propres.",
-            "type": "string"
-          },
           "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "utilisateur": {
+            "type": "string",
+            "description": "Identifiant (UUID) de la personne."
           }
-        },
-        "required": [],
-        "type": "object"
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "roles"
+        ],
         "properties": {
           "roles": {
+            "type": "array",
             "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nom"
+              ],
               "properties": {
-                "composite": {
-                  "type": "boolean"
-                },
-                "description": {
-                  "type": "string"
-                },
                 "id": {
                   "type": "string"
                 },
                 "nom": {
                   "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "composite": {
+                  "type": "boolean"
                 }
-              },
-              "required": [
-                "id",
-                "nom"
-              ],
-              "type": "object"
-            },
-            "type": "array"
+              }
+            }
           }
-        },
-        "required": [
-          "roles"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "roles"
-            ]
-          },
-          "input": {},
-          "name": "Liste les rôles du royaume"
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Rôles du royaume attribués directement à une personne.",
-      "effect": "read",
+      },
+      "tests": [
+        {
+          "name": "Rôles d’une personne",
+          "input": {
+            "utilisateur": "u-lea"
+          },
+          "target": {
+            "field": "utilisateur",
+            "label": "Personne à lire (identifiant)"
+          },
+          "expect": {
+            "has": [
+              "roles"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Léa, administratrice",
           "input": {
             "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
           },
-          "name": "Léa, administratrice",
           "output": {
             "roles": [
               {
-                "composite": false,
-                "description": "Administration d’ATOM",
                 "id": "2c1d0e9f-8a7b-4c6d-9e4f-3a2b1c0d9e70",
-                "nom": "atom-admin"
+                "nom": "atom-admin",
+                "description": "Administration d’ATOM",
+                "composite": false
               }
             ]
           }
         },
         {
+          "name": "Hugo, sans rôle direct",
           "input": {
             "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
           },
-          "name": "Hugo, sans rôle direct",
           "output": {
             "roles": []
           }
         }
       ],
-      "id": "lister-roles-utilisateur",
-      "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant (UUID) de la personne.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "utilisateur"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "roles": {
-            "items": {
-              "properties": {
-                "composite": {
-                  "type": "boolean"
-                },
-                "description": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "nom": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "nom"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "roles"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "roles"
-            ]
-          },
-          "input": {
-            "utilisateur": "u-lea"
-          },
-          "name": "Rôles d’une personne",
-          "target": {
-            "field": "utilisateur",
-            "label": "Personne à lire (identifiant)"
-          }
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "keycloak"
-        ]
-      }
+      "state": "roles-utilisateur"
     },
     {
-      "description": "Attribue un rôle du royaume (par son nom) à une personne.",
-      "effect": "write",
-      "examples": [
-        {
-          "input": {
-            "role": "atom-lecteur",
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
-          },
-          "name": "Rôle lecteur pour Hugo",
-          "output": {
-            "attribue": true,
-            "role": "atom-lecteur",
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
-          }
-        },
-        {
-          "input": {
-            "role": "atom-admin",
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
-          },
-          "name": "Rôle administrateur pour Léa",
-          "output": {
-            "attribue": true,
-            "role": "atom-admin",
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
-          }
-        }
-      ],
       "id": "attribuer-role",
+      "description": "Attribue un rôle du royaume (par son nom) à une personne.",
       "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "role": {
-            "description": "Nom du rôle du royaume.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant de la personne.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
           "utilisateur",
           "role"
         ],
-        "type": "object"
-      },
-      "output": {
         "properties": {
-          "attribue": {
-            "type": "boolean"
-          },
-          "role": {
-            "type": "string"
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
           "utilisateur": {
-            "type": "string"
+            "type": "string",
+            "description": "Identifiant de la personne."
+          },
+          "role": {
+            "type": "string",
+            "description": "Nom du rôle du royaume."
           }
-        },
+        }
+      },
+      "output": {
+        "type": "object",
         "required": [
           "utilisateur",
           "role",
           "attribue"
         ],
-        "type": "object"
+        "properties": {
+          "utilisateur": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "attribue": {
+            "type": "boolean"
+          }
+        }
+      },
+      "effect": "write",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "keycloak"
+        ]
       },
       "tests": [
         {
+          "name": "Attribue un rôle à la personne de test",
+          "input": {
+            "role": "atom-lecteur"
+          },
+          "target": {
+            "field": "utilisateur",
+            "label": "Personne de test (identifiant)"
+          },
           "expect": {
             "equals": {
               "attribue": true
             }
-          },
-          "input": {
-            "role": "atom-lecteur"
-          },
-          "name": "Attribue un rôle à la personne de test",
-          "target": {
-            "field": "utilisateur",
-            "label": "Personne de test (identifiant)"
           }
         }
       ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "keycloak"
-        ]
-      }
-    },
-    {
-      "description": "Retire à une personne un rôle du royaume (par son nom).",
-      "effect": "write",
       "examples": [
         {
+          "name": "Rôle lecteur pour Hugo",
           "input": {
-            "role": "atom-admin",
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+            "role": "atom-lecteur"
           },
-          "name": "Rôle retiré à Léa",
           "output": {
-            "attribue": false,
-            "role": "atom-admin",
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01"
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+            "role": "atom-lecteur",
+            "attribue": true
           }
         },
         {
+          "name": "Rôle administrateur pour Léa",
           "input": {
-            "role": "atom-lecteur",
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+            "role": "atom-admin"
           },
-          "name": "Rôle retiré à Hugo",
           "output": {
-            "attribue": false,
-            "role": "atom-lecteur",
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02"
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+            "role": "atom-admin",
+            "attribue": true
           }
         }
       ],
+      "touches": [
+        "roles-utilisateur"
+      ]
+    },
+    {
       "id": "retirer-role",
+      "description": "Retire à une personne un rôle du royaume (par son nom).",
       "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "role": {
-            "description": "Nom du rôle du royaume.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant de la personne.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
           "utilisateur",
           "role"
         ],
-        "type": "object"
-      },
-      "output": {
         "properties": {
-          "attribue": {
-            "type": "boolean"
-          },
-          "role": {
-            "type": "string"
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
           "utilisateur": {
-            "type": "string"
+            "type": "string",
+            "description": "Identifiant de la personne."
+          },
+          "role": {
+            "type": "string",
+            "description": "Nom du rôle du royaume."
           }
-        },
+        }
+      },
+      "output": {
+        "type": "object",
         "required": [
           "utilisateur",
           "role",
           "attribue"
         ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "attribue": false
-            }
+        "properties": {
+          "utilisateur": {
+            "type": "string"
           },
-          "input": {
-            "role": "atom-lecteur"
+          "role": {
+            "type": "string"
           },
-          "name": "Retire un rôle à la personne de test",
-          "target": {
-            "field": "utilisateur",
-            "label": "Personne de test (identifiant)"
+          "attribue": {
+            "type": "boolean"
           }
         }
-      ],
+      },
+      "effect": "write",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Groupes désignés par leur chemin complet (/ATOM/Développeurs), avec leurs attributs et tous leurs membres directs (attributs compris). Un chemin absent du royaume rend `groupe: null`.",
-      "effect": "read",
+      },
+      "tests": [
+        {
+          "name": "Retire un rôle à la personne de test",
+          "input": {
+            "role": "atom-lecteur"
+          },
+          "target": {
+            "field": "utilisateur",
+            "label": "Personne de test (identifiant)"
+          },
+          "expect": {
+            "equals": {
+              "attribue": false
+            }
+          }
+        }
+      ],
       "examples": [
         {
+          "name": "Rôle retiré à Léa",
+          "input": {
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+            "role": "atom-admin"
+          },
+          "output": {
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+            "role": "atom-admin",
+            "attribue": false
+          }
+        },
+        {
+          "name": "Rôle retiré à Hugo",
+          "input": {
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+            "role": "atom-lecteur"
+          },
+          "output": {
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+            "role": "atom-lecteur",
+            "attribue": false
+          }
+        }
+      ],
+      "touches": [
+        "roles-utilisateur"
+      ]
+    },
+    {
+      "id": "lire-groupes-par-chemins",
+      "description": "Groupes désignés par leur chemin complet (/ATOM/Développeurs), avec leurs attributs et tous leurs membres directs (attributs compris). Un chemin absent du royaume rend `groupe: null`.",
+      "input": {
+        "type": "object",
+        "required": [
+          "chemins"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "chemins": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Chemins complets des groupes."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "groupes"
+        ],
+        "properties": {
+          "groupes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "chemin",
+                "groupe",
+                "membres"
+              ],
+              "properties": {
+                "chemin": {
+                  "type": "string"
+                },
+                "groupe": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "nom",
+                        "chemin"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "nom": {
+                          "type": "string"
+                        },
+                        "chemin": {
+                          "type": "string"
+                        },
+                        "attributs": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "membres": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "identifiant"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "identifiant": {
+                        "type": "string"
+                      },
+                      "prenom": {
+                        "type": "string"
+                      },
+                      "nom": {
+                        "type": "string"
+                      },
+                      "email": {
+                        "type": "string"
+                      },
+                      "actif": {
+                        "type": "boolean"
+                      },
+                      "creeLe": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "attributs": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "effect": "read",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "keycloak"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Lit un chemin qui n’existe pas",
+          "input": {
+            "chemins": [
+              "/alfred-essai-introuvable"
+            ]
+          },
+          "expect": {
+            "equals": {
+              "groupes.0.groupe": null
+            }
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Les développeurs et un groupe absent",
           "input": {
             "chemins": [
               "/ATOM/Développeurs",
               "/ATOM/Absent"
             ]
           },
-          "name": "Les développeurs et un groupe absent",
           "output": {
             "groupes": [
               {
                 "chemin": "/ATOM/Développeurs",
                 "groupe": {
-                  "attributs": {},
-                  "chemin": "/ATOM/Développeurs",
                   "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
-                  "nom": "Développeurs"
+                  "nom": "Développeurs",
+                  "chemin": "/ATOM/Développeurs",
+                  "attributs": {}
                 },
                 "membres": [
                   {
+                    "id": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+                    "identifiant": "lea.martin",
+                    "prenom": "Léa",
+                    "nom": "Martin",
+                    "email": "lea.martin@exemple.fr",
                     "actif": true,
+                    "creeLe": "2026-03-02T08:15:00.000Z",
                     "attributs": {
                       "oneapp-profils": [
                         "Développeur ATOM"
                       ]
-                    },
-                    "creeLe": "2026-03-02T08:15:00.000Z",
-                    "email": "lea.martin@exemple.fr",
-                    "id": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
-                    "identifiant": "lea.martin",
-                    "nom": "Martin",
-                    "prenom": "Léa"
+                    }
                   },
                   {
+                    "id": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+                    "identifiant": "hugo.bernard",
+                    "prenom": "Hugo",
+                    "nom": "Bernard",
+                    "email": "hugo.bernard@exemple.fr",
                     "actif": true,
+                    "creeLe": "2026-05-18T13:40:00.000Z",
                     "attributs": {
                       "oneapp-profils": [
                         "Développeur ATOM",
                         "Exploitation"
                       ]
-                    },
-                    "creeLe": "2026-05-18T13:40:00.000Z",
-                    "email": "hugo.bernard@exemple.fr",
-                    "id": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
-                    "identifiant": "hugo.bernard",
-                    "nom": "Bernard",
-                    "prenom": "Hugo"
+                    }
                   }
                 ]
               },
@@ -2391,254 +2600,73 @@
           }
         },
         {
+          "name": "Aucun chemin",
           "input": {
             "chemins": []
           },
-          "name": "Aucun chemin",
           "output": {
             "groupes": []
           }
         }
       ],
-      "id": "lire-groupes-par-chemins",
-      "input": {
-        "properties": {
-          "chemins": {
-            "description": "Chemins complets des groupes.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "chemins"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "groupes": {
-            "items": {
-              "properties": {
-                "chemin": {
-                  "type": "string"
-                },
-                "groupe": {
-                  "anyOf": [
-                    {
-                      "properties": {
-                        "attributs": {
-                          "additionalProperties": {
-                            "items": {
-                              "type": "string"
-                            },
-                            "type": "array"
-                          },
-                          "type": "object"
-                        },
-                        "chemin": {
-                          "type": "string"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "nom": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "id",
-                        "nom",
-                        "chemin"
-                      ],
-                      "type": "object"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "membres": {
-                  "items": {
-                    "properties": {
-                      "actif": {
-                        "type": "boolean"
-                      },
-                      "attributs": {
-                        "additionalProperties": {
-                          "items": {
-                            "type": "string"
-                          },
-                          "type": "array"
-                        },
-                        "type": "object"
-                      },
-                      "creeLe": {
-                        "type": [
-                          "string",
-                          "null"
-                        ]
-                      },
-                      "email": {
-                        "type": "string"
-                      },
-                      "id": {
-                        "type": "string"
-                      },
-                      "identifiant": {
-                        "type": "string"
-                      },
-                      "nom": {
-                        "type": "string"
-                      },
-                      "prenom": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "id",
-                      "identifiant"
-                    ],
-                    "type": "object"
-                  },
-                  "type": "array"
-                }
-              },
-              "required": [
-                "chemin",
-                "groupe",
-                "membres"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "groupes"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "groupes.0.groupe": null
-            }
-          },
-          "input": {
-            "chemins": [
-              "/alfred-essai-introuvable"
-            ]
-          },
-          "name": "Lit un chemin qui n’existe pas"
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "keycloak"
-        ]
-      }
+      "state": "groupes-par-chemins"
     },
     {
-      "description": "Personnes dont l’attribut `attribut` contient exactement `valeur` (recherche par attribut de Keycloak), avec leurs attributs.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {
-            "attribut": "oneapp-profils",
-            "valeur": "Développeur ATOM"
-          },
-          "name": "Les développeurs ATOM",
-          "output": {
-            "utilisateurs": [
-              {
-                "actif": true,
-                "attributs": {
-                  "oneapp-profils": [
-                    "Développeur ATOM"
-                  ]
-                },
-                "creeLe": "2026-03-02T08:15:00.000Z",
-                "email": "lea.martin@exemple.fr",
-                "id": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
-                "identifiant": "lea.martin",
-                "nom": "Martin",
-                "prenom": "Léa"
-              },
-              {
-                "actif": true,
-                "attributs": {
-                  "oneapp-profils": [
-                    "Développeur ATOM",
-                    "Exploitation"
-                  ]
-                },
-                "creeLe": "2026-05-18T13:40:00.000Z",
-                "email": "hugo.bernard@exemple.fr",
-                "id": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
-                "identifiant": "hugo.bernard",
-                "nom": "Bernard",
-                "prenom": "Hugo"
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "attribut": "oneapp-profils",
-            "valeur": "Inconnu"
-          },
-          "name": "Personne",
-          "output": {
-            "utilisateurs": []
-          }
-        }
-      ],
       "id": "chercher-par-attribut",
+      "description": "Personnes dont l’attribut `attribut` contient exactement `valeur` (recherche par attribut de Keycloak), avec leurs attributs.",
       "input": {
-        "properties": {
-          "attribut": {
-            "description": "Nom de l’attribut (oneapp-profils).",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "valeur": {
-            "description": "Valeur cherchée.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
           "attribut",
           "valeur"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "attribut": {
+            "type": "string",
+            "description": "Nom de l’attribut (oneapp-profils)."
+          },
+          "valeur": {
+            "type": "string",
+            "description": "Valeur cherchée."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "utilisateurs"
+        ],
         "properties": {
           "utilisateurs": {
+            "type": "array",
             "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "identifiant"
+              ],
               "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "identifiant": {
+                  "type": "string"
+                },
+                "prenom": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
                 "actif": {
                   "type": "boolean"
-                },
-                "attributs": {
-                  "additionalProperties": {
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "type": "object"
                 },
                 "creeLe": {
                   "type": [
@@ -2646,177 +2674,156 @@
                     "null"
                   ]
                 },
-                "email": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "identifiant": {
-                  "type": "string"
-                },
-                "nom": {
-                  "type": "string"
-                },
-                "prenom": {
-                  "type": "string"
+                "attributs": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
                 }
-              },
-              "required": [
-                "id",
-                "identifiant"
-              ],
-              "type": "object"
-            },
-            "type": "array"
+              }
+            }
           }
-        },
-        "required": [
-          "utilisateurs"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "utilisateurs"
-            ]
-          },
-          "input": {
-            "attribut": "oneapp-profils",
-            "valeur": "alfred-essai-introuvable"
-          },
-          "name": "Cherche une valeur absente"
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Une personne avec ses attributs, désignée par son identifiant interne (`utilisateur`), son identifiant de connexion exact (`identifiant`) ou son courriel exact (`email`) ; `groupes: true` y joint tous ses groupes avec leurs attributs. Introuvable : `utilisateur` vaut null.",
-      "effect": "read",
-      "examples": [
+      },
+      "tests": [
         {
+          "name": "Cherche une valeur absente",
           "input": {
-            "groupes": true,
-            "identifiant": "lea.martin"
+            "attribut": "oneapp-profils",
+            "valeur": "alfred-essai-introuvable"
           },
-          "name": "Léa et ses groupes",
-          "output": {
-            "groupes": [
-              {
-                "attributs": {},
-                "chemin": "/ATOM/Développeurs",
-                "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
-                "nom": "Développeurs"
-              }
-            ],
-            "utilisateur": {
-              "actif": true,
-              "attributs": {
-                "oneapp-profils": [
-                  "Développeur ATOM"
-                ]
-              },
-              "creeLe": "2026-03-02T08:15:00.000Z",
-              "email": "lea.martin@exemple.fr",
-              "id": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
-              "identifiant": "lea.martin",
-              "nom": "Martin",
-              "prenom": "Léa"
-            }
-          }
-        },
-        {
-          "input": {
-            "email": "personne@exemple.fr"
-          },
-          "name": "Courriel inconnu",
-          "output": {
-            "utilisateur": null
+          "expect": {
+            "has": [
+              "utilisateurs"
+            ]
           }
         }
       ],
-      "id": "lire-utilisateur",
-      "input": {
-        "properties": {
-          "email": {
-            "description": "Courriel exact.",
-            "type": "string"
+      "examples": [
+        {
+          "name": "Les développeurs ATOM",
+          "input": {
+            "attribut": "oneapp-profils",
+            "valeur": "Développeur ATOM"
           },
-          "groupes": {
-            "description": "Joindre ses groupes.",
-            "type": "boolean"
-          },
-          "identifiant": {
-            "description": "Identifiant de connexion exact.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant interne de la personne.",
-            "type": "string"
-          }
-        },
-        "required": [],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "groupes": {
-            "items": {
-              "properties": {
+          "output": {
+            "utilisateurs": [
+              {
+                "id": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+                "identifiant": "lea.martin",
+                "prenom": "Léa",
+                "nom": "Martin",
+                "email": "lea.martin@exemple.fr",
+                "actif": true,
+                "creeLe": "2026-03-02T08:15:00.000Z",
                 "attributs": {
-                  "additionalProperties": {
-                    "items": {
-                      "type": "string"
-                    },
-                    "type": "array"
-                  },
-                  "type": "object"
-                },
-                "chemin": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "nom": {
-                  "type": "string"
+                  "oneapp-profils": [
+                    "Développeur ATOM"
+                  ]
                 }
               },
-              "required": [
-                "id",
-                "nom",
-                "chemin"
-              ],
-              "type": "object"
-            },
-            "type": "array"
+              {
+                "id": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+                "identifiant": "hugo.bernard",
+                "prenom": "Hugo",
+                "nom": "Bernard",
+                "email": "hugo.bernard@exemple.fr",
+                "actif": true,
+                "creeLe": "2026-05-18T13:40:00.000Z",
+                "attributs": {
+                  "oneapp-profils": [
+                    "Développeur ATOM",
+                    "Exploitation"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "name": "Personne",
+          "input": {
+            "attribut": "oneapp-profils",
+            "valeur": "Inconnu"
           },
+          "output": {
+            "utilisateurs": []
+          }
+        }
+      ],
+      "state": "recherche-par-attribut"
+    },
+    {
+      "id": "lire-utilisateur",
+      "description": "Une personne avec ses attributs, désignée par son identifiant interne (`utilisateur`), son identifiant de connexion exact (`identifiant`) ou son courriel exact (`email`) ; `groupes: true` y joint tous ses groupes avec leurs attributs. Introuvable : `utilisateur` vaut null.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "utilisateur": {
+            "type": "string",
+            "description": "Identifiant interne de la personne."
+          },
+          "identifiant": {
+            "type": "string",
+            "description": "Identifiant de connexion exact."
+          },
+          "email": {
+            "type": "string",
+            "description": "Courriel exact."
+          },
+          "groupes": {
+            "type": "boolean",
+            "description": "Joindre ses groupes."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "utilisateur"
+        ],
+        "properties": {
           "utilisateur": {
             "anyOf": [
               {
+                "type": "object",
+                "required": [
+                  "id",
+                  "identifiant"
+                ],
                 "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "identifiant": {
+                    "type": "string"
+                  },
+                  "prenom": {
+                    "type": "string"
+                  },
+                  "nom": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
                   "actif": {
                     "type": "boolean"
-                  },
-                  "attributs": {
-                    "additionalProperties": {
-                      "items": {
-                        "type": "string"
-                      },
-                      "type": "array"
-                    },
-                    "type": "object"
                   },
                   "creeLe": {
                     "type": [
@@ -2824,180 +2831,448 @@
                       "null"
                     ]
                   },
-                  "email": {
-                    "type": "string"
-                  },
-                  "id": {
-                    "type": "string"
-                  },
-                  "identifiant": {
-                    "type": "string"
-                  },
-                  "nom": {
-                    "type": "string"
-                  },
-                  "prenom": {
-                    "type": "string"
+                  "attributs": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
                   }
-                },
-                "required": [
-                  "id",
-                  "identifiant"
-                ],
-                "type": "object"
+                }
               },
               {
                 "type": "null"
               }
             ]
-          }
-        },
-        "required": [
-          "utilisateur"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "utilisateur": null
+          },
+          "groupes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "nom",
+                "chemin"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "chemin": {
+                  "type": "string"
+                },
+                "attributs": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
             }
-          },
-          "input": {
-            "email": "alfred-essai-introuvable@exemple.test"
-          },
-          "name": "Cherche un courriel absent"
+          }
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "keycloak"
         ]
-      }
-    },
-    {
-      "description": "Remplace les valeurs d’un attribut d’une personne (le reste de sa fiche est gardé), puis vérifie que Keycloak l’a bien enregistré ; une liste vide retire les valeurs.",
-      "effect": "write",
-      "examples": [
-        {
-          "input": {
-            "attribut": "oneapp-profils",
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
-            "valeurs": [
-              "Développeur ATOM",
-              "Exploitation"
-            ]
-          },
-          "name": "Léa reçoit le profil Exploitation",
-          "output": {
-            "attribut": "oneapp-profils",
-            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
-            "valeurs": [
-              "Développeur ATOM",
-              "Exploitation"
-            ]
-          }
-        },
-        {
-          "input": {
-            "attribut": "oneapp-profils",
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
-            "valeurs": []
-          },
-          "name": "Profil retiré",
-          "output": {
-            "attribut": "oneapp-profils",
-            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
-            "valeurs": []
-          }
-        }
-      ],
-      "id": "modifier-attribut-utilisateur",
-      "input": {
-        "properties": {
-          "attribut": {
-            "description": "Nom de l’attribut.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant interne de la personne.",
-            "type": "string"
-          },
-          "valeurs": {
-            "description": "Nouvelles valeurs.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "utilisateur",
-          "attribut",
-          "valeurs"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "attribut": {
-            "type": "string"
-          },
-          "utilisateur": {
-            "type": "string"
-          },
-          "valeurs": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "utilisateur",
-          "attribut",
-          "valeurs"
-        ],
-        "type": "object"
       },
       "tests": [
         {
+          "name": "Cherche un courriel absent",
+          "input": {
+            "email": "alfred-essai-introuvable@exemple.test"
+          },
           "expect": {
             "equals": {
-              "valeurs.0": "oui"
+              "utilisateur": null
             }
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Léa et ses groupes",
+          "input": {
+            "identifiant": "lea.martin",
+            "groupes": true
           },
+          "output": {
+            "utilisateur": {
+              "id": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+              "identifiant": "lea.martin",
+              "prenom": "Léa",
+              "nom": "Martin",
+              "email": "lea.martin@exemple.fr",
+              "actif": true,
+              "creeLe": "2026-03-02T08:15:00.000Z",
+              "attributs": {
+                "oneapp-profils": [
+                  "Développeur ATOM"
+                ]
+              }
+            },
+            "groupes": [
+              {
+                "id": "d2b8f1a5-7c3e-4f9b-a042-1b2c3d4e5f20",
+                "nom": "Développeurs",
+                "chemin": "/ATOM/Développeurs",
+                "attributs": {}
+              }
+            ]
+          }
+        },
+        {
+          "name": "Courriel inconnu",
+          "input": {
+            "email": "personne@exemple.fr"
+          },
+          "output": {
+            "utilisateur": null
+          }
+        }
+      ],
+      "state": "utilisateur"
+    },
+    {
+      "id": "modifier-attribut-utilisateur",
+      "description": "Remplace les valeurs d’un attribut d’une personne (le reste de sa fiche est gardé), puis vérifie que Keycloak l’a bien enregistré ; une liste vide retire les valeurs.",
+      "input": {
+        "type": "object",
+        "required": [
+          "utilisateur",
+          "attribut",
+          "valeurs"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "utilisateur": {
+            "type": "string",
+            "description": "Identifiant interne de la personne."
+          },
+          "attribut": {
+            "type": "string",
+            "description": "Nom de l’attribut."
+          },
+          "valeurs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Nouvelles valeurs."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "utilisateur",
+          "attribut",
+          "valeurs"
+        ],
+        "properties": {
+          "utilisateur": {
+            "type": "string"
+          },
+          "attribut": {
+            "type": "string"
+          },
+          "valeurs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "effect": "write",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "keycloak"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Enregistre un attribut d’essai sur la personne de test",
           "input": {
             "attribut": "alfred-essai",
             "valeurs": [
               "oui"
             ]
           },
-          "name": "Enregistre un attribut d’essai sur la personne de test",
           "target": {
             "field": "utilisateur",
             "label": "Personne de test (identifiant)"
+          },
+          "expect": {
+            "equals": {
+              "valeurs.0": "oui"
+            }
           }
         }
       ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "keycloak"
-        ]
-      }
+      "examples": [
+        {
+          "name": "Léa reçoit le profil Exploitation",
+          "input": {
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+            "attribut": "oneapp-profils",
+            "valeurs": [
+              "Développeur ATOM",
+              "Exploitation"
+            ]
+          },
+          "output": {
+            "utilisateur": "5b0d8c1e-4c1a-4f61-9a0e-7f2b6c9d1a01",
+            "attribut": "oneapp-profils",
+            "valeurs": [
+              "Développeur ATOM",
+              "Exploitation"
+            ]
+          }
+        },
+        {
+          "name": "Profil retiré",
+          "input": {
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+            "attribut": "oneapp-profils",
+            "valeurs": []
+          },
+          "output": {
+            "utilisateur": "8e3f1a52-0b7d-4a2e-b1c4-2d6e9f0a3b02",
+            "attribut": "oneapp-profils",
+            "valeurs": []
+          }
+        }
+      ],
+      "touches": [
+        "utilisateur",
+        "recherche-par-attribut"
+      ]
     }
   ],
-  "id": "keycloak",
-  "name": "Keycloak",
-  "setup": {
-    "welcome": "Gérez les groupes, les personnes, les rôles et les clients de vos royaumes Keycloak. Il vous faut l’adresse de chaque Keycloak, le nom du royaume et un client autorisé à administrer ce royaume."
-  },
-  "version": "0.1.0"
+  "states": [
+    {
+      "id": "comptes",
+      "description": "Comptes Keycloak reliés à l’espace (identifiant, nom, compte par défaut), sans adresse ni secret.",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 900
+    },
+    {
+      "id": "groupes",
+      "description": "Un niveau de l’arbre des groupes du royaume : les groupes racine, ou les sous-groupes de `parent`.",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 900,
+      "params": [
+        {
+          "id": "parent",
+          "description": "Identifiant du groupe dont on veut les sous-groupes"
+        },
+        {
+          "id": "recherche",
+          "description": "Texte cherché dans les noms (racine seulement)"
+        }
+      ]
+    },
+    {
+      "id": "groupe-par-chemin",
+      "description": "Groupe désigné par son chemin complet (/ATOM/Développeurs), avec son identifiant.",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 900,
+      "params": [
+        {
+          "id": "chemin",
+          "description": "Chemin complet du groupe, par exemple /ATOM/Développeurs"
+        }
+      ]
+    },
+    {
+      "id": "membres",
+      "description": "Membres directs d’un groupe (toutes les pages).",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600,
+      "params": [
+        {
+          "id": "groupe",
+          "description": "Identifiant du groupe"
+        }
+      ]
+    },
+    {
+      "id": "recherche-utilisateurs",
+      "description": "Personnes du royaume dont l’identifiant, le nom ou le courriel contient `recherche` (50 au plus), ou la personne au courriel exact `email`.",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600,
+      "params": [
+        {
+          "id": "email",
+          "description": "Courriel exact, à la place de la recherche"
+        },
+        {
+          "id": "recherche",
+          "description": "Texte cherché"
+        }
+      ]
+    },
+    {
+      "id": "groupes-utilisateur",
+      "description": "Groupes dont une personne est membre directe.",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600,
+      "params": [
+        {
+          "id": "utilisateur",
+          "description": "Identifiant (UUID) de la personne"
+        }
+      ]
+    },
+    {
+      "id": "clients",
+      "description": "Clients applicatifs OpenID Connect du royaume, triés par identifiant public.",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 1800
+    },
+    {
+      "id": "secret-client",
+      "description": "Secret d’un client confidentiel, scellé : `secret` est une référence que la page affiche par secrets.reveal ou écrit dans un .env, jamais la valeur.",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 60,
+      "params": [
+        {
+          "id": "client",
+          "description": "Identifiant interne (UUID) du client"
+        }
+      ],
+      "persist": false
+    },
+    {
+      "id": "roles",
+      "description": "Rôles du royaume, ou rôles du client applicatif `client` (identifiant interne).",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 3600,
+      "params": [
+        {
+          "id": "client",
+          "description": "Identifiant interne d’un client, pour ses rôles propres"
+        }
+      ]
+    },
+    {
+      "id": "roles-utilisateur",
+      "description": "Rôles du royaume attribués directement à une personne.",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600,
+      "params": [
+        {
+          "id": "utilisateur",
+          "description": "Identifiant (UUID) de la personne"
+        }
+      ]
+    },
+    {
+      "id": "groupes-par-chemins",
+      "description": "Groupes désignés par leur chemin complet (/ATOM/Développeurs), avec leurs attributs et tous leurs membres directs (attributs compris).",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600,
+      "params": [
+        {
+          "id": "chemins",
+          "description": "Chemins complets des groupes"
+        }
+      ]
+    },
+    {
+      "id": "recherche-par-attribut",
+      "description": "Personnes dont l’attribut `attribut` contient exactement `valeur` (recherche par attribut de Keycloak), avec leurs attributs.",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600,
+      "params": [
+        {
+          "id": "attribut",
+          "description": "Nom de l’attribut (oneapp-profils)"
+        },
+        {
+          "id": "valeur",
+          "description": "Valeur cherchée"
+        }
+      ]
+    },
+    {
+      "id": "utilisateur",
+      "description": "Une personne avec ses attributs, désignée par son identifiant interne (`utilisateur`), son identifiant de connexion exact (`identifiant`) ou son courriel exact (`email`).",
+      "client": "keycloak",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600,
+      "params": [
+        {
+          "id": "email",
+          "description": "Courriel exact"
+        },
+        {
+          "id": "groupes",
+          "description": "Joindre ses groupes"
+        },
+        {
+          "id": "identifiant",
+          "description": "Identifiant de connexion exact"
+        },
+        {
+          "id": "utilisateur",
+          "description": "Identifiant interne de la personne"
+        }
+      ]
+    }
+  ]
 }
