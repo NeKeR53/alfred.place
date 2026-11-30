@@ -1,3 +1,4 @@
+// Recette : TriageQueue (messages qui arrivent, lus et rangés un par un)
 import { Notice, Row, Stack, Text } from "@alfred/kit";
 import {
   ai,
@@ -6,7 +7,6 @@ import {
   functions,
   notifyActionError,
   shell,
-  useAlfredState,
   useAsync,
   usePageState,
 } from "@alfred/sdk";
@@ -21,13 +21,13 @@ import {
   type StatusMap,
   Table,
   type TableColumn,
-  Tabs,
+  SegmentedControl,
   useOpenForm,
 } from "socle-ui";
 import { badge as pastille, discret, quand, raisonIndisponible } from "../lib/affichage";
-import { type Classement, lirePoints } from "../lib/points";
-import { useComptesOutlook, useDossiersOutlook } from "../lib/etats";
-import { useJugements } from "../lib/progressif";
+import { type Analyse, analysesConnues, type Classement, classementsConnus, lirePoints } from "../lib/points";
+import { usePageMessages, useComptesOutlook, useDossiersOutlook } from "../lib/etats";
+import { useJugementsGardes } from "../lib/progressif";
 
 interface Message {
   id: string;
@@ -42,11 +42,6 @@ interface Message {
   extrait: string;
   important: boolean;
   url: string | null;
-}
-
-interface PageMessages {
-  messages: Message[];
-  suivant: boolean;
 }
 
 interface Ligne extends Message {
@@ -81,7 +76,7 @@ export default function BoitePage() {
   const [page, setPage] = usePageState<number>("outlook.boite.page", 1);
   const [selection, setSelection] = usePageState<string | null>("outlook.boite.selection", null);
 
-  const { comptes, pret } = useComptesOutlook();
+  const { comptes, pret, indisponible } = useComptesOutlook();
   const listeComptes = comptes.data?.comptes ?? [];
   const compte = listeComptes.find((element) => element.default)?.id ?? listeComptes[0]?.id ?? "";
 
@@ -139,50 +134,76 @@ export default function BoitePage() {
     expediteur,
     nonLus: vue === "nonLus",
   };
-  const pageSimple = useAlfredState<PageMessages>(actif && !filtrePoint ? "messages" : null, {
-    params: { ...criteres, debut: (page - 1) * TAILLE, limite: TAILLE },
+  const pageSimple = usePageMessages<Message>(actif && !filtrePoint, {
+    ...criteres,
+    debut: (page - 1) * TAILLE,
+    limite: TAILLE,
   });
-  const lot1 = useAlfredState<PageMessages>(actif && filtrePoint ? "messages" : null, {
-    params: { ...criteres, debut: 0, limite: 100 },
+  const lot1 = usePageMessages<Message>(actif && Boolean(filtrePoint), { ...criteres, debut: 0, limite: 100 });
+  const lot2 = usePageMessages<Message>(actif && Boolean(filtrePoint) && Boolean(lot1.data?.suivant), {
+    ...criteres,
+    debut: 100,
+    limite: 100,
   });
-  const lot2 = useAlfredState<PageMessages>(actif && filtrePoint && lot1.data?.suivant ? "messages" : null, {
-    params: { ...criteres, debut: 100, limite: 100 },
+  const lot3 = usePageMessages<Message>(actif && Boolean(filtrePoint) && Boolean(lot2.data?.suivant), {
+    ...criteres,
+    debut: 200,
+    limite: 100,
   });
-  const lot3 = useAlfredState<PageMessages>(actif && filtrePoint && lot2.data?.suivant ? "messages" : null, {
-    params: { ...criteres, debut: 200, limite: 100 },
-  });
-  // Filtre par point d’entrée : je classe les derniers messages et je garde ceux de ce point.
+  // Filtre par point d’entrée : les derniers messages déjà classés (base du module) et ceux de ce point. Classer est
+  // un geste (choisir le point, ou « Classer ») : ouvrir la page ne lance aucune fonction.
+  const derniers = filtrePoint && lot1.data ? [lot1.data, lot2.data, lot3.data].flatMap((lot) => lot?.messages ?? []).slice(0, BALAYAGE) : [];
+  const idsDerniers = derniers.map((m) => m.id).join("|");
+  const [versionClassements, setVersionClassements] = useState(0);
   const filtres = useAsync(async () => {
     if (!filtrePoint || !lot1.data) return null;
-    const derniers = [lot1.data, lot2.data, lot3.data].flatMap((lot) => lot?.messages ?? []).slice(0, BALAYAGE);
-    const trouves: Message[] = [];
-    for (let i = 0; i < derniers.length; i += 50) {
-      const tranche = derniers.slice(i, i + 50);
-      const { resultats } = await functions.call<{ resultats: Classement[] }>("classer-messages", {
-        messages: tranche.map((m) => ({
-          id: m.id,
-          objet: m.objet,
-          expediteur: m.expediteur,
-          expediteurAdresse: m.expediteurAdresse,
-          extrait: m.extrait,
-        })),
-      });
-      const gardes = new Set(resultats.filter((r) => correspondAuPoint(filtrePoint, r)).map((r) => r.id));
-      trouves.push(...tranche.filter((m) => gardes.has(m.id)));
+    const connus = await classementsConnus(derniers.map((m) => m.id));
+    return {
+      trouves: derniers.filter((m) => {
+        const c = connus.get(m.id);
+        return c !== undefined && correspondAuPoint(filtrePoint, c);
+      }),
+      aClasser: derniers.filter((m) => !connus.has(m.id)),
+    };
+    // biome-ignore lint/correctness/useExhaustiveDependencies: les messages comptent par leurs identifiants.
+  }, [filtrePoint, idsDerniers, versionClassements]);
+  const [classementEnCours, setClassementEnCours] = useState(false);
+  /** Classe les messages pas encore classés, par lots de 50, puis relit les classements gardés. */
+  const classer = async (messagesAClasser: readonly Message[]) => {
+    if (!messagesAClasser.length) return;
+    setClassementEnCours(true);
+    try {
+      for (let i = 0; i < messagesAClasser.length; i += 50) {
+        await functions.call("classer-messages", {
+          messages: messagesAClasser.slice(i, i + 50).map((m) => ({
+            id: m.id,
+            objet: m.objet,
+            expediteur: m.expediteur,
+            expediteurAdresse: m.expediteurAdresse,
+            extrait: m.extrait,
+          })),
+        });
+      }
+    } catch (erreur) {
+      notifyActionError({ label: "Classer les messages" }, erreur);
+    } finally {
+      setClassementEnCours(false);
+      setVersionClassements((n) => n + 1);
     }
-    return trouves;
-  }, [filtrePoint, lot1.data, lot2.data, lot3.data]);
+  };
   const messages = filtrePoint
     ? {
         data: filtres.data
-          ? { messages: filtres.data.slice((page - 1) * TAILLE, page * TAILLE), suivant: filtres.data.length > page * TAILLE }
+          ? { messages: filtres.data.trouves.slice((page - 1) * TAILLE, page * TAILLE), suivant: filtres.data.trouves.length > page * TAILLE }
           : undefined,
         loading: lot1.loading || filtres.loading,
+        refreshing: lot1.refreshing || filtres.refreshing || classementEnCours,
         error: (lot1.error && !lot1.data ? lot1.error : undefined) ?? filtres.error,
       }
     : {
         data: actif ? pageSimple.data : undefined,
         loading: pageSimple.loading,
+        refreshing: pageSimple.refreshing,
         error: pageSimple.error && !pageSimple.data ? pageSimple.error : undefined,
       };
   const relire = () => {
@@ -196,38 +217,36 @@ export default function BoitePage() {
     etat: message.brouillon ? "brouillon" : message.lu ? "lu" : "non_lu",
   }));
 
-  // Lecture locale de chaque message : hameçonnage, urgence, réponse attendue.
-  const lecture = useJugements<{ id: string; hameconnage: boolean; indesirable?: boolean; urgent: boolean; reponseAttendue: boolean }>(
-    "analyser-messages",
-    {},
-    "messages",
-    lignes.map((m) => ({
-      id: m.id,
-      objet: m.objet,
-      expediteur: m.expediteur,
-      expediteurAdresse: m.expediteurAdresse,
-      extrait: m.extrait,
-      misAJour: m.recu,
-    })),
-  );
-
-  // Point d’entrée de chaque message affiché (gardé en base : instantané une fois classé).
-  const classement = useJugements<Classement>(
-    "classer-messages",
-    {},
-    "messages",
-    listePoints.length === 0
-      ? []
-      : lignes.map((m) => ({
-          id: m.id,
-          objet: m.objet,
-          expediteur: m.expediteur,
-          expediteurAdresse: m.expediteurAdresse,
-          extrait: m.extrait,
-          misAJour: `${m.recu ?? ""}|${listePoints.map((p) => p.id + p.nom + p.description).join(",")}`,
-        })),
-    5,
-  );
+  // Lecture locale (hameçonnage, urgence, réponse attendue) et point d’entrée de chaque message affiché : ceux qui sont
+  // gardés tout de suite ; la relève juge les derniers arrivés, « Analyser et classer » les autres.
+  const aJugerMessages = lignes.map((m) => ({
+    id: m.id,
+    objet: m.objet,
+    expediteur: m.expediteur,
+    expediteurAdresse: m.expediteurAdresse,
+    extrait: m.extrait,
+  }));
+  const signatureMessages = aJugerMessages.map((m) => m.id).join("|");
+  const lecture = useJugementsGardes<Analyse, (typeof aJugerMessages)[number]>({
+    signature: signatureMessages,
+    lire: async () => {
+      const resultats = await analysesConnues(aJugerMessages.map((m) => m.id));
+      return { resultats, aJuger: aJugerMessages.filter((m) => !resultats.has(m.id)) };
+    },
+    fonction: "analyser-messages",
+    entree: (lot) => ({ messages: lot }),
+    taille: 3,
+  });
+  const classement = useJugementsGardes<Classement, (typeof aJugerMessages)[number]>({
+    signature: `${signatureMessages}#${listePoints.map((p) => p.id + p.nom + p.description).join(",")}`,
+    lire: async () => {
+      if (listePoints.length === 0) return { resultats: new Map<string, Classement>(), aJuger: [] };
+      const resultats = await classementsConnus(aJugerMessages.map((m) => m.id));
+      return { resultats, aJuger: aJugerMessages.filter((m) => !resultats.has(m.id)) };
+    },
+    fonction: "classer-messages",
+    entree: (lot) => ({ messages: lot }),
+  });
 
   const expediteurs: Array<{ id: string; label: string }> = [];
   const vus = new Set<string>();
@@ -367,16 +386,17 @@ export default function BoitePage() {
         ? "Tous les messages de ce dossier ont été lus."
         : "Ce dossier est vide.";
 
-  const outils = pret ? (
+  // Filtres tout de suite, sauf quand Outlook ne répond pas : ils ne serviraient à rien.
+  const outils = !indisponible ? (
     <Row gap="sm">
-      <Tabs
-        pageTitle="Boîte de réception"
-        items={[
-          { id: "tous", label: "Tous les messages" },
-          { id: "nonLus", label: "Non lus" },
+      <SegmentedControl
+        label="Messages montrés"
+        options={[
+          { value: "tous", label: "Tous les messages" },
+          { value: "nonLus", label: "Non lus" },
         ]}
-        selectedId={vue}
-        onSelectionChange={(id) => {
+        value={vue}
+        onChange={(id) => {
           setVue(id);
           setPage(1);
         }}
@@ -415,6 +435,8 @@ export default function BoitePage() {
             setPoint(!id || id === "tous" ? "" : id);
             setSelection(null);
             setPage(1);
+            // Choisir un point classe les derniers messages qui ne le sont pas encore.
+            if (id && id !== "tous" && filtres.data?.aClasser.length) void classer(filtres.data.aClasser);
           }}
         />
       ) : null}
@@ -434,7 +456,6 @@ export default function BoitePage() {
 
   return (
     <Page
-      state={comptes.loading && !comptes.data ? "loading" : "ready"}
       toolbar={outils}
       actions={[
         { id: "nouveau", label: "Nouveau message", icon: <SquarePen size={16} />, primary: pret, onPress: composer },
@@ -499,7 +520,12 @@ export default function BoitePage() {
         ) : undefined
       }
     >
-      {!pret ? (
+      {comptes.loading && !comptes.data ? (
+        // Barre et actions tout de suite ; seul ce bloc attend de savoir si Outlook répond, la première fois.
+        <PageSection title="Boîte de réception" state="loading">
+          {null}
+        </PageSection>
+      ) : !pret ? (
         <PageSection
           title="Boîte de réception"
           empty={{
@@ -515,6 +541,30 @@ export default function BoitePage() {
           title={listeDossiers.find((element) => element.id === (dossier || boite))?.nom ?? "Messages"}
           state={messages.error || (dossiers.error && !dossiers.data) ? "error" : "ready"}
           onRetry={relire}
+          actions={
+            filtrePoint && filtres.data?.aClasser.length
+              ? [
+                  {
+                    id: "classer",
+                    label: `Classer les nouveaux messages (${filtres.data.aClasser.length})`,
+                    isDisabled: classementEnCours,
+                    onPress: () => classer(filtres.data?.aClasser ?? []),
+                  },
+                ]
+              : lecture.aJuger || classement.aJuger
+                ? [
+                    {
+                      id: "juger",
+                      label: `Analyser et classer (${Math.max(lecture.aJuger, classement.aJuger)})`,
+                      isDisabled: lecture.enCours || classement.enCours,
+                      onPress: async () => {
+                        await lecture.juger();
+                        await classement.juger();
+                      },
+                    },
+                  ]
+                : undefined
+          }
           empty={messages.data && lignes.length === 0 ? { title: videTitre, description: videTexte } : undefined}
         >
           <Stack gap="sm">
@@ -535,7 +585,7 @@ export default function BoitePage() {
                 const message = lignes.find((element) => element.id === id);
                 if (message) ouvrir(message);
               }}
-              isLoading={messages.loading}
+              isLoading={messages.refreshing}
             />
           </Stack>
         </PageSection>

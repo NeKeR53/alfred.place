@@ -1,3 +1,4 @@
+// Recette : ListDetail (règles de tri)
 import { notifyActionError, functions, shell, useAsync } from "@alfred/sdk";
 import { useComptesOutlook, useDossiersOutlook } from "../lib/etats";
 import { Pencil, Play, Plus, Power, Trash2 } from "lucide-react";
@@ -210,7 +211,7 @@ export default function ReglesPage() {
           onPress: () => functions.call("supprimer-regle", { id: regle.id }),
         },
       ]}
-      isLoading={chargement}
+      isLoading={regles.refreshing || comptes.refreshing}
       hasError={Boolean(regles.error)}
       onRetry={regles.reload}
       onActionError={notifyActionError}

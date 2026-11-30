@@ -10,11 +10,11 @@ import {
   useSelection,
 } from "@alfred/sdk";
 import { ExternalLink, FileText, FolderInput, Forward, Mail, MailOpen, PenLine, Reply, ReplyAll, Trash2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Button, DocumentViewer, Drawer, HtmlContent, List, Modal, type StatusMap, useOpenForm } from "socle-ui";
 import { Markdown } from "socle-ui/markdown";
 import { redigerReponse, resumerMessage } from "../lib/assistant";
-import { lirePieceJointe, useComptesOutlook, useDossiersOutlook } from "../lib/etats";
+import { useComptesOutlook, useDossiersOutlook, usePieceJointe } from "../lib/etats";
 
 interface Piece {
   id: string;
@@ -25,21 +25,24 @@ interface Piece {
   contentId: string;
 }
 
+/** Un message (entité « message ») : la liste donne les en-têtes, la fiche ajoute corps, copies et pièces. */
 interface MessageDetail {
   id: string;
+  introuvable?: boolean;
   objet: string;
   expediteur: string;
   expediteurAdresse: string;
   destinataires: string[];
-  copies: string[];
+  copies?: string[];
   recu: string | null;
   lu: boolean;
   brouillon: boolean;
   important: boolean;
   extrait: string;
-  corps: string;
+  corps?: string;
   url: string | null;
-  pieces: Piece[];
+  pieces?: boolean;
+  piecesJointes?: Piece[];
 }
 
 const ETATS: StatusMap = {
@@ -64,6 +67,7 @@ export default function MessagePanel() {
   const id = useSelection<string>();
   const openForm = useOpenForm();
   const [fenetre, setFenetre] = useState<Fenetre | null>(null);
+  const lirePieceJointe = usePieceJointe();
   const { pret } = useComptesOutlook();
   const { liste: listeDossiers, options: optionsDossiers } = useDossiersOutlook(pret);
   const reglages = useAsync(
@@ -71,8 +75,15 @@ export default function MessagePanel() {
     [],
   );
   const signature = reglages.data?.[0]?.valeur ?? "";
-  const lecture = useAlfredState<{ message: MessageDetail | null }>(id ? "message" : null, { params: { id } });
-  const message = lecture.data ? lecture.data.message : id ? undefined : null;
+  // L’entité partagée avec la liste : marquer lu ici met la liste à jour, sans relire la boîte.
+  const lecture = useAlfredState<MessageDetail>(id ? "message" : null, { key: id ?? undefined });
+  const message = lecture.data ? (lecture.data.introuvable ? null : lecture.data) : id ? undefined : null;
+  // Choisi dans la liste, le message est déjà connu sans son corps : il est lu une fois en entier.
+  const sansCorps = Boolean(lecture.data) && !lecture.data?.introuvable && lecture.data?.corps === undefined;
+  const relireMessage = lecture.refresh;
+  useEffect(() => {
+    if (sansCorps) void relireMessage();
+  }, [sansCorps, id, relireMessage]);
 
   /** Après une écriture : la boîte de réception se relit, et le message aussi. */
   const prevenir = async (title?: string) => {
@@ -154,7 +165,7 @@ export default function MessagePanel() {
   const resoudreImage = (cible: MessageDetail) => async (source: string) => {
     if (!source.startsWith("cid:")) return null;
     const cid = source.slice(4);
-    const piece = cible.pieces.find(
+    const piece = (cible.piecesJointes ?? []).find(
       (element) => element.contentId === cid || element.contentId === `<${cid}>` || element.contentId === source,
     );
     if (!piece) return null;
@@ -307,7 +318,7 @@ export default function MessagePanel() {
                   { label: "De", value: message.expediteur },
                   { label: "Adresse", value: message.expediteurAdresse, type: "email" },
                   { label: "À", value: message.destinataires.join(", ") },
-                  { label: "Copie", value: message.copies.join(", "), hideEmpty: true },
+                  { label: "Copie", value: (message.copies ?? []).join(", "), hideEmpty: true },
                   { label: "Reçu", value: message.recu, type: "datetime" },
                 ],
               },
@@ -317,7 +328,7 @@ export default function MessagePanel() {
                 content: (
                   <>
                     <HtmlContent
-                      html={message.corps}
+                      html={message.corps ?? ""}
                       label={`Message de ${message.expediteur}`}
                       onLink={(url) => void shell.openExternal(url)}
                       resolveImage={resoudreImage(message)}
@@ -326,7 +337,7 @@ export default function MessagePanel() {
                   </>
                 ),
               },
-              ...(message.pieces.length > 0
+              ...((message.piecesJointes ?? []).length > 0
                 ? [
                     {
                       id: "pieces",
@@ -335,7 +346,7 @@ export default function MessagePanel() {
                         <List
                           label="Pièces jointes du message"
                           selectionMode="none"
-                          items={message.pieces.map((piece) => ({
+                          items={(message.piecesJointes ?? []).map((piece) => ({
                             id: piece.id,
                             title: piece.nom,
                             subtitle: [taille(piece.taille), piece.type, piece.type.startsWith("image/") ? "aperçu" : ""]
@@ -343,7 +354,7 @@ export default function MessagePanel() {
                               .join(" · "),
                           }))}
                           onAction={(cle) => {
-                            const piece = message.pieces.find((element) => element.id === cle);
+                            const piece = (message.piecesJointes ?? []).find((element) => element.id === cle);
                             if (piece?.type.startsWith("image/")) void apercu(message, piece);
                           }}
                         />
@@ -354,11 +365,10 @@ export default function MessagePanel() {
             ]
           : undefined
       }
-      isLoading={lecture.loading}
-      hasError={Boolean(lecture.error) && !lecture.data}
+      isLoading={lecture.refreshing}
+      hasError={Boolean(lecture.error)}
       onRetry={() => void lecture.refresh()}
       isNotFound={Boolean(id) && Boolean(lecture.data) && message === null}
-      emptyMessage="Sélectionnez un message pour le lire ici."
       onActionError={notifyActionError}
       onActionDone={() => void lecture.refresh()}
     />

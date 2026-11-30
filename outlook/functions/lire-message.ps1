@@ -4,7 +4,7 @@ $entree = Read-Entree
 $id = [string](Get-Valeur $entree "id" "")
 
 if ([string]::IsNullOrWhiteSpace($id)) {
-  Write-Sortie @{ message = $null }
+  Write-Sortie @{ id = $id; introuvable = $true }
   exit 0
 }
 
@@ -13,7 +13,7 @@ try {
   $session = $outlook.Session
   $mail = Get-Mail $session $id
   if ($null -eq $mail) {
-    Write-Sortie @{ message = $null }
+    Write-Sortie @{ id = $id; introuvable = $true }
     exit 0
   }
 
@@ -67,12 +67,16 @@ try {
     }
   } catch {}
 
-  $resume.pieces = @($pieces)
+  # « pieces » reste le booléen de la liste : les deux partagent l’entité « message ».
+  $resume | Add-Member -NotePropertyName piecesJointes -NotePropertyValue @($pieces) -Force
   if ($destinataires.Count -gt 0) { $resume.destinataires = @($destinataires) }
   $resume | Add-Member -NotePropertyName copies -NotePropertyValue @($copies) -Force
   $resume | Add-Member -NotePropertyName corps -NotePropertyValue $corps -Force
+  # Retrouvé : efface un « introuvable » laissé par une lecture précédente.
+  $resume | Add-Member -NotePropertyName introuvable -NotePropertyValue $false -Force
 
-  Write-Sortie @{ message = $resume }
+  # Le message lui-même : il met à jour l’entité « message », donc chaque liste qui le montre.
+  Write-Sortie $resume
 } catch {
-  Write-Sortie @{ message = $null }
+  Write-Sortie @{ id = $id; introuvable = $true }
 }

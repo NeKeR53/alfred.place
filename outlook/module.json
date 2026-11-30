@@ -770,7 +770,7 @@
       "tool": false
     },
     {
-      "description": "Lit un message Outlook en entier : en-têtes, corps HTML, pièces jointes et lien d’origine.",
+      "description": "Lit un message Outlook en entier : en-têtes, corps HTML, pièces jointes (« piecesJointes ») et lien d’origine. Rend le message lui-même (champs à plat) ; « introuvable » vaut vrai s’il n’existe plus.",
       "effect": "read",
       "examples": [
         {
@@ -779,35 +779,35 @@
           },
           "name": "Message « Revue du sprint 47 — jeudi 10 h »",
           "output": {
-            "message": {
-              "brouillon": false,
-              "copies": [
-                "Julien Bernard"
-              ],
-              "corps": "<p>Bonjour Camille,</p><p>Je cale la revue du sprint 47 <strong>jeudi à 10 h</strong> en salle Atlas (lien Teams dans l’invitation).</p><p>Peux-tu présenter l’export PDF des factures (ALF-12) ? Julien montrera la relance automatique (ALF-15).</p><p>L’ordre du jour est en pièce jointe.</p><p>Merci,<br>Sophie</p>",
-              "destinataires": [
-                "Camille Martin"
-              ],
-              "expediteur": "Sophie Laurent",
-              "expediteurAdresse": "sophie.laurent@acme.fr",
-              "extrait": "Bonjour Camille, je cale la revue du sprint 47 jeudi à 10 h en salle Atlas. Peux-tu présenter l’export PDF des factures (ALF-12) ? Ordre du jour en pièce jointe.",
-              "id": "S1|M01",
-              "important": true,
-              "lu": false,
-              "objet": "Revue du sprint 47 — jeudi 10 h",
-              "pieces": [
-                {
-                  "contentId": "",
-                  "id": "1",
-                  "inline": false,
-                  "nom": "ordre-du-jour-sprint-47.pdf",
-                  "taille": 84213,
-                  "type": "application/pdf"
-                }
-              ],
-              "recu": "2026-11-17T09:42:00+01:00",
-              "url": null
-            }
+            "brouillon": false,
+            "copies": [
+              "Julien Bernard"
+            ],
+            "corps": "<p>Bonjour Camille,</p><p>Je cale la revue du sprint 47 <strong>jeudi à 10 h</strong> en salle Atlas (lien Teams dans l’invitation).</p><p>Peux-tu présenter l’export PDF des factures (ALF-12) ? Julien montrera la relance automatique (ALF-15).</p><p>L’ordre du jour est en pièce jointe.</p><p>Merci,<br>Sophie</p>",
+            "destinataires": [
+              "Camille Martin"
+            ],
+            "expediteur": "Sophie Laurent",
+            "expediteurAdresse": "sophie.laurent@acme.fr",
+            "extrait": "Bonjour Camille, je cale la revue du sprint 47 jeudi à 10 h en salle Atlas. Peux-tu présenter l’export PDF des factures (ALF-12) ? Ordre du jour en pièce jointe.",
+            "id": "S1|M01",
+            "important": true,
+            "lu": false,
+            "objet": "Revue du sprint 47 — jeudi 10 h",
+            "pieces": true,
+            "piecesJointes": [
+              {
+                "contentId": "",
+                "id": "1",
+                "inline": false,
+                "nom": "ordre-du-jour-sprint-47.pdf",
+                "taille": 84213,
+                "type": "application/pdf"
+              }
+            ],
+            "recu": "2026-11-17T09:42:00+01:00",
+            "url": null,
+            "introuvable": false
           }
         },
         {
@@ -816,24 +816,24 @@
           },
           "name": "Message « PR #42 : export PDF des factures prêt pour relecture »",
           "output": {
-            "message": {
-              "brouillon": false,
-              "copies": [],
-              "corps": "<p>Salut Camille,</p><p>La PR #42 sur <em>alfred-app</em> est prête : j’ai repris tes remarques sur la pagination et ajouté les tests d’export.</p><p>Tu peux y jeter un œil avant la revue de jeudi ?</p><p>Julien</p>",
-              "destinataires": [
-                "Camille Martin"
-              ],
-              "expediteur": "Julien Bernard",
-              "expediteurAdresse": "julien.bernard@acme.fr",
-              "extrait": "Salut Camille, la PR #42 sur alfred-app est prête. J’ai repris tes remarques sur la pagination et ajouté les tests. Tu peux y jeter un œil avant jeudi ?",
-              "id": "S1|M02",
-              "important": false,
-              "lu": false,
-              "objet": "PR #42 : export PDF des factures prêt pour relecture",
-              "pieces": [],
-              "recu": "2026-11-17T08:15:00+01:00",
-              "url": null
-            }
+            "brouillon": false,
+            "copies": [],
+            "corps": "<p>Salut Camille,</p><p>La PR #42 sur <em>alfred-app</em> est prête : j’ai repris tes remarques sur la pagination et ajouté les tests d’export.</p><p>Tu peux y jeter un œil avant la revue de jeudi ?</p><p>Julien</p>",
+            "destinataires": [
+              "Camille Martin"
+            ],
+            "expediteur": "Julien Bernard",
+            "expediteurAdresse": "julien.bernard@acme.fr",
+            "extrait": "Salut Camille, la PR #42 sur alfred-app est prête. J’ai repris tes remarques sur la pagination et ajouté les tests. Tu peux y jeter un œil avant jeudi ?",
+            "id": "S1|M02",
+            "important": false,
+            "lu": false,
+            "objet": "PR #42 : export PDF des factures prêt pour relecture",
+            "pieces": false,
+            "piecesJointes": [],
+            "recu": "2026-11-17T08:15:00+01:00",
+            "url": null,
+            "introuvable": false
           }
         },
         {
@@ -842,24 +842,24 @@
           },
           "name": "Message « [JIRA] ALF-18 vous a été assigné »",
           "output": {
-            "message": {
-              "brouillon": false,
-              "copies": [],
-              "corps": "<p>Sophie Laurent vous a assigné <strong>ALF-18</strong> « Corriger l’arrondi de la TVA sur les avoirs ».</p><p>Priorité : Haute · Échéance : 21 novembre 2026</p><p>Ouvrez le ticket dans Jira pour le détail.</p>",
-              "destinataires": [
-                "Camille Martin"
-              ],
-              "expediteur": "Jira",
-              "expediteurAdresse": "jira@acme.fr",
-              "extrait": "Sophie Laurent vous a assigné ALF-18 « Corriger l’arrondi de la TVA sur les avoirs ». Priorité : Haute. Échéance : 21 novembre 2026.",
-              "id": "S1|M03",
-              "important": false,
-              "lu": false,
-              "objet": "[JIRA] ALF-18 vous a été assigné",
-              "pieces": [],
-              "recu": "2026-11-16T17:03:00+01:00",
-              "url": null
-            }
+            "brouillon": false,
+            "copies": [],
+            "corps": "<p>Sophie Laurent vous a assigné <strong>ALF-18</strong> « Corriger l’arrondi de la TVA sur les avoirs ».</p><p>Priorité : Haute · Échéance : 21 novembre 2026</p><p>Ouvrez le ticket dans Jira pour le détail.</p>",
+            "destinataires": [
+              "Camille Martin"
+            ],
+            "expediteur": "Jira",
+            "expediteurAdresse": "jira@acme.fr",
+            "extrait": "Sophie Laurent vous a assigné ALF-18 « Corriger l’arrondi de la TVA sur les avoirs ». Priorité : Haute. Échéance : 21 novembre 2026.",
+            "id": "S1|M03",
+            "important": false,
+            "lu": false,
+            "objet": "[JIRA] ALF-18 vous a été assigné",
+            "pieces": false,
+            "piecesJointes": [],
+            "recu": "2026-11-16T17:03:00+01:00",
+            "url": null,
+            "introuvable": false
           }
         },
         {
@@ -868,33 +868,33 @@
           },
           "name": "Message « Note de frais d’octobre validée »",
           "output": {
-            "message": {
-              "brouillon": false,
-              "copies": [],
-              "corps": "<p>Bonjour,</p><p>Votre note de frais d’octobre, d’un montant de <strong>186,40 €</strong>, a été validée.</p><p>Le remboursement apparaîtra sur votre salaire de novembre. Le récapitulatif est joint.</p><p>Le service comptabilité</p>",
-              "destinataires": [
-                "Camille Martin"
-              ],
-              "expediteur": "Comptabilité Acme",
-              "expediteurAdresse": "compta@acme.fr",
-              "extrait": "Votre note de frais d’octobre (186,40 €) a été validée. Le remboursement apparaîtra sur votre salaire de novembre. Le récapitulatif est joint.",
-              "id": "S1|M04",
-              "important": false,
-              "lu": true,
-              "objet": "Note de frais d’octobre validée",
-              "pieces": [
-                {
-                  "contentId": "",
-                  "id": "1",
-                  "inline": false,
-                  "nom": "note-de-frais-octobre-2026.pdf",
-                  "taille": 52740,
-                  "type": "application/pdf"
-                }
-              ],
-              "recu": "2026-11-14T11:20:00+01:00",
-              "url": null
-            }
+            "brouillon": false,
+            "copies": [],
+            "corps": "<p>Bonjour,</p><p>Votre note de frais d’octobre, d’un montant de <strong>186,40 €</strong>, a été validée.</p><p>Le remboursement apparaîtra sur votre salaire de novembre. Le récapitulatif est joint.</p><p>Le service comptabilité</p>",
+            "destinataires": [
+              "Camille Martin"
+            ],
+            "expediteur": "Comptabilité Acme",
+            "expediteurAdresse": "compta@acme.fr",
+            "extrait": "Votre note de frais d’octobre (186,40 €) a été validée. Le remboursement apparaîtra sur votre salaire de novembre. Le récapitulatif est joint.",
+            "id": "S1|M04",
+            "important": false,
+            "lu": true,
+            "objet": "Note de frais d’octobre validée",
+            "pieces": true,
+            "piecesJointes": [
+              {
+                "contentId": "",
+                "id": "1",
+                "inline": false,
+                "nom": "note-de-frais-octobre-2026.pdf",
+                "taille": 52740,
+                "type": "application/pdf"
+              }
+            ],
+            "recu": "2026-11-14T11:20:00+01:00",
+            "url": null,
+            "introuvable": false
           }
         },
         {
@@ -903,33 +903,33 @@
           },
           "name": "Message « Devis pour la refonte du portail client »",
           "output": {
-            "message": {
-              "brouillon": false,
-              "copies": [],
-              "corps": "<p>Bonjour Camille,</p><p>Comme convenu lors de notre échange de mardi, voici notre devis pour la refonte du portail client : <strong>24 jours</strong>, livraison fin janvier.</p><p>Je reste disponible pour en parler cette semaine.</p><p>Bien cordialement,<br>Léa Moreau<br>Delta Conseil</p>",
-              "destinataires": [
-                "Camille Martin"
-              ],
-              "expediteur": "Léa Moreau",
-              "expediteurAdresse": "lea.moreau@delta-conseil.fr",
-              "extrait": "Bonjour Camille, comme convenu, voici notre devis pour la refonte du portail client : 24 jours, livraison fin janvier. Je reste disponible pour en parler.",
-              "id": "S1|M05",
-              "important": false,
-              "lu": true,
-              "objet": "Devis pour la refonte du portail client",
-              "pieces": [
-                {
-                  "contentId": "",
-                  "id": "1",
-                  "inline": false,
-                  "nom": "devis-DC-2026-118.pdf",
-                  "taille": 131072,
-                  "type": "application/pdf"
-                }
-              ],
-              "recu": "2026-11-13T15:48:00+01:00",
-              "url": null
-            }
+            "brouillon": false,
+            "copies": [],
+            "corps": "<p>Bonjour Camille,</p><p>Comme convenu lors de notre échange de mardi, voici notre devis pour la refonte du portail client : <strong>24 jours</strong>, livraison fin janvier.</p><p>Je reste disponible pour en parler cette semaine.</p><p>Bien cordialement,<br>Léa Moreau<br>Delta Conseil</p>",
+            "destinataires": [
+              "Camille Martin"
+            ],
+            "expediteur": "Léa Moreau",
+            "expediteurAdresse": "lea.moreau@delta-conseil.fr",
+            "extrait": "Bonjour Camille, comme convenu, voici notre devis pour la refonte du portail client : 24 jours, livraison fin janvier. Je reste disponible pour en parler.",
+            "id": "S1|M05",
+            "important": false,
+            "lu": true,
+            "objet": "Devis pour la refonte du portail client",
+            "pieces": true,
+            "piecesJointes": [
+              {
+                "contentId": "",
+                "id": "1",
+                "inline": false,
+                "nom": "devis-DC-2026-118.pdf",
+                "taille": 131072,
+                "type": "application/pdf"
+              }
+            ],
+            "recu": "2026-11-13T15:48:00+01:00",
+            "url": null,
+            "introuvable": false
           }
         },
         {
@@ -938,24 +938,24 @@
           },
           "name": "Message « Thomas Petit a modifié « Spécifications — Relance automatique » »",
           "output": {
-            "message": {
-              "brouillon": false,
-              "copies": [],
-              "corps": "<p>Thomas Petit a modifié la page <strong>« Spécifications — Relance automatique »</strong> dans l’espace Ingénierie.</p><p>Commentaire de version : ajout des délais de relance par client.</p>",
-              "destinataires": [
-                "Camille Martin"
-              ],
-              "expediteur": "Confluence",
-              "expediteurAdresse": "confluence@acme.fr",
-              "extrait": "Thomas Petit a modifié la page « Spécifications — Relance automatique » dans l’espace Ingénierie. Modification : ajout des délais de relance par client.",
-              "id": "S1|M06",
-              "important": false,
-              "lu": true,
-              "objet": "Thomas Petit a modifié « Spécifications — Relance automatique »",
-              "pieces": [],
-              "recu": "2026-11-13T10:05:00+01:00",
-              "url": null
-            }
+            "brouillon": false,
+            "copies": [],
+            "corps": "<p>Thomas Petit a modifié la page <strong>« Spécifications — Relance automatique »</strong> dans l’espace Ingénierie.</p><p>Commentaire de version : ajout des délais de relance par client.</p>",
+            "destinataires": [
+              "Camille Martin"
+            ],
+            "expediteur": "Confluence",
+            "expediteurAdresse": "confluence@acme.fr",
+            "extrait": "Thomas Petit a modifié la page « Spécifications — Relance automatique » dans l’espace Ingénierie. Modification : ajout des délais de relance par client.",
+            "id": "S1|M06",
+            "important": false,
+            "lu": true,
+            "objet": "Thomas Petit a modifié « Spécifications — Relance automatique »",
+            "pieces": false,
+            "piecesJointes": [],
+            "recu": "2026-11-13T10:05:00+01:00",
+            "url": null,
+            "introuvable": false
           }
         },
         {
@@ -964,24 +964,24 @@
           },
           "name": "Message « Re: Planning des congés de fin d’année »",
           "output": {
-            "message": {
-              "brouillon": false,
-              "copies": [],
-              "corps": "<p>Merci Camille,</p><p>C’est noté pour toi du 24 décembre au 2 janvier. Julien assurera la permanence la première semaine.</p><p>Je mets le planning à jour dans Confluence.</p><p>Sophie</p>",
-              "destinataires": [
-                "Camille Martin"
-              ],
-              "expediteur": "Sophie Laurent",
-              "expediteurAdresse": "sophie.laurent@acme.fr",
-              "extrait": "C’est noté pour toi du 24 décembre au 2 janvier. Julien assurera la permanence la première semaine. Je mets le planning à jour dans Confluence.",
-              "id": "S1|M07",
-              "important": false,
-              "lu": true,
-              "objet": "Re: Planning des congés de fin d’année",
-              "pieces": [],
-              "recu": "2026-11-12T18:30:00+01:00",
-              "url": null
-            }
+            "brouillon": false,
+            "copies": [],
+            "corps": "<p>Merci Camille,</p><p>C’est noté pour toi du 24 décembre au 2 janvier. Julien assurera la permanence la première semaine.</p><p>Je mets le planning à jour dans Confluence.</p><p>Sophie</p>",
+            "destinataires": [
+              "Camille Martin"
+            ],
+            "expediteur": "Sophie Laurent",
+            "expediteurAdresse": "sophie.laurent@acme.fr",
+            "extrait": "C’est noté pour toi du 24 décembre au 2 janvier. Julien assurera la permanence la première semaine. Je mets le planning à jour dans Confluence.",
+            "id": "S1|M07",
+            "important": false,
+            "lu": true,
+            "objet": "Re: Planning des congés de fin d’année",
+            "pieces": false,
+            "piecesJointes": [],
+            "recu": "2026-11-12T18:30:00+01:00",
+            "url": null,
+            "introuvable": false
           }
         },
         {
@@ -990,24 +990,24 @@
           },
           "name": "Message « Entretien annuel : choisissez votre créneau »",
           "output": {
-            "message": {
-              "brouillon": false,
-              "copies": [],
-              "corps": "<p>Bonjour,</p><p>Les entretiens annuels ont lieu du 1<sup>er</sup> au 12 décembre.</p><p>Merci de choisir votre créneau avec votre responsable avant le 25 novembre.</p><p>L’équipe RH</p>",
-              "destinataires": [
-                "Camille Martin"
-              ],
-              "expediteur": "Ressources humaines",
-              "expediteurAdresse": "rh@acme.fr",
-              "extrait": "Les entretiens annuels ont lieu du 1er au 12 décembre. Merci de choisir votre créneau avec votre responsable avant le 25 novembre.",
-              "id": "S1|M08",
-              "important": false,
-              "lu": true,
-              "objet": "Entretien annuel : choisissez votre créneau",
-              "pieces": [],
-              "recu": "2026-11-10T09:00:00+01:00",
-              "url": null
-            }
+            "brouillon": false,
+            "copies": [],
+            "corps": "<p>Bonjour,</p><p>Les entretiens annuels ont lieu du 1<sup>er</sup> au 12 décembre.</p><p>Merci de choisir votre créneau avec votre responsable avant le 25 novembre.</p><p>L’équipe RH</p>",
+            "destinataires": [
+              "Camille Martin"
+            ],
+            "expediteur": "Ressources humaines",
+            "expediteurAdresse": "rh@acme.fr",
+            "extrait": "Les entretiens annuels ont lieu du 1er au 12 décembre. Merci de choisir votre créneau avec votre responsable avant le 25 novembre.",
+            "id": "S1|M08",
+            "important": false,
+            "lu": true,
+            "objet": "Entretien annuel : choisissez votre créneau",
+            "pieces": false,
+            "piecesJointes": [],
+            "recu": "2026-11-10T09:00:00+01:00",
+            "url": null,
+            "introuvable": false
           }
         },
         {
@@ -1016,33 +1016,33 @@
           },
           "name": "Message « Contrat de maintenance 2027 signé »",
           "output": {
-            "message": {
-              "brouillon": false,
-              "copies": [],
-              "corps": "<p>Bonjour Camille,</p><p>Vous trouverez ci-joint le contrat de maintenance 2027 signé de notre côté.</p><p>Bonne réception,<br>Marc Dubreuil</p>",
-              "destinataires": [
-                "Camille Martin"
-              ],
-              "expediteur": "Marc Dubreuil",
-              "expediteurAdresse": "marc.dubreuil@delta-conseil.fr",
-              "extrait": "Bonjour Camille, vous trouverez ci-joint le contrat de maintenance 2027 signé de notre côté. Bonne réception.",
-              "id": "S1|M09",
-              "important": false,
-              "lu": true,
-              "objet": "Contrat de maintenance 2027 signé",
-              "pieces": [
-                {
-                  "contentId": "",
-                  "id": "1",
-                  "inline": false,
-                  "nom": "contrat-maintenance-2027.pdf",
-                  "taille": 210944,
-                  "type": "application/pdf"
-                }
-              ],
-              "recu": "2026-10-28T14:12:00+01:00",
-              "url": null
-            }
+            "brouillon": false,
+            "copies": [],
+            "corps": "<p>Bonjour Camille,</p><p>Vous trouverez ci-joint le contrat de maintenance 2027 signé de notre côté.</p><p>Bonne réception,<br>Marc Dubreuil</p>",
+            "destinataires": [
+              "Camille Martin"
+            ],
+            "expediteur": "Marc Dubreuil",
+            "expediteurAdresse": "marc.dubreuil@delta-conseil.fr",
+            "extrait": "Bonjour Camille, vous trouverez ci-joint le contrat de maintenance 2027 signé de notre côté. Bonne réception.",
+            "id": "S1|M09",
+            "important": false,
+            "lu": true,
+            "objet": "Contrat de maintenance 2027 signé",
+            "pieces": true,
+            "piecesJointes": [
+              {
+                "contentId": "",
+                "id": "1",
+                "inline": false,
+                "nom": "contrat-maintenance-2027.pdf",
+                "taille": 210944,
+                "type": "application/pdf"
+              }
+            ],
+            "recu": "2026-10-28T14:12:00+01:00",
+            "url": null,
+            "introuvable": false
           }
         },
         {
@@ -1051,24 +1051,24 @@
           },
           "name": "Message « Compte rendu — atelier facturation »",
           "output": {
-            "message": {
-              "brouillon": false,
-              "copies": [],
-              "corps": "<p>Bonjour à tous,</p><p>Voici le compte rendu de l’atelier facturation : trois décisions sur les avoirs, l’export PDF et la relance automatique.</p><p>Les tickets ALF-12 et ALF-15 sont créés.</p><p>Julien</p>",
-              "destinataires": [
-                "Camille Martin"
-              ],
-              "expediteur": "Julien Bernard",
-              "expediteurAdresse": "julien.bernard@acme.fr",
-              "extrait": "Voici le compte rendu de l’atelier facturation : trois décisions sur les avoirs, l’export PDF et la relance automatique. Les tickets ALF-12 et ALF-15 sont créés.",
-              "id": "S1|M10",
-              "important": false,
-              "lu": true,
-              "objet": "Compte rendu — atelier facturation",
-              "pieces": [],
-              "recu": "2026-10-21T16:40:00+02:00",
-              "url": null
-            }
+            "brouillon": false,
+            "copies": [],
+            "corps": "<p>Bonjour à tous,</p><p>Voici le compte rendu de l’atelier facturation : trois décisions sur les avoirs, l’export PDF et la relance automatique.</p><p>Les tickets ALF-12 et ALF-15 sont créés.</p><p>Julien</p>",
+            "destinataires": [
+              "Camille Martin"
+            ],
+            "expediteur": "Julien Bernard",
+            "expediteurAdresse": "julien.bernard@acme.fr",
+            "extrait": "Voici le compte rendu de l’atelier facturation : trois décisions sur les avoirs, l’export PDF et la relance automatique. Les tickets ALF-12 et ALF-15 sont créés.",
+            "id": "S1|M10",
+            "important": false,
+            "lu": true,
+            "objet": "Compte rendu — atelier facturation",
+            "pieces": false,
+            "piecesJointes": [],
+            "recu": "2026-10-21T16:40:00+02:00",
+            "url": null,
+            "introuvable": false
           }
         }
       ],
@@ -1088,113 +1088,117 @@
         "type": "object"
       },
       "output": {
+        "type": "object",
         "properties": {
-          "message": {
-            "properties": {
-              "brouillon": {
-                "type": "boolean"
-              },
-              "copies": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "corps": {
-                "type": "string"
-              },
-              "destinataires": {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              "expediteur": {
-                "type": "string"
-              },
-              "expediteurAdresse": {
-                "type": "string"
-              },
-              "extrait": {
-                "type": "string"
-              },
-              "id": {
-                "type": "string"
-              },
-              "important": {
-                "type": "boolean"
-              },
-              "lu": {
-                "type": "boolean"
-              },
-              "objet": {
-                "type": "string"
-              },
-              "pieces": {
-                "items": {
-                  "properties": {
-                    "contentId": {
-                      "type": "string"
-                    },
-                    "id": {
-                      "type": "string"
-                    },
-                    "inline": {
-                      "type": "boolean"
-                    },
-                    "nom": {
-                      "type": "string"
-                    },
-                    "taille": {
-                      "type": "integer"
-                    },
-                    "type": {
-                      "type": "string"
-                    }
-                  },
-                  "type": "object"
-                },
-                "type": "array"
-              },
-              "recu": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "url": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
+          "brouillon": {
+            "type": "boolean"
+          },
+          "copies": {
+            "items": {
+              "type": "string"
             },
+            "type": "array"
+          },
+          "corps": {
+            "type": "string"
+          },
+          "destinataires": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "expediteur": {
+            "type": "string"
+          },
+          "expediteurAdresse": {
+            "type": "string"
+          },
+          "extrait": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "important": {
+            "type": "boolean"
+          },
+          "lu": {
+            "type": "boolean"
+          },
+          "objet": {
+            "type": "string"
+          },
+          "pieces": {
+            "type": "boolean",
+            "description": "Vrai si le message a des pièces jointes."
+          },
+          "piecesJointes": {
+            "items": {
+              "properties": {
+                "contentId": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "inline": {
+                  "type": "boolean"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "taille": {
+                  "type": "integer"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "recu": {
             "type": [
-              "object",
+              "string",
               "null"
             ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "introuvable": {
+            "type": "boolean",
+            "description": "Vrai si le message n’existe plus dans Outlook."
           }
         },
         "required": [
-          "message"
-        ],
-        "type": "object"
+          "id"
+        ]
       },
       "param": "id",
       "runtime": "pwsh",
-      "state": "message",
       "tests": [
         {
           "expect": {
-            "schema": true
+            "schema": true,
+            "has": [
+              "id",
+              "introuvable"
+            ]
           },
           "input": {
             "id": "test"
           },
-          "name": "Un message inconnu rend une fiche vide"
+          "name": "Un message inconnu est rendu introuvable"
         }
       ],
-      "tool": false
+      "tool": false,
+      "entity": "message"
     },
     {
       "description": "Lit une pièce jointe d’un message Outlook et la rend en image affichable quand c’est une image.",
@@ -1412,7 +1416,7 @@
       "tool": false
     },
     {
-      "description": "Marque un message Outlook comme lu ou non lu.",
+      "description": "Marque un message Outlook comme lu ou non lu. Rend l’identifiant et le nouvel état : chaque liste qui montre le message suit, sans relire la boîte.",
       "effect": "write",
       "examples": [
         {
@@ -1422,7 +1426,9 @@
           },
           "name": "Message marqué comme lu",
           "output": {
-            "ok": true
+            "ok": true,
+            "id": "S1|M01",
+            "lu": true
           }
         },
         {
@@ -1432,7 +1438,9 @@
           },
           "name": "Message marqué comme non lu",
           "output": {
-            "ok": true
+            "ok": true,
+            "id": "S1|M04",
+            "lu": false
           }
         }
       ],
@@ -1456,15 +1464,23 @@
         "type": "object"
       },
       "output": {
+        "type": "object",
         "properties": {
           "ok": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lu": {
             "type": "boolean"
           }
         },
         "required": [
-          "ok"
-        ],
-        "type": "object"
+          "ok",
+          "id",
+          "lu"
+        ]
       },
       "runtime": "pwsh",
       "tests": [
@@ -1486,7 +1502,8 @@
           }
         }
       ],
-      "tool": false
+      "tool": false,
+      "entity": "message"
     },
     {
       "description": "Déplace un message Outlook vers un autre dossier.",
@@ -1554,7 +1571,11 @@
           }
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": [
+        "messages",
+        "dossiers"
+      ]
     },
     {
       "description": "Envoie un message Outlook à la corbeille.",
@@ -1614,7 +1635,11 @@
           }
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": [
+        "messages",
+        "dossiers"
+      ]
     },
     {
       "description": "Envoie un nouveau message depuis la boîte Outlook, avec la signature enregistrée.",
@@ -1696,7 +1721,10 @@
           }
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": [
+        "messages"
+      ]
     },
     {
       "description": "Crée un brouillon de message dans le dossier Brouillons d’Outlook, avec la signature enregistrée.",
@@ -1771,7 +1799,11 @@
           "name": "Crée un brouillon de test"
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": [
+        "messages",
+        "dossiers"
+      ]
     },
     {
       "description": "Envoie un brouillon Outlook déjà enregistré.",
@@ -1831,7 +1863,11 @@
           }
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": [
+        "messages",
+        "dossiers"
+      ]
     },
     {
       "description": "Répond à un message Outlook, à son expéditeur seul ou à tous les destinataires, en gardant le fil de discussion.",
@@ -1923,7 +1959,10 @@
           }
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": [
+        "messages"
+      ]
     },
     {
       "description": "Transfère un message Outlook à une ou plusieurs adresses, avec un mot d’accompagnement.",
@@ -2000,7 +2039,10 @@
           }
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": [
+        "messages"
+      ]
     },
     {
       "description": "Crée ou modifie une règle de tri Outlook : conditions sur l’expéditeur, l’objet, le sujet du message (en langage courant) ou les non lus, puis marquage comme lu ou déplacement vers un dossier.",
@@ -2084,7 +2126,8 @@
           "name": "Enregistre une règle de test"
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": []
     },
     {
       "description": "Supprime une règle de tri Outlook.",
@@ -2129,7 +2172,8 @@
           }
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": []
     },
     {
       "description": "Applique les règles de tri actives aux messages d’un dossier Outlook (expéditeur, objet, sujet compris sur l’ordinateur), en simulation ou pour de vrai ; peut se limiter à une règle ou aux messages reçus depuis une date.",
@@ -2215,7 +2259,11 @@
           "name": "Simule le tri sans rien modifier"
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": [
+        "messages",
+        "dossiers"
+      ]
     },
     {
       "description": "Relève la boîte Outlook : trie les nouveaux messages avec les règles actives, compte les non lus, met à jour la pastille du menu et prévient des nouveaux messages.",
@@ -2237,6 +2285,10 @@
           },
           "tries": {
             "type": "integer"
+          },
+          "juges": {
+            "type": "integer",
+            "description": "Derniers messages lus et classés sur l’ordinateur."
           }
         },
         "required": [
@@ -2258,7 +2310,11 @@
           "name": "Relève la boîte (silencieux sans compte)"
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": [
+        "messages",
+        "dossiers"
+      ]
     },
     {
       "description": "Lit des messages sur l’ordinateur et signale l’hameçonnage, les indésirables, l’urgence et les messages qui attendent une réponse.",
@@ -2358,7 +2414,8 @@
           "name": "Lit un message suspect"
         }
       ],
-      "tool": true
+      "tool": true,
+      "touches": []
     },
     {
       "description": "Liste les points d’entrée du tri Outlook : nom, description de ce qu’ils regroupent, dossier de destination et état actif.",
@@ -2476,7 +2533,8 @@
           "name": "Crée un point d’entrée de test"
         }
       ],
-      "tool": true
+      "tool": true,
+      "touches": []
     },
     {
       "description": "Supprime un point d’entrée du tri Outlook. Les messages déjà rangés ne bougent pas.",
@@ -2521,7 +2579,8 @@
           }
         }
       ],
-      "tool": false
+      "tool": false,
+      "touches": []
     },
     {
       "description": "Classe des messages Outlook dans les points d’entrée actifs, en une décision prise sur l’ordinateur par message ; garde le résultat. Rend pour chacun le point retenu, la certitude et l’état : classé, douteux (à trancher) ou hors des points d’entrée.",
@@ -2627,7 +2686,8 @@
           "name": "Classe un message de facture"
         }
       ],
-      "tool": true
+      "tool": true,
+      "touches": []
     },
     {
       "description": "Trie les messages d’un dossier Outlook (la boîte de réception par défaut) par point d’entrée : chaque message classé avec certitude va dans le dossier de son point ; les cas douteux vont dans le dossier « à trier » s’il est réglé. En simulation ou pour de vrai ; peut se limiter aux messages reçus depuis une date.",
@@ -2712,7 +2772,11 @@
           "name": "Simule le tri des 20 derniers messages"
         }
       ],
-      "tool": true
+      "tool": true,
+      "touches": [
+        "messages",
+        "dossiers"
+      ]
     },
     {
       "description": "Disponibilités d’une personne lues dans l’Outlook classique du poste (comme OneApp) : un caractère par demi-heure à partir de minuit du premier jour (0 libre, 1 provisoire, 2 occupé, 3 absent, 4 ailleurs, 5 inconnu), jamais les rendez-vous.",
@@ -2804,7 +2868,8 @@
           }
         }
       ],
-      "tool": false
+      "tool": false,
+      "state": "disponibilites"
     }
   ],
   "id": "outlook",
@@ -2897,6 +2962,107 @@
       "label": "Outlook"
     }
   ],
+  "entities": [
+    {
+      "id": "message",
+      "key": "id",
+      "version": 1,
+      "description": "Un message Outlook : en-têtes, extrait, lu ou non ; la fiche ajoute le corps HTML, les copies et les pièces jointes. Partagé par les listes de messages et la fiche d’un message.",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "brouillon": {
+            "type": "boolean"
+          },
+          "copies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "corps": {
+            "type": "string"
+          },
+          "destinataires": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "expediteur": {
+            "type": "string"
+          },
+          "expediteurAdresse": {
+            "type": "string"
+          },
+          "extrait": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "important": {
+            "type": "boolean"
+          },
+          "lu": {
+            "type": "boolean"
+          },
+          "objet": {
+            "type": "string"
+          },
+          "pieces": {
+            "type": "boolean",
+            "description": "Vrai si le message a des pièces jointes."
+          },
+          "piecesJointes": {
+            "items": {
+              "properties": {
+                "contentId": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "inline": {
+                  "type": "boolean"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "taille": {
+                  "type": "integer"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "recu": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "introuvable": {
+            "type": "boolean",
+            "description": "Vrai si le message n’existe plus dans Outlook."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    }
+  ],
   "states": [
     {
       "description": "Comptes Outlook de l’application de bureau, et si elle répond.",
@@ -2907,7 +3073,8 @@
       },
       "schema": {
         "type": "object"
-      }
+      },
+      "maxAge": 900
     },
     {
       "description": "Dossiers d’un compte Outlook, avec leur nombre de messages non lus et l’identifiant de la boîte de réception.",
@@ -2920,15 +3087,16 @@
         }
       ],
       "refresh": {
-        "every": 120,
+        "every": 300,
         "function": "lister-dossiers"
       },
       "schema": {
         "type": "object"
-      }
+      },
+      "maxAge": 300
     },
     {
-      "description": "Une page de messages d’un dossier Outlook, avec ses filtres (recherche, expéditeur, non lus).",
+      "description": "Une page de messages d’un dossier Outlook (liste d’entités « message »), avec ses filtres (recherche, expéditeur, non lus). Pleine (« limite » messages), elle a sans doute une suite.",
       "id": "messages",
       "params": [
         {
@@ -2968,26 +3136,18 @@
         }
       ],
       "refresh": {
-        "every": 120,
+        "every": 180,
         "function": "lister-messages"
       },
       "schema": {
-        "type": "object"
-      }
-    },
-    {
-      "description": "Un message Outlook lu en entier : corps, destinataires, pièces jointes.",
-      "id": "message",
-      "params": [
-        {
-          "description": "Identifiant du message (lister-messages)",
-          "example": "00000000ABCDEF",
-          "id": "id"
+        "type": "array",
+        "items": {
+          "type": "object"
         }
-      ],
-      "schema": {
-        "type": "object"
-      }
+      },
+      "entity": "message",
+      "items": "messages",
+      "maxAge": 180
     },
     {
       "description": "Une pièce jointe d’un message Outlook, avec son contenu en adresse de données pour l’aperçu.",
@@ -3006,8 +3166,34 @@
       ],
       "schema": {
         "type": "object"
-      }
+      },
+      "maxAge": 3600
+    },
+    {
+      "description": "Disponibilités d’une personne sur une période, lues dans l’Outlook du poste : un caractère par demi-heure (0 libre, 1 provisoire, 2 occupé, 3 absent, 4 ailleurs, 5 inconnu), jamais les rendez-vous.",
+      "id": "disponibilites",
+      "params": [
+        {
+          "description": "Adresse de la personne",
+          "example": "lea.martin@acme.fr",
+          "id": "email"
+        },
+        {
+          "description": "Premier jour, AAAA-MM-JJ",
+          "example": "2026-11-24",
+          "id": "debut"
+        },
+        {
+          "description": "Nombre de jours, 1 à 180 (120 par défaut)",
+          "example": 30,
+          "id": "jours"
+        }
+      ],
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 900
     }
   ],
-  "version": "1.0.1"
+  "version": "1.3.0"
 }

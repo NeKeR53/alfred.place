@@ -1,49 +1,48 @@
-import { useEffect, useState } from "react";
-import { functions } from "@alfred/sdk";
+import { functions, notifyActionError, useAsync } from "@alfred/sdk";
+import { useState } from "react";
 
 /**
- * Jugements locaux (criticité, risque) demandés par petits lots successifs : la liste s’affiche tout de suite
- * et chaque pastille arrive dès qu’elle est prête, sans engorger le modèle de décision.
+ * Jugements locaux (lecture, classement) des messages affichés : la page lit ceux qui sont gardés en base (`lire`, base
+ * du module seulement), tout de suite et sans rien lancer. Juger ce qui manque est un geste (`juger`), par petits lots
+ * pour ne pas engorger le modèle de décision ; la relève planifiée juge les derniers messages arrivés.
  */
-export function useJugements<Resultat extends { id: string }>(
-  fonction: string,
-  entreeCommune: Record<string, unknown>,
-  champListe: string,
-  elements: Array<{ id: string } & Record<string, unknown>>,
-  taille = 2,
-) {
-  const [resultats, setResultats] = useState<Map<string, Resultat>>(new Map());
-  const [erreur, setErreur] = useState<Error | null>(null);
+export function useJugementsGardes<Resultat, Element>(options: {
+  /** Ce qui identifie les éléments affichés et leur version : la lecture repart quand elle change. */
+  signature: string;
+  lire: () => Promise<{ resultats: Map<string, Resultat>; aJuger: Element[] }>;
+  /** Fonction qui juge (et garde) un lot. */
+  fonction: string;
+  entree: (lot: Element[]) => Record<string, unknown>;
+  taille?: number;
+}) {
+  const [version, setVersion] = useState(0);
   const [enCours, setEnCours] = useState(false);
-  const signature = JSON.stringify([entreeCommune, elements.map((e) => [e.id, e.misAJour ?? ""])]);
-
-  useEffect(() => {
-    if (elements.length === 0) return;
-    let annule = false;
+  const [erreur, setErreur] = useState<Error | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: la signature résume les éléments et leur version.
+  const gardes = useAsync(options.lire, [options.signature, version]);
+  const aJuger = gardes.data?.aJuger ?? [];
+  const juger = async () => {
+    const taille = options.taille ?? 5;
     setEnCours(true);
     setErreur(null);
-    (async () => {
-      for (let debut = 0; debut < elements.length && !annule; debut += taille) {
-        const lot = elements.slice(debut, debut + taille);
-        try {
-          const reponse = await functions.call<{ resultats: Resultat[] }>(fonction, { ...entreeCommune, [champListe]: lot });
-          if (annule) return;
-          setResultats((avant) => {
-            const suite = new Map(avant);
-            for (const r of reponse.resultats) suite.set(r.id, r);
-            return suite;
-          });
-        } catch (e) {
-          if (!annule) setErreur(e as Error);
-          break;
-        }
+    try {
+      for (let debut = 0; debut < aJuger.length; debut += taille) {
+        await functions.call(options.fonction, options.entree(aJuger.slice(debut, debut + taille)));
+        setVersion((n) => n + 1);
       }
-      if (!annule) setEnCours(false);
-    })();
-    return () => {
-      annule = true;
-    };
-  }, [signature]);
-
-  return { resultats, erreur, enCours };
+    } catch (e) {
+      setErreur(e as Error);
+      notifyActionError({ label: "Juger" }, e);
+    } finally {
+      setEnCours(false);
+      setVersion((n) => n + 1);
+    }
+  };
+  return {
+    resultats: gardes.data?.resultats ?? new Map<string, Resultat>(),
+    aJuger: aJuger.length,
+    juger,
+    enCours,
+    erreur: erreur ?? gardes.error ?? null,
+  };
 }

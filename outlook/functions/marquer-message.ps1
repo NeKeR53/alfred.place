@@ -14,7 +14,8 @@ try {
 
   $mail.UnRead = (-not $lu)
   $mail.Save()
-  Write-Sortie @{ ok = $true }
+  # L’identifiant et le nouvel état : ils mettent à jour l’entité « message » partout où elle est affichée.
+  Write-Sortie @{ ok = $true; id = $id; lu = $lu }
 } catch {
   throw "Outlook n’a pas pu marquer le message : $($_.Exception.Message)"
 }

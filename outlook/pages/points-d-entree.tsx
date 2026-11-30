@@ -1,3 +1,4 @@
+// Recette : ListDetail (points d’entrée du tri)
 import { functions, notifyActionError, shell, useAsync } from "@alfred/sdk";
 import { Pencil, Play, Plus, Power, Settings, Trash2 } from "lucide-react";
 import { useMemo } from "react";
@@ -185,7 +186,7 @@ export default function PointsEntreePage() {
           onPress: () => functions.call("supprimer-point-entree", { id: point.id }),
         },
       ]}
-      isLoading={chargement}
+      isLoading={points.refreshing || comptes.refreshing}
       hasError={Boolean(points.error)}
       onRetry={points.reload}
       onActionError={notifyActionError}

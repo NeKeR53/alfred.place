@@ -118,3 +118,62 @@ export async function classerMessages(messages: MessageAClasser[]): Promise<Clas
   }
   return resultats;
 }
+
+/**
+ * Classements déjà faits pour ces messages, avec les points d’entrée actuels (base du module seulement : rien n’est
+ * jugé ici). Un message absent n’est pas encore classé : le classement est un geste (`classer-messages`).
+ */
+export async function classementsConnus(ids: readonly string[]): Promise<Map<string, Classement>> {
+  const connus = new Map<string, Classement>();
+  const points = await lirePoints(true);
+  if (points.length === 0 || ids.length === 0) return connus;
+  const empreinte = signature(points);
+  const parId = new Map(points.map((point) => [point.id, point]));
+  for (let i = 0; i < ids.length; i += 200) {
+    const tranche = ids.slice(i, i + 200);
+    const lignes = await db.query<{ message_id: string; point_id: string | null; certitude: number; statut: StatutClassement }>(
+      `SELECT message_id, point_id, certitude, statut FROM outlook_classements
+       WHERE signature = ? AND message_id IN (${tranche.map(() => "?").join(", ")})`,
+      [empreinte, ...tranche],
+    );
+    for (const ligne of lignes)
+      connus.set(ligne.message_id, {
+        id: ligne.message_id,
+        point: ligne.point_id,
+        nom: ligne.point_id ? (parId.get(ligne.point_id)?.nom ?? null) : null,
+        certitude: ligne.certitude,
+        statut: ligne.statut,
+      });
+  }
+  return connus;
+}
+
+export interface Analyse {
+  id: string;
+  hameconnage: boolean;
+  indesirable?: boolean;
+  urgent: boolean;
+  reponseAttendue: boolean;
+}
+
+/** Lectures locales déjà faites de ces messages (base du module seulement). Juger est un geste (`analyser-messages`). */
+export async function analysesConnues(ids: readonly string[]): Promise<Map<string, Analyse>> {
+  const connues = new Map<string, Analyse>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const tranche = ids.slice(i, i + 200);
+    if (!tranche.length) break;
+    const lignes = await db.query<{ id: string; hameconnage: number; indesirable: number; urgent: number; reponse_attendue: number }>(
+      `SELECT id, hameconnage, indesirable, urgent, reponse_attendue FROM outlook_analyses WHERE id IN (${tranche.map(() => "?").join(", ")})`,
+      [...tranche],
+    );
+    for (const l of lignes)
+      connues.set(l.id, {
+        id: l.id,
+        hameconnage: l.hameconnage === 1,
+        indesirable: l.indesirable === 1,
+        urgent: l.urgent === 1,
+        reponseAttendue: l.reponse_attendue === 1,
+      });
+  }
+  return connues;
+}

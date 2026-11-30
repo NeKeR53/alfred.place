@@ -1,3 +1,4 @@
+// Recette : ListDetail (dossiers de la boîte)
 import { db, shell, useAlfredState } from "@alfred/sdk";
 import { FolderOpen } from "lucide-react";
 import { ListPage } from "socle-ui";
@@ -39,7 +40,6 @@ export default function DossiersPage() {
       })),
   });
   const lignes = indisponible ? [] : dossiers.data;
-  const chargement = !indisponible && (comptes.loading || (pret && dossiers.loading));
 
   return (
     <ListPage<Ligne>
@@ -60,8 +60,8 @@ export default function DossiersPage() {
       rowActions={(dossier) => [
         { id: "ouvrir", label: "Ouvrir le dossier", icon: <FolderOpen size={16} />, onPress: () => ouvrir(dossier) },
       ]}
-      isLoading={chargement}
-      hasError={Boolean(dossiers.error) && !dossiers.data}
+      isLoading={!indisponible && (comptes.refreshing || (pret && dossiers.refreshing))}
+      hasError={Boolean(dossiers.error)}
       onRetry={() => void (pret ? dossiers.refresh() : comptes.refresh())}
     />
   );

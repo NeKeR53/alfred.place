@@ -1,17 +1,15 @@
 import { Stack } from "@alfred/kit";
-import { notifyActionError, shell, states, useAsync } from "@alfred/sdk";
+import { notifyActionError, shell, states, useAlfredState, useAsync } from "@alfred/sdk";
 import type { EtatComptes } from "../lib/etats";
 import { PlugZap } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Page, PageSection, TextInput, Toggle } from "socle-ui";
 import { ecrireReglage, lireReglages } from "../lib/regles";
 
-/** Fait relire les comptes Outlook, puis dit si l’application répond et à quelle boîte. */
-async function tester() {
+/** Après une relecture des comptes Outlook : dit si l’application répond, et à quelle boîte. */
+async function direEtat() {
   let etat: EtatComptes | undefined;
   try {
-    const lecture = await states.get("comptes");
-    await lecture.refresh();
     etat = (await states.get("comptes")).value as EtatComptes | undefined;
   } catch {
     etat = undefined;
@@ -29,6 +27,12 @@ async function tester() {
 }
 
 export default function ReglagesOutlook() {
+  // « Tester la connexion » relit l’état partagé des comptes (une seule lecture pour toutes les pages).
+  const comptes = useAlfredState<EtatComptes>("comptes");
+  const tester = async () => {
+    await comptes.refresh();
+    await direEtat();
+  };
   const reglages = useAsync(lireReglages, []);
   const valeurs = reglages.data;
   const [signature, setSignature] = useState("");
@@ -40,14 +44,18 @@ export default function ReglagesOutlook() {
     ecrireReglage(cle, valeur).then(reglages.reload, (erreur) =>
       notifyActionError({ label: "Enregistrer le réglage" }, erreur),
     );
+  // Les réglages sont en base locale : chaque bloc attend sa première lecture, la page s’affiche tout de suite.
+  const etatReglages = reglages.error ? "error" : valeurs ? "ready" : "loading";
   const actif = (cle: string) => (valeurs?.[cle] ?? "1") !== "0";
 
   return (
-    <Page state={reglages.error ? "error" : !valeurs ? "loading" : "ready"} onRetry={reglages.reload}>
+    <Page>
       <PageSection
         title="Outlook sur cet ordinateur"
         description="Alfred pilote l’application Outlook installée sur ce PC. Aucun mot de passe n’est enregistré ici."
         actions={[{ id: "tester", label: "Tester la connexion", icon: <PlugZap size={16} />, onPress: tester }]}
+        state={etatReglages}
+        onRetry={reglages.reload}
       >
         <Stack gap="md">
           <Toggle
@@ -66,7 +74,7 @@ export default function ReglagesOutlook() {
           </Toggle>
         </Stack>
       </PageSection>
-      <PageSection title="Rédaction">
+      <PageSection title="Rédaction" state={etatReglages} onRetry={reglages.reload}>
         <TextInput
           label="Signature"
           width="lg"
@@ -79,7 +87,7 @@ export default function ReglagesOutlook() {
           }}
         />
       </PageSection>
-      <PageSection title="Lecture">
+      <PageSection title="Lecture" state={etatReglages} onRetry={reglages.reload}>
         <Toggle
           isSelected={actif("marquer_lu_ouverture")}
           onChange={(v) => enregistrer("marquer_lu_ouverture", v ? "1" : "0")}

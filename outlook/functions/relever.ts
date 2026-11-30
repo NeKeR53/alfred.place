@@ -1,6 +1,9 @@
 import { badge, db, functions, shell } from "@alfred/sdk";
 import { lireReglage } from "../lib/regles";
 
+/** Derniers messages de la boîte lus et classés sur l’ordinateur à chaque relève. */
+const JUGES_PAR_RELEVE = 25;
+
 /** Relève le nombre de messages non lus dans Outlook et prévient des nouveaux. */
 export default async function () {
   if ((await lireReglage("releve_active")) === "0") {
@@ -78,5 +81,22 @@ export default async function () {
     });
   }
 
-  return { nonLus, nouveaux, tries };
+  // Lecture locale et point d’entrée des derniers messages de la boîte, gardés en base : la boîte de réception les
+  // montre tout de suite. Un message déjà jugé ne coûte rien.
+  let juges = 0;
+  try {
+    const { messages } = await functions.call<{
+      messages: Array<{ id: string; objet: string; expediteur?: string; expediteurAdresse?: string; extrait?: string }>;
+    }>("lister-messages", { limite: JUGES_PAR_RELEVE });
+    const aJuger = messages.map(({ id, objet, expediteur, expediteurAdresse, extrait }) => ({ id, objet, expediteur, expediteurAdresse, extrait }));
+    for (let debut = 0; debut < aJuger.length; debut += 3) {
+      await functions.call("analyser-messages", { messages: aJuger.slice(debut, debut + 3) });
+    }
+    await functions.call("classer-messages", { messages: aJuger });
+    juges = aJuger.length;
+  } catch (erreur) {
+    console.warn("Lecture locale des derniers messages non effectuée", erreur);
+  }
+
+  return { nonLus, nouveaux, tries, juges };
 }

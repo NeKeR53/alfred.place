@@ -1,9 +1,10 @@
-import { db, notifyActionError, shell, useAlfredState } from "@alfred/sdk";
+// Recette : ListDetail (correspondants et leurs messages)
+import { db, notifyActionError, shell } from "@alfred/sdk";
 import { useMemo } from "react";
 import { Mail } from "lucide-react";
 import { ListPage } from "socle-ui";
 import { raisonIndisponible } from "../lib/affichage";
-import { useComptesOutlook } from "../lib/etats";
+import { type PageMessages, useComptesOutlook, usePageMessages } from "../lib/etats";
 
 interface Message {
   expediteur: string;
@@ -23,13 +24,8 @@ interface Correspondant {
 
 const LOT = 100;
 
-interface PageMessages {
-  messages: Message[];
-  suivant: boolean;
-}
-
 /** Regroupe les messages par expéditeur, du plus fréquent au plus rare. */
-function regrouper(pages: Array<PageMessages | undefined>): Correspondant[] {
+function regrouper(pages: Array<PageMessages<Message> | undefined>): Correspondant[] {
   const parAdresse = new Map<string, Correspondant>();
   for (const page of pages) {
     for (const message of page?.messages ?? []) {
@@ -54,17 +50,18 @@ function regrouper(pages: Array<PageMessages | undefined>): Correspondant[] {
 
 /** Les trois cents derniers messages de la boîte, par lots de cent suivis en direct. */
 function useDerniersMessages(pret: boolean) {
-  const premier = useAlfredState<PageMessages>(pret ? "messages" : null, { params: { compte: "", debut: 0, limite: LOT } });
-  const deuxieme = useAlfredState<PageMessages>(pret && premier.data?.suivant ? "messages" : null, {
-    params: { compte: "", debut: LOT, limite: LOT },
-  });
-  const troisieme = useAlfredState<PageMessages>(pret && deuxieme.data?.suivant ? "messages" : null, {
-    params: { compte: "", debut: 2 * LOT, limite: LOT },
+  const premier = usePageMessages<Message>(pret, { compte: "", debut: 0, limite: LOT });
+  const deuxieme = usePageMessages<Message>(pret && Boolean(premier.data?.suivant), { compte: "", debut: LOT, limite: LOT });
+  const troisieme = usePageMessages<Message>(pret && Boolean(deuxieme.data?.suivant), {
+    compte: "",
+    debut: 2 * LOT,
+    limite: LOT,
   });
   const lots = [premier, deuxieme, troisieme];
   return {
     pages: lots.map((lot) => lot.data),
     loading: premier.loading,
+    refreshing: lots.some((lot) => lot.refreshing),
     error: premier.error && !premier.data ? premier.error : undefined,
     refresh: () => Promise.all(lots.map((lot) => lot.refresh())).then(() => undefined),
   };
@@ -119,7 +116,7 @@ export default function CorrespondantsPage() {
       rowActions={(correspondant) => [
         { id: "messages", label: "Voir ses messages", icon: <Mail size={16} />, onPress: () => voirMessages(correspondant) },
       ]}
-      isLoading={chargement}
+      isLoading={!indisponible && (comptes.refreshing || (pret && derniers.refreshing))}
       hasError={Boolean(derniers.error)}
       onRetry={() => void (pret ? derniers.refresh() : comptes.refresh())}
       onActionError={notifyActionError}

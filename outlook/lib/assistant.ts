@@ -23,18 +23,18 @@ export function texteMessage(html: string): string {
     .slice(0, 40000);
 }
 
-export function resumerMessage(message: { objet: string; expediteur: string; corps: string }) {
+export function resumerMessage(message: { objet: string; expediteur: string; corps?: string }) {
   return ai.oneShot<{ resume: string; actions: string[] }>({
     instruction: `Résume ce courriel (et le fil cité dessous s’il y en a un) : ce qui est dit, ce qui est demandé. Liste ensuite les actions attendues de moi. ${FRANCAIS}`,
-    context: { objet: message.objet, expediteur: message.expediteur, texte: texteMessage(message.corps) },
+    context: { objet: message.objet, expediteur: message.expediteur, texte: texteMessage(message.corps ?? "") },
     schema: objet({ resume: { type: "string" }, actions: { type: "array", items: { type: "string" } } }),
   });
 }
 
-export function redigerReponse(message: { objet: string; expediteur: string; corps: string }, intention: string) {
+export function redigerReponse(message: { objet: string; expediteur: string; corps?: string }, intention: string) {
   return ai.oneShot<{ reponse: string }>({
     instruction: `Rédige ma réponse à ce courriel, prête à envoyer, sans signature. Ton professionnel, direct et cordial. ${intention ? `Ce que je veux dire : ${intention}.` : "Réponds à ce qui est demandé."} ${FRANCAIS}`,
-    context: { objet: message.objet, expediteur: message.expediteur, texte: texteMessage(message.corps) },
+    context: { objet: message.objet, expediteur: message.expediteur, texte: texteMessage(message.corps ?? "") },
     schema: objet({ reponse: { type: "string" } }),
   });
 }
