@@ -1,296 +1,285 @@
 {
+  "id": "grafana",
+  "name": "Grafana",
+  "version": "0.2.0",
+  "description": "Connecteur Grafana : équipes, comptes et droits sur les dossiers de tableaux de bord, un compte par environnement.",
+  "setup": {
+    "welcome": "Gérez les équipes de vos Grafana et leurs droits sur les dossiers de tableaux de bord. Il vous faut l’adresse de chaque Grafana et un jeton de compte de service qui administre les équipes."
+  },
   "clients": [
     {
+      "id": "grafana",
+      "label": "Grafana",
+      "help": "Un compte par environnement : l’adresse du Grafana et, de préférence, un jeton de compte de service avec le rôle Admin de l’organisation.",
       "client": {
+        "label": "Grafana",
         "headers": {
           "Accept": "application/json"
         },
-        "label": "Grafana",
+        "testPath": "/api/org",
         "methods": [
           {
-            "help": "Dans Grafana : Administration, Comptes de service, Ajouter un compte de service (rôle Admin), puis Ajouter un jeton. Copiez-le tout de suite.",
             "id": "jeton",
             "label": "Jeton de compte de service",
-            "tokenPage": "{url}/org/serviceaccounts",
             "type": "bearer",
-            "urlExample": "https://grafana.recette.exemple.fr"
+            "urlExample": "https://grafana.recette.exemple.fr",
+            "help": "Dans Grafana : Administration, Comptes de service, Ajouter un compte de service (rôle Admin), puis Ajouter un jeton. Copiez-le tout de suite.",
+            "tokenPage": "{url}/org/serviceaccounts"
           },
           {
-            "help": "Un compte local de Grafana (pas une connexion par SSO), administrateur de l’organisation.",
             "id": "identifiant",
             "label": "Identifiant et mot de passe",
             "type": "basic",
-            "urlExample": "https://grafana.recette.exemple.fr"
+            "urlExample": "https://grafana.recette.exemple.fr",
+            "help": "Un compte local de Grafana (pas une connexion par SSO), administrateur de l’organisation."
           }
-        ],
-        "testPath": "/api/org"
-      },
-      "help": "Un compte par environnement : l’adresse du Grafana et, de préférence, un jeton de compte de service avec le rôle Admin de l’organisation.",
-      "id": "grafana",
-      "label": "Grafana"
+        ]
+      }
     }
   ],
-  "description": "Connecteur Grafana : équipes, comptes et droits sur les dossiers de tableaux de bord, un compte par environnement.",
   "functions": [
     {
+      "id": "lister-comptes",
       "description": "Comptes Grafana reliés à l’espace (identifiant, nom, compte par défaut), sans adresse ni secret. `probleme` dit pourquoi la liste est vide quand le service n’est pas encore configuré.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {}
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "comptes"
+        ],
+        "properties": {
+          "comptes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "label",
+                "default"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "default": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "probleme": {
+            "type": "string",
+            "description": "Raison d’une liste vide (service pas encore configuré)."
+          }
+        }
+      },
       "effect": "read",
+      "tool": false,
+      "uses": {
+        "clients": [
+          "grafana"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Liste les comptes Grafana",
+          "input": {},
+          "expect": {
+            "schema": true,
+            "has": [
+              "comptes"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
-          "input": {},
           "name": "Les six comptes, un par environnement",
+          "input": {},
           "output": {
             "comptes": [
               {
-                "default": true,
                 "id": "dev",
-                "label": "Grafana Développement"
+                "label": "Grafana Développement",
+                "default": true
               },
               {
-                "default": false,
                 "id": "int",
-                "label": "Grafana Intégration"
+                "label": "Grafana Intégration",
+                "default": false
               },
               {
-                "default": false,
                 "id": "rec",
-                "label": "Grafana Recette"
+                "label": "Grafana Recette",
+                "default": false
               },
               {
-                "default": false,
                 "id": "val",
-                "label": "Grafana Validation"
+                "label": "Grafana Validation",
+                "default": false
               },
               {
-                "default": false,
                 "id": "preprod",
-                "label": "Grafana Préproduction"
+                "label": "Grafana Préproduction",
+                "default": false
               },
               {
-                "default": false,
                 "id": "prod",
-                "label": "Grafana Production"
+                "label": "Grafana Production",
+                "default": false
               }
             ]
           }
         },
         {
+          "name": "Aucun compte encore relié",
           "input": {
             "aucun": true
           },
-          "name": "Aucun compte encore relié",
           "output": {
             "comptes": [],
             "probleme": "Le service Grafana n’a encore aucun compte."
           }
         }
       ],
-      "id": "lister-comptes",
-      "input": {
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "comptes": {
-            "items": {
-              "properties": {
-                "default": {
-                  "type": "boolean"
-                },
-                "id": {
-                  "type": "string"
-                },
-                "label": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "label",
-                "default"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          },
-          "probleme": {
-            "description": "Raison d’une liste vide (service pas encore configuré).",
-            "type": "string"
-          }
-        },
-        "required": [
-          "comptes"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "comptes"
-            ],
-            "schema": true
-          },
-          "input": {},
-          "name": "Liste les comptes Grafana"
-        }
-      ],
-      "tool": false,
-      "uses": {
-        "clients": [
-          "grafana"
-        ]
-      }
+      "state": "comptes"
     },
     {
-      "description": "Équipes de l’organisation Grafana (toutes les pages), avec leur nombre de membres ; `recherche` filtre par nom.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {},
-          "name": "Deux équipes",
-          "output": {
-            "equipes": [
-              {
-                "email": "atom@exemple.fr",
-                "id": 3,
-                "membres": 2,
-                "nom": "ATOM"
-              },
-              {
-                "email": "",
-                "id": 7,
-                "membres": 1,
-                "nom": "Exploitation"
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "recherche": "zzz"
-          },
-          "name": "Aucune équipe trouvée",
-          "output": {
-            "equipes": []
-          }
-        }
-      ],
       "id": "lister-equipes",
+      "description": "Équipes de l’organisation Grafana (toutes les pages), avec leur nombre de membres ; `recherche` filtre par nom.",
       "input": {
+        "type": "object",
+        "required": [],
         "properties": {
           "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
           "recherche": {
-            "description": "Texte cherché dans le nom.",
-            "type": "string"
+            "type": "string",
+            "description": "Texte cherché dans le nom."
           }
-        },
-        "required": [],
-        "type": "object"
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "equipes"
+        ],
         "properties": {
           "equipes": {
+            "type": "array",
             "items": {
-              "properties": {
-                "email": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "integer"
-                },
-                "membres": {
-                  "type": "integer"
-                },
-                "nom": {
-                  "type": "string"
-                }
-              },
+              "type": "object",
               "required": [
                 "id",
                 "nom"
               ],
-              "type": "object"
-            },
-            "type": "array"
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "membres": {
+                  "type": "integer"
+                }
+              }
+            }
           }
-        },
-        "required": [
-          "equipes"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "equipes"
-            ]
-          },
-          "input": {},
-          "name": "Liste les équipes"
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "grafana"
         ]
-      }
-    },
-    {
-      "description": "Crée une équipe dans l’organisation Grafana.",
-      "effect": "write",
-      "examples": [
+      },
+      "tests": [
         {
-          "input": {
-            "nom": "Support"
-          },
-          "name": "Équipe créée",
-          "output": {
-            "id": 9,
-            "nom": "Support"
-          }
-        },
-        {
-          "input": {
-            "email": "qualite@exemple.fr",
-            "nom": "Qualité"
-          },
-          "name": "Équipe avec courriel",
-          "output": {
-            "id": 10,
-            "nom": "Qualité"
+          "name": "Liste les équipes",
+          "input": {},
+          "expect": {
+            "has": [
+              "equipes"
+            ]
           }
         }
       ],
-      "id": "creer-equipe",
-      "input": {
-        "properties": {
-          "email": {
-            "description": "Courriel de l’équipe.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "nom": {
-            "description": "Nom de l’équipe.",
-            "type": "string"
+      "examples": [
+        {
+          "name": "Deux équipes",
+          "input": {},
+          "output": {
+            "equipes": [
+              {
+                "id": 3,
+                "nom": "ATOM",
+                "email": "atom@exemple.fr",
+                "membres": 2
+              },
+              {
+                "id": 7,
+                "nom": "Exploitation",
+                "email": "",
+                "membres": 1
+              }
+            ]
           }
         },
+        {
+          "name": "Aucune équipe trouvée",
+          "input": {
+            "recherche": "zzz"
+          },
+          "output": {
+            "equipes": []
+          }
+        }
+      ],
+      "state": "equipes"
+    },
+    {
+      "id": "creer-equipe",
+      "description": "Crée une équipe dans l’organisation Grafana.",
+      "input": {
+        "type": "object",
         "required": [
           "nom"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "nom": {
+            "type": "string",
+            "description": "Nom de l’équipe."
+          },
+          "email": {
+            "type": "string",
+            "description": "Courriel de l’équipe."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "id",
+          "nom"
+        ],
         "properties": {
           "id": {
             "type": [
@@ -301,110 +290,98 @@
           "nom": {
             "type": "string"
           }
-        },
-        "required": [
-          "id",
-          "nom"
-        ],
-        "type": "object"
+        }
+      },
+      "effect": "write",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "grafana"
+        ]
       },
       "tests": [
         {
+          "name": "Crée une équipe de test",
+          "input": {},
+          "target": {
+            "field": "nom",
+            "label": "Nom de l’équipe de test"
+          },
           "expect": {
             "has": [
               "nom"
             ]
-          },
-          "input": {},
-          "name": "Crée une équipe de test",
-          "target": {
-            "field": "nom",
-            "label": "Nom de l’équipe de test"
           }
         }
       ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "grafana"
-        ]
-      }
-    },
-    {
-      "description": "Membres d’une équipe Grafana.",
-      "effect": "read",
       "examples": [
         {
+          "name": "Équipe créée",
           "input": {
-            "equipe": 3
+            "nom": "Support"
           },
-          "name": "Équipe ATOM",
           "output": {
-            "membres": [
-              {
-                "email": "lea.martin@exemple.fr",
-                "id": 12,
-                "login": "lea.martin",
-                "nom": "Léa Martin",
-                "role": "Editor"
-              },
-              {
-                "email": "hugo.bernard@exemple.fr",
-                "id": 15,
-                "login": "hugo.bernard",
-                "nom": "Hugo Bernard",
-                "role": "Viewer"
-              }
-            ]
+            "id": 9,
+            "nom": "Support"
           }
         },
         {
+          "name": "Équipe avec courriel",
           "input": {
-            "equipe": 7
+            "nom": "Qualité",
+            "email": "qualite@exemple.fr"
           },
-          "name": "Équipe Exploitation",
           "output": {
-            "membres": [
-              {
-                "email": "hugo.bernard@exemple.fr",
-                "id": 15,
-                "login": "hugo.bernard",
-                "nom": "Hugo Bernard",
-                "role": "Viewer"
-              }
-            ]
+            "id": 10,
+            "nom": "Qualité"
           }
         }
       ],
+      "touches": [
+        "equipes"
+      ]
+    },
+    {
       "id": "lister-membres-equipe",
+      "description": "Membres d’une équipe Grafana.",
       "input": {
-        "properties": {
-          "equipe": {
-            "description": "Identifiant de l’équipe.",
-            "type": "integer"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
           "equipe"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "equipe": {
+            "type": "integer",
+            "description": "Identifiant de l’équipe."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "membres"
+        ],
         "properties": {
           "membres": {
+            "type": "array",
             "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "login"
+              ],
               "properties": {
-                "email": {
-                  "type": "string"
-                },
                 "id": {
                   "type": "integer"
                 },
                 "login": {
+                  "type": "string"
+                },
+                "email": {
                   "type": "string"
                 },
                 "nom": {
@@ -413,253 +390,54 @@
                 "role": {
                   "type": "string"
                 }
-              },
-              "required": [
-                "id",
-                "login"
-              ],
-              "type": "object"
-            },
-            "type": "array"
+              }
+            }
           }
-        },
-        "required": [
-          "membres"
-        ],
-        "type": "object"
+        }
+      },
+      "effect": "read",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "grafana"
+        ]
       },
       "tests": [
         {
+          "name": "Membres d’une équipe",
+          "input": {
+            "equipe": 3
+          },
+          "target": {
+            "field": "equipe",
+            "label": "Équipe à lire (identifiant)"
+          },
           "expect": {
             "has": [
               "membres"
             ]
-          },
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Équipe ATOM",
           "input": {
             "equipe": 3
           },
-          "name": "Membres d’une équipe",
-          "target": {
-            "field": "equipe",
-            "label": "Équipe à lire (identifiant)"
-          }
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "grafana"
-        ]
-      }
-    },
-    {
-      "description": "Ajoute un compte Grafana à une équipe ; déjà membre, rien ne change.",
-      "effect": "write",
-      "examples": [
-        {
-          "input": {
-            "equipe": 7,
-            "utilisateur": 12
-          },
-          "name": "Léa rejoint l’exploitation",
           "output": {
-            "equipe": 7,
-            "membre": true,
-            "utilisateur": 12
-          }
-        },
-        {
-          "input": {
-            "equipe": 3,
-            "utilisateur": 15
-          },
-          "name": "Hugo déjà membre d’ATOM",
-          "output": {
-            "equipe": 3,
-            "membre": true,
-            "utilisateur": 15
-          }
-        }
-      ],
-      "id": "ajouter-membre-equipe",
-      "input": {
-        "properties": {
-          "equipe": {
-            "description": "Identifiant de l’équipe.",
-            "type": "integer"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant du compte Grafana.",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "equipe",
-          "utilisateur"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "equipe": {
-            "type": "integer"
-          },
-          "membre": {
-            "type": "boolean"
-          },
-          "utilisateur": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "equipe",
-          "utilisateur",
-          "membre"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "membre": true
-            }
-          },
-          "input": {
-            "utilisateur": 1
-          },
-          "name": "Ajoute un compte à l’équipe de test",
-          "target": {
-            "field": "equipe",
-            "label": "Équipe de test (identifiant)"
-          }
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "grafana"
-        ]
-      }
-    },
-    {
-      "description": "Retire un compte d’une équipe ; une appartenance déjà absente n’est pas une erreur.",
-      "effect": "write",
-      "examples": [
-        {
-          "input": {
-            "equipe": 7,
-            "utilisateur": 15
-          },
-          "name": "Hugo quitte l’exploitation",
-          "output": {
-            "equipe": 7,
-            "membre": false,
-            "utilisateur": 15
-          }
-        },
-        {
-          "input": {
-            "equipe": 3,
-            "utilisateur": 12
-          },
-          "name": "Léa quitte ATOM",
-          "output": {
-            "equipe": 3,
-            "membre": false,
-            "utilisateur": 12
-          }
-        }
-      ],
-      "id": "retirer-membre-equipe",
-      "input": {
-        "properties": {
-          "equipe": {
-            "description": "Identifiant de l’équipe.",
-            "type": "integer"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant du compte Grafana.",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "equipe",
-          "utilisateur"
-        ],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "equipe": {
-            "type": "integer"
-          },
-          "membre": {
-            "type": "boolean"
-          },
-          "utilisateur": {
-            "type": "integer"
-          }
-        },
-        "required": [
-          "equipe",
-          "utilisateur",
-          "membre"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "membre": false
-            }
-          },
-          "input": {
-            "utilisateur": 1
-          },
-          "name": "Retire un compte de l’équipe de test",
-          "target": {
-            "field": "equipe",
-            "label": "Équipe de test (identifiant)"
-          }
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "grafana"
-        ]
-      }
-    },
-    {
-      "description": "Comptes de l’organisation Grafana, avec leur rôle ; `recherche` filtre par identifiant, nom ou courriel. Une personne n’y apparaît qu’après sa première connexion à Grafana.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {},
-          "name": "Deux comptes",
-          "output": {
-            "utilisateurs": [
+            "membres": [
               {
-                "email": "lea.martin@exemple.fr",
                 "id": 12,
                 "login": "lea.martin",
+                "email": "lea.martin@exemple.fr",
                 "nom": "Léa Martin",
                 "role": "Editor"
               },
               {
-                "email": "hugo.bernard@exemple.fr",
                 "id": 15,
                 "login": "hugo.bernard",
+                "email": "hugo.bernard@exemple.fr",
                 "nom": "Hugo Bernard",
                 "role": "Viewer"
               }
@@ -667,50 +445,262 @@
           }
         },
         {
+          "name": "Équipe Exploitation",
           "input": {
-            "recherche": "lea"
+            "equipe": 7
           },
-          "name": "Recherche de Léa",
           "output": {
-            "utilisateurs": [
+            "membres": [
               {
-                "email": "lea.martin@exemple.fr",
-                "id": 12,
-                "login": "lea.martin",
-                "nom": "Léa Martin",
-                "role": "Editor"
+                "id": 15,
+                "login": "hugo.bernard",
+                "email": "hugo.bernard@exemple.fr",
+                "nom": "Hugo Bernard",
+                "role": "Viewer"
               }
             ]
           }
         }
       ],
-      "id": "lister-utilisateurs",
+      "state": "membres-equipe"
+    },
+    {
+      "id": "ajouter-membre-equipe",
+      "description": "Ajoute un compte Grafana à une équipe ; déjà membre, rien ne change.",
       "input": {
+        "type": "object",
+        "required": [
+          "equipe",
+          "utilisateur"
+        ],
         "properties": {
           "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
           },
-          "recherche": {
-            "description": "Texte cherché.",
-            "type": "string"
+          "equipe": {
+            "type": "integer",
+            "description": "Identifiant de l’équipe."
+          },
+          "utilisateur": {
+            "type": "integer",
+            "description": "Identifiant du compte Grafana."
           }
-        },
-        "required": [],
-        "type": "object"
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "equipe",
+          "utilisateur",
+          "membre"
+        ],
+        "properties": {
+          "equipe": {
+            "type": "integer"
+          },
+          "utilisateur": {
+            "type": "integer"
+          },
+          "membre": {
+            "type": "boolean"
+          }
+        }
+      },
+      "effect": "write",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "grafana"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Ajoute un compte à l’équipe de test",
+          "input": {
+            "utilisateur": 1
+          },
+          "target": {
+            "field": "equipe",
+            "label": "Équipe de test (identifiant)"
+          },
+          "expect": {
+            "equals": {
+              "membre": true
+            }
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Léa rejoint l’exploitation",
+          "input": {
+            "equipe": 7,
+            "utilisateur": 12
+          },
+          "output": {
+            "equipe": 7,
+            "utilisateur": 12,
+            "membre": true
+          }
+        },
+        {
+          "name": "Hugo déjà membre d’ATOM",
+          "input": {
+            "equipe": 3,
+            "utilisateur": 15
+          },
+          "output": {
+            "equipe": 3,
+            "utilisateur": 15,
+            "membre": true
+          }
+        }
+      ],
+      "touches": [
+        "membres-equipe",
+        "equipes-utilisateur",
+        "equipes"
+      ]
+    },
+    {
+      "id": "retirer-membre-equipe",
+      "description": "Retire un compte d’une équipe ; une appartenance déjà absente n’est pas une erreur.",
+      "input": {
+        "type": "object",
+        "required": [
+          "equipe",
+          "utilisateur"
+        ],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "equipe": {
+            "type": "integer",
+            "description": "Identifiant de l’équipe."
+          },
+          "utilisateur": {
+            "type": "integer",
+            "description": "Identifiant du compte Grafana."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "equipe",
+          "utilisateur",
+          "membre"
+        ],
+        "properties": {
+          "equipe": {
+            "type": "integer"
+          },
+          "utilisateur": {
+            "type": "integer"
+          },
+          "membre": {
+            "type": "boolean"
+          }
+        }
+      },
+      "effect": "write",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "grafana"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Retire un compte de l’équipe de test",
+          "input": {
+            "utilisateur": 1
+          },
+          "target": {
+            "field": "equipe",
+            "label": "Équipe de test (identifiant)"
+          },
+          "expect": {
+            "equals": {
+              "membre": false
+            }
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Hugo quitte l’exploitation",
+          "input": {
+            "equipe": 7,
+            "utilisateur": 15
+          },
+          "output": {
+            "equipe": 7,
+            "utilisateur": 15,
+            "membre": false
+          }
+        },
+        {
+          "name": "Léa quitte ATOM",
+          "input": {
+            "equipe": 3,
+            "utilisateur": 12
+          },
+          "output": {
+            "equipe": 3,
+            "utilisateur": 12,
+            "membre": false
+          }
+        }
+      ],
+      "touches": [
+        "membres-equipe",
+        "equipes-utilisateur",
+        "equipes"
+      ]
+    },
+    {
+      "id": "lister-utilisateurs",
+      "description": "Comptes de l’organisation Grafana, avec leur rôle ; `recherche` filtre par identifiant, nom ou courriel. Une personne n’y apparaît qu’après sa première connexion à Grafana.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "recherche": {
+            "type": "string",
+            "description": "Texte cherché."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "utilisateurs"
+        ],
         "properties": {
           "utilisateurs": {
+            "type": "array",
             "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "login"
+              ],
               "properties": {
-                "email": {
-                  "type": "string"
-                },
                 "id": {
                   "type": "integer"
                 },
                 "login": {
+                  "type": "string"
+                },
+                "email": {
                   "type": "string"
                 },
                 "nom": {
@@ -719,308 +709,318 @@
                 "role": {
                   "type": "string"
                 }
-              },
-              "required": [
-                "id",
-                "login"
-              ],
-              "type": "object"
-            },
-            "type": "array"
+              }
+            }
           }
-        },
-        "required": [
-          "utilisateurs"
-        ],
-        "type": "object"
+        }
+      },
+      "effect": "read",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "grafana"
+        ]
       },
       "tests": [
         {
+          "name": "Liste les comptes de l’organisation",
+          "input": {},
           "expect": {
             "has": [
               "utilisateurs"
             ]
-          },
-          "input": {},
-          "name": "Liste les comptes de l’organisation"
+          }
         }
       ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "grafana"
-        ]
-      }
-    },
-    {
-      "description": "Équipes dont un compte Grafana est membre (demande les droits d’administration du serveur).",
-      "effect": "read",
       "examples": [
         {
-          "input": {
-            "utilisateur": 15
-          },
-          "name": "Hugo dans deux équipes",
+          "name": "Deux comptes",
+          "input": {},
           "output": {
-            "equipes": [
+            "utilisateurs": [
               {
-                "email": "atom@exemple.fr",
-                "id": 3,
-                "membres": 2,
-                "nom": "ATOM"
+                "id": 12,
+                "login": "lea.martin",
+                "email": "lea.martin@exemple.fr",
+                "nom": "Léa Martin",
+                "role": "Editor"
               },
               {
-                "email": "",
-                "id": 7,
-                "membres": 1,
-                "nom": "Exploitation"
+                "id": 15,
+                "login": "hugo.bernard",
+                "email": "hugo.bernard@exemple.fr",
+                "nom": "Hugo Bernard",
+                "role": "Viewer"
               }
             ]
           }
         },
         {
+          "name": "Recherche de Léa",
           "input": {
-            "utilisateur": 12
+            "recherche": "lea"
           },
-          "name": "Léa dans ATOM",
           "output": {
-            "equipes": [
+            "utilisateurs": [
               {
-                "email": "atom@exemple.fr",
-                "id": 3,
-                "membres": 2,
-                "nom": "ATOM"
+                "id": 12,
+                "login": "lea.martin",
+                "email": "lea.martin@exemple.fr",
+                "nom": "Léa Martin",
+                "role": "Editor"
               }
             ]
           }
         }
       ],
+      "state": "utilisateurs"
+    },
+    {
       "id": "lister-equipes-utilisateur",
+      "description": "Équipes dont un compte Grafana est membre (demande les droits d’administration du serveur).",
       "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          },
-          "utilisateur": {
-            "description": "Identifiant du compte Grafana.",
-            "type": "integer"
-          }
-        },
+        "type": "object",
         "required": [
           "utilisateur"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "utilisateur": {
+            "type": "integer",
+            "description": "Identifiant du compte Grafana."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "equipes"
+        ],
         "properties": {
           "equipes": {
+            "type": "array",
             "items": {
-              "properties": {
-                "email": {
-                  "type": "string"
-                },
-                "id": {
-                  "type": "integer"
-                },
-                "membres": {
-                  "type": "integer"
-                },
-                "nom": {
-                  "type": "string"
-                }
-              },
+              "type": "object",
               "required": [
                 "id",
                 "nom"
               ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "equipes"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "equipes"
-            ]
-          },
-          "input": {
-            "utilisateur": 15
-          },
-          "name": "Équipes d’un compte",
-          "target": {
-            "field": "utilisateur",
-            "label": "Compte Grafana à lire (identifiant)"
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "membres": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "grafana"
         ]
-      }
-    },
-    {
-      "description": "Dossiers de tableaux de bord visibles par le compte.",
-      "effect": "read",
+      },
+      "tests": [
+        {
+          "name": "Équipes d’un compte",
+          "input": {
+            "utilisateur": 15
+          },
+          "target": {
+            "field": "utilisateur",
+            "label": "Compte Grafana à lire (identifiant)"
+          },
+          "expect": {
+            "has": [
+              "equipes"
+            ]
+          }
+        }
+      ],
       "examples": [
         {
-          "input": {},
-          "name": "Deux dossiers",
+          "name": "Hugo dans deux équipes",
+          "input": {
+            "utilisateur": 15
+          },
           "output": {
-            "dossiers": [
+            "equipes": [
               {
-                "titre": "ATOM",
-                "uid": "atom-tableaux"
+                "id": 3,
+                "nom": "ATOM",
+                "email": "atom@exemple.fr",
+                "membres": 2
               },
               {
-                "titre": "Infrastructure",
-                "uid": "infra-socle"
+                "id": 7,
+                "nom": "Exploitation",
+                "email": "",
+                "membres": 1
               }
             ]
           }
         },
         {
+          "name": "Léa dans ATOM",
+          "input": {
+            "utilisateur": 12
+          },
+          "output": {
+            "equipes": [
+              {
+                "id": 3,
+                "nom": "ATOM",
+                "email": "atom@exemple.fr",
+                "membres": 2
+              }
+            ]
+          }
+        }
+      ],
+      "state": "equipes-utilisateur"
+    },
+    {
+      "id": "lister-dossiers",
+      "description": "Dossiers de tableaux de bord visibles par le compte.",
+      "input": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": [
+          "dossiers"
+        ],
+        "properties": {
+          "dossiers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "uid",
+                "titre"
+              ],
+              "properties": {
+                "uid": {
+                  "type": "string"
+                },
+                "titre": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "effect": "read",
+      "tool": true,
+      "uses": {
+        "clients": [
+          "grafana"
+        ]
+      },
+      "tests": [
+        {
+          "name": "Liste les dossiers",
+          "input": {},
+          "expect": {
+            "has": [
+              "dossiers"
+            ]
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Deux dossiers",
+          "input": {},
+          "output": {
+            "dossiers": [
+              {
+                "uid": "atom-tableaux",
+                "titre": "ATOM"
+              },
+              {
+                "uid": "infra-socle",
+                "titre": "Infrastructure"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Aucun dossier",
           "input": {
             "instance": "dev"
           },
-          "name": "Aucun dossier",
           "output": {
             "dossiers": []
           }
         }
       ],
-      "id": "lister-dossiers",
-      "input": {
-        "properties": {
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          }
-        },
-        "required": [],
-        "type": "object"
-      },
-      "output": {
-        "properties": {
-          "dossiers": {
-            "items": {
-              "properties": {
-                "titre": {
-                  "type": "string"
-                },
-                "uid": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "uid",
-                "titre"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "dossiers"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "dossiers"
-            ]
-          },
-          "input": {},
-          "name": "Liste les dossiers"
-        }
-      ],
-      "tool": true,
-      "uses": {
-        "clients": [
-          "grafana"
-        ]
-      }
+      "state": "dossiers"
     },
     {
-      "description": "Droits d’un dossier de tableaux de bord : par équipe, par compte ou par rôle de l’organisation.",
-      "effect": "read",
-      "examples": [
-        {
-          "input": {
-            "dossier": "atom-tableaux"
-          },
-          "name": "Dossier ATOM",
-          "output": {
-            "droits": [
-              {
-                "droit": 2,
-                "equipe": {
-                  "id": 3,
-                  "nom": "ATOM"
-                },
-                "libelle": "Modification",
-                "role": null,
-                "utilisateur": null
-              },
-              {
-                "droit": 1,
-                "equipe": null,
-                "libelle": "Lecture",
-                "role": "Viewer",
-                "utilisateur": null
-              }
-            ]
-          }
-        },
-        {
-          "input": {
-            "dossier": "infra-socle"
-          },
-          "name": "Dossier sans droit propre",
-          "output": {
-            "droits": []
-          }
-        }
-      ],
       "id": "lister-droits-dossier",
+      "description": "Droits d’un dossier de tableaux de bord : par équipe, par compte ou par rôle de l’organisation.",
       "input": {
-        "properties": {
-          "dossier": {
-            "description": "Identifiant (uid) du dossier.",
-            "type": "string"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
-          }
-        },
+        "type": "object",
         "required": [
           "dossier"
         ],
-        "type": "object"
+        "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
+          "dossier": {
+            "type": "string",
+            "description": "Identifiant (uid) du dossier."
+          }
+        }
       },
       "output": {
+        "type": "object",
+        "required": [
+          "droits"
+        ],
         "properties": {
           "droits": {
+            "type": "array",
             "items": {
+              "type": "object",
+              "required": [
+                "droit",
+                "libelle"
+              ],
               "properties": {
-                "droit": {
-                  "description": "1 lecture, 2 modification, 4 administration.",
-                  "type": "integer"
-                },
                 "equipe": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "required": [
+                    "id",
+                    "nom"
+                  ],
                   "properties": {
                     "id": {
                       "type": "integer"
@@ -1028,27 +1028,17 @@
                     "nom": {
                       "type": "string"
                     }
-                  },
-                  "required": [
-                    "id",
-                    "nom"
-                  ],
+                  }
+                },
+                "utilisateur": {
                   "type": [
                     "object",
                     "null"
-                  ]
-                },
-                "libelle": {
-                  "type": "string"
-                },
-                "role": {
-                  "description": "Rôle de l’organisation (Viewer, Editor) quand le droit est donné à un rôle.",
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "utilisateur": {
+                  ],
+                  "required": [
+                    "id",
+                    "login"
+                  ],
                   "properties": {
                     "id": {
                       "type": "integer"
@@ -1056,167 +1046,295 @@
                     "login": {
                       "type": "string"
                     }
-                  },
-                  "required": [
-                    "id",
-                    "login"
-                  ],
+                  }
+                },
+                "role": {
                   "type": [
-                    "object",
+                    "string",
                     "null"
-                  ]
+                  ],
+                  "description": "Rôle de l’organisation (Viewer, Editor) quand le droit est donné à un rôle."
+                },
+                "droit": {
+                  "type": "integer",
+                  "description": "1 lecture, 2 modification, 4 administration."
+                },
+                "libelle": {
+                  "type": "string"
                 }
-              },
-              "required": [
-                "droit",
-                "libelle"
-              ],
-              "type": "object"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "droits"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "has": [
-              "droits"
-            ]
-          },
-          "input": {
-            "dossier": "atom-tableaux"
-          },
-          "name": "Droits d’un dossier",
-          "target": {
-            "field": "dossier",
-            "label": "Dossier à lire (uid)"
+              }
+            }
           }
         }
-      ],
+      },
+      "effect": "read",
       "tool": true,
       "uses": {
         "clients": [
           "grafana"
         ]
-      }
-    },
-    {
-      "description": "Donne à une équipe un droit sur un dossier (`lecture`, `modification`, `administration`) ou le lui retire (`aucun`) ; les autres droits du dossier sont gardés.",
-      "effect": "write",
-      "examples": [
+      },
+      "tests": [
         {
+          "name": "Droits d’un dossier",
           "input": {
-            "dossier": "atom-tableaux",
-            "droit": "lecture",
-            "equipe": 7
+            "dossier": "atom-tableaux"
           },
-          "name": "Lecture pour l’exploitation",
-          "output": {
-            "dossier": "atom-tableaux",
-            "droit": "lecture",
-            "equipe": 7
-          }
-        },
-        {
-          "input": {
-            "dossier": "infra-socle",
-            "droit": "aucun",
-            "equipe": 3
+          "target": {
+            "field": "dossier",
+            "label": "Dossier à lire (uid)"
           },
-          "name": "Droit retiré",
-          "output": {
-            "dossier": "infra-socle",
-            "droit": "aucun",
-            "equipe": 3
+          "expect": {
+            "has": [
+              "droits"
+            ]
           }
         }
       ],
+      "examples": [
+        {
+          "name": "Dossier ATOM",
+          "input": {
+            "dossier": "atom-tableaux"
+          },
+          "output": {
+            "droits": [
+              {
+                "equipe": {
+                  "id": 3,
+                  "nom": "ATOM"
+                },
+                "utilisateur": null,
+                "role": null,
+                "droit": 2,
+                "libelle": "Modification"
+              },
+              {
+                "equipe": null,
+                "utilisateur": null,
+                "role": "Viewer",
+                "droit": 1,
+                "libelle": "Lecture"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Dossier sans droit propre",
+          "input": {
+            "dossier": "infra-socle"
+          },
+          "output": {
+            "droits": []
+          }
+        }
+      ],
+      "state": "droits-dossier"
+    },
+    {
       "id": "modifier-droit-equipe",
+      "description": "Donne à une équipe un droit sur un dossier (`lecture`, `modification`, `administration`) ou le lui retire (`aucun`) ; les autres droits du dossier sont gardés.",
       "input": {
+        "type": "object",
+        "required": [
+          "dossier",
+          "equipe",
+          "droit"
+        ],
         "properties": {
+          "instance": {
+            "type": "string",
+            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut."
+          },
           "dossier": {
-            "description": "Identifiant (uid) du dossier.",
-            "type": "string"
+            "type": "string",
+            "description": "Identifiant (uid) du dossier."
+          },
+          "equipe": {
+            "type": "integer",
+            "description": "Identifiant de l’équipe."
           },
           "droit": {
+            "type": "string",
             "enum": [
               "lecture",
               "modification",
               "administration",
               "aucun"
-            ],
-            "type": "string"
-          },
-          "equipe": {
-            "description": "Identifiant de l’équipe.",
-            "type": "integer"
-          },
-          "instance": {
-            "description": "Compte à utiliser (identifiant d’instance) ; à défaut, celui de la page ou le compte par défaut.",
-            "type": "string"
+            ]
           }
-        },
+        }
+      },
+      "output": {
+        "type": "object",
         "required": [
           "dossier",
           "equipe",
           "droit"
         ],
-        "type": "object"
-      },
-      "output": {
         "properties": {
           "dossier": {
             "type": "string"
           },
-          "droit": {
-            "type": "string"
-          },
           "equipe": {
             "type": "integer"
-          }
-        },
-        "required": [
-          "dossier",
-          "equipe",
-          "droit"
-        ],
-        "type": "object"
-      },
-      "tests": [
-        {
-          "expect": {
-            "equals": {
-              "droit": "lecture"
-            }
           },
-          "input": {
-            "droit": "lecture",
-            "equipe": 1
-          },
-          "name": "Donne la lecture à une équipe sur le dossier de test",
-          "target": {
-            "field": "dossier",
-            "label": "Dossier de test (uid)"
+          "droit": {
+            "type": "string"
           }
         }
-      ],
+      },
+      "effect": "write",
       "tool": true,
       "uses": {
         "clients": [
           "grafana"
         ]
-      }
+      },
+      "tests": [
+        {
+          "name": "Donne la lecture à une équipe sur le dossier de test",
+          "input": {
+            "equipe": 1,
+            "droit": "lecture"
+          },
+          "target": {
+            "field": "dossier",
+            "label": "Dossier de test (uid)"
+          },
+          "expect": {
+            "equals": {
+              "droit": "lecture"
+            }
+          }
+        }
+      ],
+      "examples": [
+        {
+          "name": "Lecture pour l’exploitation",
+          "input": {
+            "dossier": "atom-tableaux",
+            "equipe": 7,
+            "droit": "lecture"
+          },
+          "output": {
+            "dossier": "atom-tableaux",
+            "equipe": 7,
+            "droit": "lecture"
+          }
+        },
+        {
+          "name": "Droit retiré",
+          "input": {
+            "dossier": "infra-socle",
+            "equipe": 3,
+            "droit": "aucun"
+          },
+          "output": {
+            "dossier": "infra-socle",
+            "equipe": 3,
+            "droit": "aucun"
+          }
+        }
+      ],
+      "touches": [
+        "droits-dossier"
+      ]
     }
   ],
-  "id": "grafana",
-  "name": "Grafana",
-  "setup": {
-    "welcome": "Gérez les équipes de vos Grafana et leurs droits sur les dossiers de tableaux de bord. Il vous faut l’adresse de chaque Grafana et un jeton de compte de service qui administre les équipes."
-  },
-  "version": "0.1.0"
+  "states": [
+    {
+      "id": "comptes",
+      "description": "Comptes Grafana reliés à l’espace (identifiant, nom, compte par défaut), sans adresse ni secret.",
+      "client": "grafana",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 900
+    },
+    {
+      "id": "equipes",
+      "description": "Équipes de l’organisation Grafana (toutes les pages), avec leur nombre de membres.",
+      "client": "grafana",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 900,
+      "params": [
+        {
+          "id": "recherche",
+          "description": "Texte cherché dans le nom"
+        }
+      ]
+    },
+    {
+      "id": "membres-equipe",
+      "description": "Membres d’une équipe Grafana.",
+      "client": "grafana",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600,
+      "params": [
+        {
+          "id": "equipe",
+          "description": "Identifiant de l’équipe"
+        }
+      ]
+    },
+    {
+      "id": "utilisateurs",
+      "description": "Comptes de l’organisation Grafana, avec leur rôle.",
+      "client": "grafana",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 900,
+      "params": [
+        {
+          "id": "recherche",
+          "description": "Texte cherché"
+        }
+      ]
+    },
+    {
+      "id": "equipes-utilisateur",
+      "description": "Équipes dont un compte Grafana est membre (demande les droits d’administration du serveur).",
+      "client": "grafana",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600,
+      "params": [
+        {
+          "id": "utilisateur",
+          "description": "Identifiant du compte Grafana"
+        }
+      ]
+    },
+    {
+      "id": "dossiers",
+      "description": "Dossiers de tableaux de bord visibles par le compte.",
+      "client": "grafana",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 1800
+    },
+    {
+      "id": "droits-dossier",
+      "description": "Droits d’un dossier de tableaux de bord : par équipe, par compte ou par rôle de l’organisation.",
+      "client": "grafana",
+      "schema": {
+        "type": "object"
+      },
+      "maxAge": 600,
+      "params": [
+        {
+          "id": "dossier",
+          "description": "Identifiant (uid) du dossier"
+        }
+      ]
+    }
+  ]
 }
