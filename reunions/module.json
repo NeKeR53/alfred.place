@@ -1,0 +1,55 @@
+{
+  "id": "reunions",
+  "name": "Réunions",
+  "version": "0.1.0",
+  "description": "Enregistrer une réunion (micro et son de l’ordinateur) ou importer un enregistrement : transcription en direct, voix séparées et reconnues, compte rendu rédigé par le modèle, export Word, PDF et Markdown.",
+  "sections": [
+    {
+      "id": "reunions",
+      "label": "Réunions",
+      "icon": "audio-lines",
+      "color": "teal"
+    }
+  ],
+  "pages": [
+    {
+      "id": "reunions",
+      "title": "Réunions",
+      "icon": "audio-lines",
+      "description": "Réunions enregistrées ou importées, recherche dans les transcriptions ; enregistrer, importer, réglages des modèles.",
+      "placement": {
+        "kind": "tab",
+        "section": "reunions"
+      }
+    },
+    {
+      "id": "reunion",
+      "title": "Réunion",
+      "icon": "audio-lines",
+      "description": "Fiche de la réunion choisie : enregistrement en cours, compte rendu, locuteurs à nommer, transcription, export.",
+      "placement": {
+        "kind": "panel",
+        "page": "reunions/reunions"
+      }
+    }
+  ],
+  "ai": [
+    {
+      "capability": "transcription",
+      "label": "Transcription",
+      "help": "Écrit ce qui se dit pendant la réunion, sur ce poste (Whisper) ou sur un service compatible OpenAI.",
+      "localModel": "large-v3-turbo"
+    },
+    {
+      "capability": "diarization",
+      "label": "Séparation des voix",
+      "help": "Dit qui parle quand, et reconnaît les voix déjà nommées."
+    },
+    {
+      "capability": "llm",
+      "label": "Compte rendu",
+      "help": "Rédige le résumé, les décisions et les actions à partir de la transcription.",
+      "required": false
+    }
+  ]
+}
