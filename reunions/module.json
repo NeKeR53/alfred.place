@@ -1,7 +1,7 @@
 {
   "id": "reunions",
   "name": "Réunions",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Enregistrer une réunion (micro et son de l’ordinateur) ou importer un enregistrement : transcription en direct, voix séparées et reconnues, compte rendu rédigé par le modèle, export Word, PDF et Markdown.",
   "sections": [
     {
@@ -37,8 +37,7 @@
     {
       "capability": "transcription",
       "label": "Transcription",
-      "help": "Écrit ce qui se dit pendant la réunion, sur ce poste (Whisper) ou sur un service compatible OpenAI.",
-      "localModel": "large-v3-turbo"
+      "help": "Écrit ce qui se dit pendant la réunion, sur ce poste avec le modèle choisi dans Réglages → Modèles d’IA, ou sur un service compatible OpenAI."
     },
     {
       "capability": "diarization",

@@ -1,3 +1,7 @@
+## 0.1.1 — 2026-12-10
+
+- La transcription sur le poste suit le modèle choisi dans Réglages → Modèles d’IA (Parakeet, Qwen3-ASR ou Whisper) : le module n’impose plus Whisper large-v3-turbo.
+
 ## 0.1.0 — 2026-12-09
 
 - Premier module Réunions : la page des réunions et le panneau de la réunion choisie, qui étaient dans la coquille d’Alfred. Sans ce module, Alfred ne montre rien des réunions.
