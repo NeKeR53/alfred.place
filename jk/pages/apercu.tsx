@@ -1,72 +1,67 @@
-// Recette : aucune (vue de conversation : un onglet par exécution Jenkins que l’agent montre)
-import { useEffect, useState } from "react";
+// Recette : aucune (vue de conversation : un seul élément, celui de `data` ; Alfred lui donne son onglet)
 import { MessageSquare } from "lucide-react";
 import { conversation, notifyActionError, useConversationView } from "@alfred/sdk";
-import { EmptyState, IconButton, Stack, Workspace } from "socle-ui";
+import { Button, EmptyState, IconButton, Stack, Workspace } from "socle-ui";
 import { BoutonsExecution, VueExecution } from "../lib/vues-jk";
 
 type Element = { type: "execution-jenkins"; job: string; numero: number };
+// `liste` : ancienne forme, encore dans des conversations enregistrées. Un élément a maintenant son propre onglet.
 type Donnees = Element | { type: "liste"; elements: Element[] };
 
 const cleDe = (e: Element) => `${e.job}#${e.numero}`;
 const libelleDe = (e: Element) => `${e.job.split("/").pop() ?? e.job} #${e.numero}`;
 
+const demander = (texte: string) =>
+  void conversation
+    .send(texte)
+    .catch((err: unknown) => notifyActionError({ id: "demander", label: "Demander à Alfred" }, err));
+
 export default function Apercu() {
   const { data } = useConversationView<Donnees>();
-  const [ouverts, setOuverts] = useState<Element[]>([]);
-  const [actif, setActif] = useState<string | null>(null);
-
-  // Chaque envoi de l’agent remplace les onglets : un par exécution d’une liste.
-  const empreinte = data ? JSON.stringify(data) : "";
-  useEffect(() => {
-    if (!data || !data.type) return;
-    const elements = data.type === "liste" ? data.elements : [data];
-    setOuverts(elements);
-    setActif(elements.length ? cleDe(elements[0]) : null);
-  }, [empreinte]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const fermer = (cle: string) => {
-    const reste = ouverts.filter((e) => cleDe(e) !== cle);
-    setOuverts(reste);
-    if (actif === cle) setActif(reste.length ? cleDe(reste[reste.length - 1]) : null);
-  };
-  const courant = ouverts.find((e) => cleDe(e) === actif) ?? null;
-
+  if (data?.type === "liste")
+    return (
+      <EmptyState
+        title="Chaque élément a maintenant son onglet"
+        description="Cet aperçu regroupe plusieurs éléments. Alfred peut les rouvrir, un onglet chacun."
+        action={
+          <Button
+            variant="primary"
+            onPress={() => demander(`Rouvre chacun de ces éléments dans son propre onglet, puis ferme l’onglet jk/apercu : ${JSON.stringify(data.elements)}`)}
+          >
+            Ouvrir un onglet par élément
+          </Button>
+        }
+        size="compact"
+      />
+    );
+  if (!data?.type)
+    return (
+      <EmptyState
+        title="Rien à montrer"
+        description="Demandez à Alfred une exécution Jenkins : son état, ses étapes et son journal s’ouvrent ici."
+        size="compact"
+      />
+    );
+  const element = data;
+  const cle = cleDe(element);
   return (
     <Workspace id="jk-apercu">
       <Workspace.Zone
         placement="center"
         label="Aperçu Jenkins"
-        tabs={ouverts.map((e) => ({ id: cleDe(e), label: libelleDe(e), closable: true }))}
-        selectedTab={actif ?? undefined}
-        onTabChange={(id) => setActif(String(id))}
-        onTabClose={(id) => fermer(String(id))}
+        title={libelleDe(element)}
         actions={
-          courant ? (
-            <Stack direction="row" gap={4}>
-              <IconButton
-                icon={<MessageSquare size={16} />}
-                label="Demander à Alfred"
-                onPress={() =>
-                  void conversation
-                    .send(`Explique pourquoi l’exécution n° ${courant.numero} de ${courant.job} a ce résultat, à partir de son journal.`)
-                    .catch((err: unknown) => notifyActionError({ id: "demander", label: "Demander à Alfred" }, err))
-                }
-              />
-              <BoutonsExecution key={actif ?? ""} job={courant.job} numero={courant.numero} />
-            </Stack>
-          ) : undefined
+          <Stack direction="row" gap={4}>
+            <IconButton
+              icon={<MessageSquare size={16} />}
+              label="Demander à Alfred"
+              onPress={() => demander(`Explique pourquoi l’exécution n° ${element.numero} de ${element.job} a ce résultat, à partir de son journal.`)}
+            />
+            <BoutonsExecution key={cle} job={element.job} numero={element.numero} />
+          </Stack>
         }
       >
-        {courant ? (
-          <VueExecution key={actif ?? ""} job={courant.job} numero={courant.numero} />
-        ) : (
-          <EmptyState
-            title="Rien à montrer"
-            description="Demandez à Alfred une exécution Jenkins : son état, ses étapes et son journal s’ouvrent ici."
-            size="compact"
-          />
-        )}
+        <VueExecution key={cle} job={element.job} numero={element.numero} />
       </Workspace.Zone>
     </Workspace>
   );

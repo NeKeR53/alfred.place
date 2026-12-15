@@ -82,10 +82,10 @@ Use the relevant rule file before composing a write command.
 
 ## Dans Alfred : la vue Aperçu
 
-Quand l’utilisateur veut voir une exécution Jenkins que vous avez trouvée, montrez-la à droite de la conversation : état, étapes, tests et journal, lus en direct par les fonctions du module Jenkins.
+Quand l’utilisateur veut voir une exécution Jenkins que vous avez trouvée, montrez-la à droite de la conversation : état, étapes, tests et journal, lus en direct par les fonctions du module Jenkins. Un élément = un onglet, à côté de « Détails » : lance la commande une fois par élément, avec sa clé (`--key`) et son nom (`--title`, le texte de l’onglet). La même clé met l’onglet à jour. Ne regroupe jamais plusieurs éléments dans un seul `data`.
 
 ```bash
-alfred view open jk/apercu --data '{"type":"execution-jenkins","job":"portail/deploiement","numero":128}'
+alfred view open jk/apercu --key portail/deploiement#128 --title "deploiement #128" --data '{"type":"execution-jenkins","job":"portail/deploiement","numero":128}'
 ```
 
-`job` est le chemin complet du job (`dossier/job`). Pour plusieurs exécutions : `{"type":"liste","elements":[{…},{…}]}`, un onglet chacune. Un élément d’un autre service (GitLab, Jira) va plutôt dans `projets/apercu` (skill `projets`).
+`job` est le chemin complet du job (`dossier/job`). Un élément d’un autre service s’ouvre avec la vue de son module : `glab/apercu` (GitLab), `atls/apercu` (Jira, Confluence, Bitbucket).
