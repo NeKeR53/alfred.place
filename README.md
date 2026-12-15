@@ -27,7 +27,7 @@ Le reste de la racine (ce README, `.gitignore`) est ignoré par Alfred. La racin
 2. Coller l’adresse git : `https://github.com/NeKeR53/alfred.place.git`.
 3. Valider : Alfred clone le dépôt dans ses données et affiche ses modules dans « Modules disponibles ».
 
-Le dépôt est privé : Alfred utilise les identifiants git déjà configurés sur le poste (ici `gh auth git-credential`). Ne jamais mettre de jeton dans l’adresse, Alfred la refuse.
+Le dépôt est public : tout ce qui y est publié est visible de tous, et le lire ne demande aucun identifiant. Pour publier, Alfred utilise les identifiants git déjà configurés sur le poste (ici `gh auth git-credential`). Ne jamais publier de secret, ni mettre de jeton dans l’adresse, Alfred la refuse.
 
 ## Ajouter un module
 
