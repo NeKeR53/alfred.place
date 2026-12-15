@@ -158,18 +158,17 @@ A crash leaves `<file>.atls.op.json` — hashes and a stage, no body text. Rerun
 
 ## Dans Alfred : la vue Aperçu
 
-Quand l’utilisateur veut voir un ticket Jira, une page Confluence ou une pull request Bitbucket que vous avez trouvés, montrez-les à droite de la conversation. Chaque élément y prend un onglet, lu en direct par les fonctions du module Atlassian.
+Quand l’utilisateur veut voir un ticket Jira, une page Confluence ou une pull request Bitbucket que vous avez trouvés, montrez-les à droite de la conversation, lus en direct par les fonctions du module Atlassian. Un élément = un onglet, à côté de « Détails » : lance la commande une fois par élément, avec sa clé (`--key`) et son nom (`--title`, le texte de l’onglet). La même clé met l’onglet à jour. Ne regroupe jamais plusieurs éléments dans un seul `data`.
 
 ```bash
-alfred view open atls/apercu --data '<data>'
+alfred view open atls/apercu --key jira:PORTAIL-42 --title "PORTAIL-42" --data '{"type":"ticket-jira","cle":"PORTAIL-42"}'
+alfred view open atls/apercu --key page:123456 --title "Architecture du portail client" --data '{"type":"page-confluence","id":"123456","titre":"Architecture du portail client"}'
 ```
 
-`<data>` est un seul élément, ou `{"type":"liste","elements":[…]}` pour en montrer plusieurs.
+| Élément | `--key` | `--title` | `--data` |
+|---|---|---|---|
+| Ticket Jira | `jira:PORTAIL-42` | la clé du ticket | `{"type":"ticket-jira","cle":"PORTAIL-42"}` |
+| Page Confluence | `page:123456` | le titre de la page | `{"type":"page-confluence","id":"123456","titre":"Architecture du portail client"}` |
+| Pull request Bitbucket | `pr:PORT/portail-client:17` | `PR 17` | `{"type":"pull-request","projet":"PORT","depot":"portail-client","id":17}` |
 
-| Élément | `data` |
-|---|---|
-| Ticket Jira | `{"type":"ticket-jira","cle":"PORTAIL-42"}` |
-| Page Confluence | `{"type":"page-confluence","id":"123456","titre":"Architecture du portail client"}` (`titre` facultatif : nom de l’onglet) |
-| Pull request Bitbucket | `{"type":"pull-request","projet":"PORT","depot":"portail-client","id":17}` |
-
-Un élément d’un autre service (GitLab, Jenkins, projet suivi) va plutôt dans `projets/apercu` (skill `projets`).
+Un élément d’un autre service s’ouvre avec la vue de son module : `glab/apercu` (GitLab), `jk/apercu` (Jenkins).

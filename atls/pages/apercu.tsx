@@ -1,8 +1,7 @@
-// Recette : aucune (vue de conversation : un onglet par élément Jira, Confluence ou Bitbucket que l’agent montre)
-import { useEffect, useState } from "react";
+// Recette : aucune (vue de conversation : un seul élément, celui de `data` ; Alfred lui donne son onglet)
 import { MessageSquare } from "lucide-react";
 import { conversation, notifyActionError, useConversationView } from "@alfred/sdk";
-import { EmptyState, IconButton, Stack, Workspace } from "socle-ui";
+import { Button, EmptyState, IconButton, Stack, Workspace } from "socle-ui";
 import {
   BoutonsPageConfluence,
   BoutonsPullRequest,
@@ -16,6 +15,7 @@ type Element =
   | { type: "ticket-jira"; cle: string }
   | { type: "page-confluence"; id: string; titre?: string }
   | { type: "pull-request"; projet: string; depot: string; id: number };
+// `liste` : ancienne forme, encore dans des conversations enregistrées. Un élément a maintenant son propre onglet.
 type Donnees = Element | { type: "liste"; elements: Element[] };
 
 const cleDe = (e: Element) => {
@@ -73,62 +73,57 @@ function Boutons({ e }: { e: Element }) {
   }
 }
 
+const demander = (texte: string) =>
+  void conversation
+    .send(texte)
+    .catch((err: unknown) => notifyActionError({ id: "demander", label: "Demander à Alfred" }, err));
+
 export default function Apercu() {
   const { data } = useConversationView<Donnees>();
-  const [ouverts, setOuverts] = useState<Element[]>([]);
-  const [actif, setActif] = useState<string | null>(null);
-
-  // Chaque envoi de l’agent remplace les onglets : un par élément d’une liste.
-  const empreinte = data ? JSON.stringify(data) : "";
-  useEffect(() => {
-    if (!data || !data.type) return;
-    const elements = data.type === "liste" ? data.elements : [data];
-    setOuverts(elements);
-    setActif(elements.length ? cleDe(elements[0]) : null);
-  }, [empreinte]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const fermer = (cle: string) => {
-    const reste = ouverts.filter((e) => cleDe(e) !== cle);
-    setOuverts(reste);
-    if (actif === cle) setActif(reste.length ? cleDe(reste[reste.length - 1]) : null);
-  };
-  const courant = ouverts.find((e) => cleDe(e) === actif) ?? null;
-
+  if (data?.type === "liste")
+    return (
+      <EmptyState
+        title="Chaque élément a maintenant son onglet"
+        description="Cet aperçu regroupe plusieurs éléments. Alfred peut les rouvrir, un onglet chacun."
+        action={
+          <Button
+            variant="primary"
+            onPress={() => demander(`Rouvre chacun de ces éléments dans son propre onglet, puis ferme l’onglet atls/apercu : ${JSON.stringify(data.elements)}`)}
+          >
+            Ouvrir un onglet par élément
+          </Button>
+        }
+        size="compact"
+      />
+    );
+  if (!data?.type)
+    return (
+      <EmptyState
+        title="Rien à montrer"
+        description="Demandez à Alfred un ticket Jira, une page Confluence ou une pull request : ils s’ouvrent ici."
+        size="compact"
+      />
+    );
+  const element = data;
+  const cle = cleDe(element);
   return (
     <Workspace id="atls-apercu">
       <Workspace.Zone
         placement="center"
         label="Aperçu Atlassian"
-        tabs={ouverts.map((e) => ({ id: cleDe(e), label: libelleDe(e), closable: true }))}
-        selectedTab={actif ?? undefined}
-        onTabChange={(id) => setActif(String(id))}
-        onTabClose={(id) => fermer(String(id))}
+        title={libelleDe(element)}
         actions={
-          courant ? (
-            <Stack direction="row" gap={4}>
-              <IconButton
-                icon={<MessageSquare size={16} />}
-                label="Demander à Alfred"
-                onPress={() =>
-                  void conversation
-                    .send(questionDe(courant))
-                    .catch((err: unknown) => notifyActionError({ id: "demander", label: "Demander à Alfred" }, err))
-                }
-              />
-              <Boutons key={actif ?? ""} e={courant} />
-            </Stack>
-          ) : undefined
+          <Stack direction="row" gap={4}>
+            <IconButton
+              icon={<MessageSquare size={16} />}
+              label="Demander à Alfred"
+              onPress={() => demander(questionDe(element))}
+            />
+            <Boutons key={cle} e={element} />
+          </Stack>
         }
       >
-        {courant ? (
-          <Vue key={actif ?? ""} e={courant} />
-        ) : (
-          <EmptyState
-            title="Rien à montrer"
-            description="Demandez à Alfred un ticket Jira, une page Confluence ou une pull request : ils s’ouvrent ici."
-            size="compact"
-          />
-        )}
+        <Vue key={cle} e={element} />
       </Workspace.Zone>
     </Workspace>
   );
