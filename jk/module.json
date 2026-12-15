@@ -1,0 +1,779 @@
+{
+  "cli": {
+    "jk": {
+      "command": "jk",
+      "install": {
+        "linux": "brew install avivsinai/tap/jk",
+        "mac": "brew install avivsinai/tap/jk",
+        "windows": "go install github.com/avivsinai/jenkins-cli/cmd/jk@latest"
+      },
+      "version": ">=0.0.40"
+    }
+  },
+  "description": "Vos jobs Jenkins : statut, exécutions, étapes et journaux, par l’outil jk du poste.",
+  "functions": [
+    {
+      "description": "Jobs Jenkins du serveur relié, dossiers parcourus, du plus récemment lancé au plus ancien : nom complet (dossier/job), libellé, statut de la dernière exécution, son numéro, sa date et sa durée en secondes.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {},
+          "name": "Six jobs de l’équipe",
+          "output": {
+            "jobs": [
+              {
+                "dernierLe": "2026-12-14T17:52:00Z",
+                "dernierNumero": 418,
+                "duree": null,
+                "libelle": "portail-client · main",
+                "nom": "equipe/portail-client/main",
+                "statut": "en-cours",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/portail-client/job/main/"
+              },
+              {
+                "dernierLe": "2026-12-14T16:41:00Z",
+                "dernierNumero": 233,
+                "duree": 412,
+                "libelle": "api-facturation · main",
+                "nom": "equipe/api-facturation/main",
+                "statut": "echec",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/api-facturation/job/main/"
+              },
+              {
+                "dernierLe": "2026-12-14T11:05:00Z",
+                "dernierNumero": 97,
+                "duree": 186,
+                "libelle": "portail-client · déploiement recette",
+                "nom": "equipe/portail-client/deploiement-recette",
+                "statut": "succes",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/portail-client/job/deploiement-recette/"
+              },
+              {
+                "dernierLe": "2026-12-14T02:00:00Z",
+                "dernierNumero": 1204,
+                "duree": 74,
+                "libelle": "api-facturation · export comptable de nuit",
+                "nom": "equipe/api-facturation/export-comptable-nuit",
+                "statut": "succes",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/api-facturation/job/export-comptable-nuit/"
+              },
+              {
+                "dernierLe": "2026-12-12T22:30:00Z",
+                "dernierNumero": 56,
+                "duree": 31,
+                "libelle": "nettoyage des images Docker",
+                "nom": "outils/nettoyage-images-docker",
+                "statut": "annule",
+                "url": "https://jenkins.exemple.fr/job/outils/job/nettoyage-images-docker/"
+              },
+              {
+                "dernierLe": null,
+                "dernierNumero": null,
+                "duree": null,
+                "libelle": "sauvegarde GitLab",
+                "nom": "outils/sauvegarde-gitlab",
+                "statut": "ignore",
+                "url": "https://jenkins.exemple.fr/job/outils/job/sauvegarde-gitlab/"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-jobs",
+      "input": {
+        "properties": {},
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "jobs": {
+            "items": {
+              "properties": {
+                "dernierLe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "dernierNumero": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "duree": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "libelle": {
+                  "type": "string"
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "statut": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "nom",
+                "libelle",
+                "statut"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "jobs"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "jobs",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "jobs"
+            ],
+            "schema": true
+          },
+          "input": {},
+          "name": "Liste les jobs"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Exécutions récentes d’un job Jenkins (25 au plus, file d’attente comprise), de la plus récente à la plus ancienne : numéro, statut, début, durée en secondes, cause.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "job": "equipe/api-facturation/main"
+          },
+          "name": "API de facturation, dernière en échec",
+          "output": {
+            "executions": [
+              {
+                "cause": "Poussée de Julien Martin (a3f9c21)",
+                "debut": "2026-12-14T16:41:00Z",
+                "duree": 412,
+                "numero": 233,
+                "statut": "echec",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/api-facturation/job/main/233/"
+              },
+              {
+                "cause": "Poussée de Claire Petit (9be014d)",
+                "debut": "2026-12-14T10:12:00Z",
+                "duree": 398,
+                "numero": 232,
+                "statut": "succes",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/api-facturation/job/main/232/"
+              },
+              {
+                "cause": "Merge request !88 fusionnée",
+                "debut": "2026-12-13T17:30:00Z",
+                "duree": 405,
+                "numero": 231,
+                "statut": "succes",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/api-facturation/job/main/231/"
+              },
+              {
+                "cause": "Poussée de Julien Martin (51c7aa0)",
+                "debut": "2026-12-13T15:02:00Z",
+                "duree": 120,
+                "numero": 230,
+                "statut": "echec",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/api-facturation/job/main/230/"
+              },
+              {
+                "cause": "Lancée par Alexandre Dubois",
+                "debut": "2026-12-12T09:47:00Z",
+                "duree": 391,
+                "numero": 229,
+                "statut": "succes",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/api-facturation/job/main/229/"
+              }
+            ],
+            "job": "equipe/api-facturation/main"
+          }
+        },
+        {
+          "input": {
+            "job": "equipe/portail-client/main"
+          },
+          "name": "Portail client, une en cours",
+          "output": {
+            "executions": [
+              {
+                "cause": "Poussée de Claire Petit (e71d2f8)",
+                "debut": "2026-12-14T17:52:00Z",
+                "duree": null,
+                "numero": 418,
+                "statut": "en-cours",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/portail-client/job/main/418/"
+              },
+              {
+                "cause": "Poussée de Claire Petit (0c4b9a2)",
+                "debut": "2026-12-14T15:20:00Z",
+                "duree": 264,
+                "numero": 417,
+                "statut": "succes",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/portail-client/job/main/417/"
+              },
+              {
+                "cause": "Déclenchée par un minuteur",
+                "debut": "2026-12-14T09:03:00Z",
+                "duree": 271,
+                "numero": 416,
+                "statut": "succes",
+                "url": "https://jenkins.exemple.fr/job/equipe/job/portail-client/job/main/416/"
+              }
+            ],
+            "job": "equipe/portail-client/main"
+          }
+        }
+      ],
+      "id": "lister-executions",
+      "input": {
+        "properties": {
+          "job": {
+            "description": "Nom complet du job (dossier/job).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "executions": {
+            "items": {
+              "properties": {
+                "cause": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "debut": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "duree": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "numero": {
+                  "type": "integer"
+                },
+                "statut": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "numero",
+                "statut"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "job": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "job",
+          "executions"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "executions",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "executions"
+            ],
+            "schema": true
+          },
+          "input": {
+            "job": ""
+          },
+          "name": "Exécutions d’un job",
+          "target": {
+            "field": "job",
+            "hint": "nom complet d’un job (dossier/job)",
+            "label": "Job de test"
+          }
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Détail d’une exécution Jenkins : statut, début, durée en secondes, cause, paramètres et étapes du pipeline (statut et durée de chacune).",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "job": "equipe/api-facturation/main",
+            "numero": 233
+          },
+          "name": "Exécution 233 en échec aux tests",
+          "output": {
+            "cause": "Poussée de Julien Martin (a3f9c21)",
+            "debut": "2026-12-14T16:41:00Z",
+            "duree": 412,
+            "etapes": [
+              {
+                "duree": 6,
+                "nom": "Récupération",
+                "statut": "succes"
+              },
+              {
+                "duree": 118,
+                "nom": "Compilation",
+                "statut": "succes"
+              },
+              {
+                "duree": 284,
+                "nom": "Tests",
+                "statut": "echec"
+              },
+              {
+                "duree": null,
+                "nom": "Image Docker",
+                "statut": "ignore"
+              },
+              {
+                "duree": null,
+                "nom": "Déploiement recette",
+                "statut": "ignore"
+              }
+            ],
+            "job": "equipe/api-facturation/main",
+            "numero": 233,
+            "parametres": [
+              {
+                "nom": "ENVIRONNEMENT",
+                "valeur": "recette"
+              },
+              {
+                "nom": "DEPLOYER",
+                "valeur": "true"
+              },
+              {
+                "nom": "VERSION_JAVA",
+                "valeur": "21"
+              }
+            ],
+            "statut": "echec",
+            "url": "https://jenkins.exemple.fr/job/equipe/job/api-facturation/job/main/233/"
+          }
+        },
+        {
+          "input": {
+            "job": "equipe/portail-client/main",
+            "numero": 418
+          },
+          "name": "Exécution 418 en cours",
+          "output": {
+            "cause": "Poussée de Claire Petit (e71d2f8)",
+            "debut": "2026-12-14T17:52:00Z",
+            "duree": null,
+            "etapes": [
+              {
+                "duree": 4,
+                "nom": "Récupération",
+                "statut": "succes"
+              },
+              {
+                "duree": 41,
+                "nom": "Dépendances",
+                "statut": "succes"
+              },
+              {
+                "duree": null,
+                "nom": "Tests",
+                "statut": "en-cours"
+              },
+              {
+                "duree": null,
+                "nom": "Publication",
+                "statut": "en-attente"
+              }
+            ],
+            "job": "equipe/portail-client/main",
+            "numero": 418,
+            "parametres": [],
+            "statut": "en-cours",
+            "url": "https://jenkins.exemple.fr/job/equipe/job/portail-client/job/main/418/"
+          }
+        }
+      ],
+      "id": "lire-execution",
+      "input": {
+        "properties": {
+          "job": {
+            "description": "Nom complet du job (dossier/job).",
+            "type": "string"
+          },
+          "numero": {
+            "description": "Numéro de l’exécution.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job",
+          "numero"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "cause": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "debut": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "duree": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "etapes": {
+            "items": {
+              "properties": {
+                "duree": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "statut": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "nom",
+                "statut"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "job": {
+            "type": "string"
+          },
+          "numero": {
+            "type": "integer"
+          },
+          "parametres": {
+            "items": {
+              "properties": {
+                "nom": {
+                  "type": "string"
+                },
+                "valeur": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "nom",
+                "valeur"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "statut": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "job",
+          "numero",
+          "statut",
+          "parametres",
+          "etapes"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "execution",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "statut",
+              "etapes"
+            ],
+            "schema": true
+          },
+          "input": {
+            "job": "",
+            "numero": 1
+          },
+          "name": "Détail d’une exécution",
+          "target": {
+            "field": "job",
+            "hint": "nom complet d’un job qui a une exécution n° 1",
+            "label": "Job de test"
+          }
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Journal de console d’une exécution Jenkins : la fin du journal (200 Ko au plus), sans codes couleur, et si l’exécution tourne encore.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "job": "equipe/api-facturation/main",
+            "numero": 233
+          },
+          "name": "Journal de l’exécution 233 en échec",
+          "output": {
+            "enCours": false,
+            "job": "equipe/api-facturation/main",
+            "numero": 233,
+            "texte": "Started by GitLab push by julien.martin\nObtained Jenkinsfile from git https://gitlab.exemple.fr/equipe/api-facturation.git\n[Pipeline] Start of Pipeline\n[Pipeline] node\nRunning on agent-linux-03 in /var/jenkins/workspace/equipe_api-facturation_main\n[Pipeline] stage (Récupération)\n+ git checkout -f a3f9c21\nHEAD is now at a3f9c21 Ajoute l’arrondi des montants TTC\n[Pipeline] stage (Compilation)\n+ ./mvnw -B -q clean package -DskipTests\n[INFO] BUILD SUCCESS\n[Pipeline] stage (Tests)\n+ ./mvnw -B test\n[INFO] Running fr.exemple.facturation.ExportComptableTest\n[INFO] Tests run: 42, Failures: 0, Errors: 0, Skipped: 1\n[INFO] Running fr.exemple.facturation.CalculTvaTest\n[ERROR] Tests run: 18, Failures: 2, Errors: 0, Skipped: 0\n[ERROR] arrondiTtcSurLigneMultiple(fr.exemple.facturation.CalculTvaTest)  Time elapsed: 0.031 s  <<< FAILURE!\norg.opentest4j.AssertionFailedError: expected: <120.00> but was: <119.99>\n\tat fr.exemple.facturation.CalculTvaTest.arrondiTtcSurLigneMultiple(CalculTvaTest.java:87)\n[ERROR] remiseGlobaleApresTva(fr.exemple.facturation.CalculTvaTest)  Time elapsed: 0.004 s  <<< FAILURE!\norg.opentest4j.AssertionFailedError: expected: <54.17> but was: <54.16>\n[INFO] Results:\n[ERROR] Tests run: 60, Failures: 2, Errors: 0, Skipped: 1\n[INFO] BUILD FAILURE\n[Pipeline] stage (Image Docker)\nStage \"Image Docker\" skipped due to earlier failure(s)\n[Pipeline] stage (Déploiement recette)\nStage \"Déploiement recette\" skipped due to earlier failure(s)\n[Pipeline] End of Pipeline\nERROR: script returned exit code 1\nFinished: FAILURE\n",
+            "tronque": false
+          }
+        },
+        {
+          "input": {
+            "job": "equipe/portail-client/main",
+            "numero": 418
+          },
+          "name": "Journal de l’exécution 418 en cours",
+          "output": {
+            "enCours": true,
+            "job": "equipe/portail-client/main",
+            "numero": 418,
+            "texte": "Started by GitLab push by claire.petit\n[Pipeline] Start of Pipeline\nRunning on agent-linux-01 in /var/jenkins/workspace/equipe_portail-client_main\n[Pipeline] stage (Récupération)\n+ git checkout -f e71d2f8\n[Pipeline] stage (Dépendances)\n+ npm ci\nadded 1284 packages in 41s\n[Pipeline] stage (Tests)\n+ npm test -- --ci\nPASS src/panier/panier.test.ts\nPASS src/compte/connexion.test.ts\nRUNS src/commande/paiement.test.ts\n",
+            "tronque": false
+          }
+        }
+      ],
+      "id": "lire-journal",
+      "input": {
+        "properties": {
+          "job": {
+            "description": "Nom complet du job (dossier/job).",
+            "type": "string"
+          },
+          "numero": {
+            "description": "Numéro de l’exécution.",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "job",
+          "numero"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "enCours": {
+            "type": "boolean"
+          },
+          "job": {
+            "type": "string"
+          },
+          "numero": {
+            "type": "integer"
+          },
+          "texte": {
+            "type": "string"
+          },
+          "tronque": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "job",
+          "numero",
+          "texte",
+          "tronque",
+          "enCours"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "journal",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "texte"
+            ],
+            "schema": true
+          },
+          "input": {
+            "job": "",
+            "numero": 1
+          },
+          "name": "Journal d’une exécution",
+          "target": {
+            "field": "job",
+            "hint": "nom complet d’un job qui a une exécution n° 1",
+            "label": "Job de test"
+          }
+        }
+      ],
+      "tool": true
+    }
+  ],
+  "id": "jk",
+  "name": "Jenkins",
+  "pages": [
+    {
+      "description": "Jobs Jenkins, exécutions et journaux",
+      "icon": "activity",
+      "id": "ci",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "CI"
+    },
+    {
+      "description": "Montre dans la conversation les exécutions Jenkins que l’agent trouve, avec leur journal",
+      "icon": "eye",
+      "id": "apercu",
+      "placement": {
+        "kind": "conversation"
+      },
+      "title": "Aperçu"
+    }
+  ],
+  "sections": [
+    {
+      "icon": "icons/principal.svg",
+      "id": "principal",
+      "label": "Jenkins"
+    }
+  ],
+  "setup": {
+    "welcome": "Vos jobs Jenkins : statut, exécutions, étapes et journaux. Il faut l’outil jk, relié à votre serveur Jenkins (jk auth login <adresse>)."
+  },
+  "skill": "jk",
+  "states": [
+    {
+      "description": "Jobs Jenkins du serveur relié, avec le statut et la date de leur dernière exécution.",
+      "id": "jobs",
+      "maxAge": 60,
+      "refresh": {
+        "every": 60,
+        "function": "lister-jobs"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Exécutions récentes d’un job Jenkins.",
+      "id": "executions",
+      "maxAge": 30,
+      "params": [
+        {
+          "description": "Nom complet du job Jenkins (dossier/job)",
+          "example": "equipe/api-facturation/main",
+          "id": "job"
+        }
+      ],
+      "refresh": {
+        "every": 30,
+        "function": "lister-executions"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Détail d’une exécution Jenkins : statut, cause, paramètres et étapes du pipeline.",
+      "id": "execution",
+      "maxAge": 20,
+      "params": [
+        {
+          "description": "Nom complet du job Jenkins (dossier/job)",
+          "example": "equipe/api-facturation/main",
+          "id": "job"
+        },
+        {
+          "description": "Numéro de l’exécution",
+          "example": 233,
+          "id": "numero"
+        }
+      ],
+      "refresh": {
+        "every": 20,
+        "function": "lire-execution"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Journal de console d’une exécution Jenkins (fin du journal).",
+      "id": "journal",
+      "maxAge": 15,
+      "params": [
+        {
+          "description": "Nom complet du job Jenkins (dossier/job)",
+          "example": "equipe/api-facturation/main",
+          "id": "job"
+        },
+        {
+          "description": "Numéro de l’exécution",
+          "example": 233,
+          "id": "numero"
+        }
+      ],
+      "refresh": {
+        "every": 15,
+        "function": "lire-journal"
+      },
+      "schema": {
+        "type": "object"
+      }
+    }
+  ],
+  "version": "0.1.0"
+}
