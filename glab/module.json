@@ -1,0 +1,1462 @@
+{
+  "cli": {
+    "glab": {
+      "command": "glab",
+      "install": {
+        "linux": "brew install glab",
+        "mac": "brew install glab",
+        "windows": "winget install GLab.GLab"
+      },
+      "version": ">=1.40"
+    }
+  },
+  "description": "Vos projets GitLab : dépôts, tickets, merge requests et CI, par l’outil glab du poste.",
+  "functions": [
+    {
+      "description": "Projets GitLab dont vous êtes membre, du plus récemment actif au moins actif : chemin, nom, description, branche par défaut, dernière activité, tickets ouverts, adresse.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {},
+          "name": "Trois projets",
+          "output": {
+            "projets": [
+              {
+                "brancheDefaut": "main",
+                "chemin": "equipe/portail-client",
+                "description": "Portail web des clients",
+                "etoiles": 4,
+                "majLe": "2026-12-14T16:20:00Z",
+                "nom": "portail-client",
+                "ticketsOuverts": 12,
+                "url": "https://gitlab.com/equipe/portail-client",
+                "visibilite": "private"
+              },
+              {
+                "brancheDefaut": "main",
+                "chemin": "equipe/api-facturation",
+                "description": "API de facturation et d’export comptable",
+                "etoiles": 2,
+                "majLe": "2026-12-13T09:05:00Z",
+                "nom": "api-facturation",
+                "ticketsOuverts": 5,
+                "url": "https://gitlab.com/equipe/api-facturation",
+                "visibilite": "private"
+              },
+              {
+                "brancheDefaut": "master",
+                "chemin": "outils/scripts-ci",
+                "description": "Gabarits de pipelines partagés",
+                "etoiles": 0,
+                "majLe": "2026-12-02T11:40:00Z",
+                "nom": "scripts-ci",
+                "ticketsOuverts": 0,
+                "url": "https://gitlab.com/outils/scripts-ci",
+                "visibilite": "internal"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-projets",
+      "input": {
+        "properties": {},
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "projets": {
+            "items": {
+              "properties": {
+                "brancheDefaut": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "chemin": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "etoiles": {
+                  "type": "integer"
+                },
+                "majLe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "nom": {
+                  "type": "string"
+                },
+                "ticketsOuverts": {
+                  "type": "integer"
+                },
+                "url": {
+                  "type": "string"
+                },
+                "visibilite": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "chemin",
+                "nom",
+                "url"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "projets"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "projets",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "projets"
+            ],
+            "schema": true
+          },
+          "input": {},
+          "name": "Liste mes projets"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Résumé d’un projet GitLab : merge requests ouvertes, tickets ouverts, pipelines en cours et dernier pipeline.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "projet": "equipe/portail-client"
+          },
+          "name": "Portail client",
+          "output": {
+            "dernierPipeline": {
+              "id": 4567,
+              "majLe": "2026-12-14T15:27:00Z",
+              "ref": "main",
+              "statut": "echec",
+              "url": "https://gitlab.com/equipe/portail-client/-/pipelines/4567"
+            },
+            "mrOuvertes": 2,
+            "pipelinesEnCours": 1,
+            "projet": "equipe/portail-client",
+            "ticketsOuverts": 12,
+            "url": "https://gitlab.com/equipe/portail-client"
+          }
+        },
+        {
+          "input": {
+            "projet": "equipe/api-facturation"
+          },
+          "name": "API facturation",
+          "output": {
+            "dernierPipeline": {
+              "id": 3120,
+              "majLe": "2026-12-13T09:05:00Z",
+              "ref": "main",
+              "statut": "succes",
+              "url": "https://gitlab.com/equipe/api-facturation/-/pipelines/3120"
+            },
+            "mrOuvertes": 1,
+            "pipelinesEnCours": 0,
+            "projet": "equipe/api-facturation",
+            "ticketsOuverts": 5,
+            "url": "https://gitlab.com/equipe/api-facturation"
+          }
+        }
+      ],
+      "id": "resume-projet",
+      "input": {
+        "properties": {
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "projet"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "resume-projet",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "projet"
+            ],
+            "schema": true
+          },
+          "input": {
+            "projet": "equipe/portail-client"
+          },
+          "name": "Résumé d’un projet GitLab"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Merge requests ouvertes d’un projet GitLab : titre, auteur, branches, brouillon, dernière mise à jour.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "projet": "equipe/portail-client"
+          },
+          "name": "Deux merge requests",
+          "output": {
+            "mergeRequests": [
+              {
+                "auteur": "Camille Martin",
+                "brouillon": false,
+                "cible": "main",
+                "etat": "opened",
+                "iid": 58,
+                "majLe": "2026-12-14T15:10:00Z",
+                "source": "feature/export-pdf",
+                "titre": "Export PDF des factures",
+                "url": "https://gitlab.com/equipe/portail-client/-/merge_requests/58"
+              },
+              {
+                "auteur": "Julien Robert",
+                "brouillon": true,
+                "cible": "main",
+                "etat": "opened",
+                "iid": 55,
+                "majLe": "2026-12-13T10:02:00Z",
+                "source": "fix/carte-expiree",
+                "titre": "Paiement par carte : refuser les cartes expirées",
+                "url": "https://gitlab.com/equipe/portail-client/-/merge_requests/55"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-merge-requests",
+      "input": {
+        "properties": {
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "mergeRequests"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "merge-requests",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "mergeRequests"
+            ],
+            "schema": true
+          },
+          "input": {
+            "projet": "equipe/portail-client"
+          },
+          "name": "Merge requests ouvertes d’un projet GitLab"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Une merge request GitLab : description, branches, pipeline et commentaires.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "iid": 58,
+            "projet": "equipe/portail-client"
+          },
+          "name": "Export PDF",
+          "output": {
+            "auteur": "Camille Martin",
+            "brouillon": false,
+            "cible": "main",
+            "commentaires": [
+              {
+                "auteur": "Julien Robert",
+                "date": "2026-12-14T11:00:00Z",
+                "texte": "Le gabarit est bien, il manque le numéro de TVA."
+              }
+            ],
+            "creeLe": "2026-12-10T08:30:00Z",
+            "description": "Ajoute l’export PDF des factures.\n\n- Bouton **Exporter** sur la liste\n- Gabarit PDF aux couleurs du client\n\nCorrige #138.",
+            "etat": "opened",
+            "iid": 58,
+            "majLe": "2026-12-14T15:10:00Z",
+            "pipeline": {
+              "id": 4566,
+              "statut": "en-cours"
+            },
+            "source": "feature/export-pdf",
+            "titre": "Export PDF des factures",
+            "url": "https://gitlab.com/equipe/portail-client/-/merge_requests/58"
+          }
+        }
+      ],
+      "id": "lire-merge-request",
+      "input": {
+        "properties": {
+          "iid": {
+            "type": "integer"
+          },
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "iid"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "iid"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "merge-request",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "iid"
+            ],
+            "schema": true
+          },
+          "input": {
+            "iid": 58,
+            "projet": "equipe/portail-client"
+          },
+          "name": "Une merge request GitLab"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Tickets ouverts d’un projet GitLab : titre, labels, assigné, auteur, dernière mise à jour.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "projet": "equipe/portail-client"
+          },
+          "name": "Trois tickets",
+          "output": {
+            "tickets": [
+              {
+                "assigne": "Julien Robert",
+                "auteur": "Sophie Leroy",
+                "etat": "opened",
+                "iid": 142,
+                "labels": [
+                  "bug",
+                  "priority::1"
+                ],
+                "majLe": "2026-12-14T14:30:00Z",
+                "titre": "Le paiement accepte une carte expirée",
+                "url": "https://gitlab.com/equipe/portail-client/-/issues/142"
+              },
+              {
+                "assigne": "Camille Martin",
+                "auteur": "Alexandre Dubois",
+                "etat": "opened",
+                "iid": 138,
+                "labels": [
+                  "fonctionnalité"
+                ],
+                "majLe": "2026-12-12T09:00:00Z",
+                "titre": "Exporter les factures en PDF",
+                "url": "https://gitlab.com/equipe/portail-client/-/issues/138"
+              },
+              {
+                "assigne": null,
+                "auteur": "Sophie Leroy",
+                "etat": "opened",
+                "iid": 131,
+                "labels": [
+                  "performance"
+                ],
+                "majLe": "2026-12-08T17:45:00Z",
+                "titre": "Lenteur de la page d’accueil sur mobile",
+                "url": "https://gitlab.com/equipe/portail-client/-/issues/131"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-tickets",
+      "input": {
+        "properties": {
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "tickets"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "tickets",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "tickets"
+            ],
+            "schema": true
+          },
+          "input": {
+            "projet": "equipe/portail-client"
+          },
+          "name": "Tickets ouverts d’un projet GitLab"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Un ticket GitLab : description en Markdown, labels, assigné et commentaires.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "iid": 142,
+            "projet": "equipe/portail-client"
+          },
+          "name": "Carte expirée",
+          "output": {
+            "assigne": "Julien Robert",
+            "auteur": "Sophie Leroy",
+            "commentaires": [
+              {
+                "auteur": "Sophie Leroy",
+                "date": "2026-12-14T09:12:00Z",
+                "texte": "Reproduit avec une carte expirée en 11/2026."
+              },
+              {
+                "auteur": "Julien Robert",
+                "date": "2026-12-14T14:30:00Z",
+                "texte": "Correctif en cours dans !55."
+              }
+            ],
+            "creeLe": "2026-12-14T09:00:00Z",
+            "description": "## Constat\n\nUne carte expirée est acceptée au paiement.\n\n## Étapes\n\n1. Ajouter une carte expirée en 11/2026\n2. Payer une facture\n\n**Attendu** : refus. **Obtenu** : paiement accepté.",
+            "etat": "opened",
+            "iid": 142,
+            "labels": [
+              "bug",
+              "priority::1"
+            ],
+            "majLe": "2026-12-14T14:30:00Z",
+            "titre": "Le paiement accepte une carte expirée",
+            "url": "https://gitlab.com/equipe/portail-client/-/issues/142"
+          }
+        }
+      ],
+      "id": "lire-ticket",
+      "input": {
+        "properties": {
+          "iid": {
+            "type": "integer"
+          },
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "iid"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "iid"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "ticket",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "iid"
+            ],
+            "schema": true
+          },
+          "input": {
+            "iid": 142,
+            "projet": "equipe/portail-client"
+          },
+          "name": "Un ticket GitLab"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Les 20 derniers pipelines d’un projet GitLab : statut, branche, commit, source, durée.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "projet": "equipe/portail-client"
+          },
+          "name": "Trois pipelines",
+          "output": {
+            "pipelines": [
+              {
+                "creeLe": "2026-12-14T15:20:00Z",
+                "duree": 412,
+                "id": 4567,
+                "ref": "main",
+                "sha": "9c1e2f7a",
+                "source": "push",
+                "statut": "echec",
+                "url": "https://gitlab.com/equipe/portail-client/-/pipelines/4567"
+              },
+              {
+                "creeLe": "2026-12-14T15:12:00Z",
+                "duree": null,
+                "id": 4566,
+                "ref": "feature/export-pdf",
+                "sha": "a41b7d02",
+                "source": "merge_request_event",
+                "statut": "en-cours",
+                "url": "https://gitlab.com/equipe/portail-client/-/pipelines/4566"
+              },
+              {
+                "creeLe": "2026-12-13T18:02:00Z",
+                "duree": 388,
+                "id": 4560,
+                "ref": "main",
+                "sha": "3f0e9b11",
+                "source": "push",
+                "statut": "succes",
+                "url": "https://gitlab.com/equipe/portail-client/-/pipelines/4560"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-pipelines",
+      "input": {
+        "properties": {
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "pipelines"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "pipelines",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "pipelines"
+            ],
+            "schema": true
+          },
+          "input": {
+            "projet": "equipe/portail-client"
+          },
+          "name": "Les 20 derniers pipelines d’un projet GitLab"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Un pipeline GitLab et ses jobs : étape, statut et durée de chaque job.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "id": 4567,
+            "projet": "equipe/portail-client"
+          },
+          "name": "Pipeline en échec",
+          "output": {
+            "creeLe": "2026-12-14T15:20:00Z",
+            "duree": 412,
+            "id": 4567,
+            "jobs": [
+              {
+                "duree": 34,
+                "etape": "preparation",
+                "id": 8908,
+                "nom": "installer",
+                "statut": "succes",
+                "url": "https://gitlab.com/equipe/portail-client/-/jobs/8908"
+              },
+              {
+                "duree": 52,
+                "etape": "verification",
+                "id": 8909,
+                "nom": "lint",
+                "statut": "succes",
+                "url": "https://gitlab.com/equipe/portail-client/-/jobs/8909"
+              },
+              {
+                "duree": 187,
+                "etape": "verification",
+                "id": 8910,
+                "nom": "tests",
+                "statut": "echec",
+                "url": "https://gitlab.com/equipe/portail-client/-/jobs/8910"
+              },
+              {
+                "duree": null,
+                "etape": "deploiement",
+                "id": 8911,
+                "nom": "deployer-recette",
+                "statut": "ignore",
+                "url": "https://gitlab.com/equipe/portail-client/-/jobs/8911"
+              }
+            ],
+            "ref": "main",
+            "sha": "9c1e2f7a",
+            "statut": "echec",
+            "url": "https://gitlab.com/equipe/portail-client/-/pipelines/4567"
+          }
+        }
+      ],
+      "id": "lire-pipeline",
+      "input": {
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "id"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "jobs"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "pipeline",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "jobs"
+            ],
+            "schema": true
+          },
+          "input": {
+            "id": 4567,
+            "projet": "equipe/portail-client"
+          },
+          "name": "Un pipeline GitLab et ses jobs"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Journal d’un job GitLab (fin du journal, 200 Ko au plus, sans couleurs).",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "job": 8910,
+            "projet": "equipe/portail-client"
+          },
+          "name": "Tests en échec",
+          "output": {
+            "job": 8910,
+            "nom": "tests",
+            "statut": "echec",
+            "texte": "Running with gitlab-runner 17.6.0 (3a2f1c9e)\n  on runner-docker-02 xK9pQ2sL, system ID: s_7b1e4f0d2c\nPreparing the \"docker\" executor\nUsing docker image node:22-alpine ...\nGetting source from Git repository\nFetching changes with git depth set to 20...\nChecking out 9c1e2f7a as detached HEAD (ref is main)...\nExecuting \"step_script\" stage of the job script\n$ npm ci\nadded 812 packages in 21s\n$ npm run test -- --reporter=dot\n> portail-client@3.4.0 test\n> vitest run --reporter=dot\n ✓ src/factures/export.test.ts (12 tests) 214ms\n ✓ src/auth/session.test.ts (8 tests) 98ms\n ❯ src/paiement/carte.test.ts (6 tests | 1 failed) 312ms\n   × refuse une carte expirée 41ms\n     → expected 'accepted' to be 'refused'\nFAIL  src/paiement/carte.test.ts > refuse une carte expirée\nAssertionError: expected 'accepted' to be 'refused'\n  at src/paiement/carte.test.ts:58:31\n Test Files  1 failed | 41 passed (42)\n      Tests  1 failed | 318 passed (319)\nERROR: Job failed: exit code 1",
+            "tronque": false
+          }
+        }
+      ],
+      "id": "lire-journal-job",
+      "input": {
+        "properties": {
+          "job": {
+            "type": "integer"
+          },
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "job"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "texte"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "journal-job",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "texte"
+            ],
+            "schema": true
+          },
+          "input": {
+            "job": 8910,
+            "projet": "equipe/portail-client"
+          },
+          "name": "Journal d’un job GitLab (fin du journal, 200 Ko au plus, san"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Branches d’un projet GitLab : défaut, protégée, dernier commit, auteur, date.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "projet": "equipe/portail-client"
+          },
+          "name": "Trois branches",
+          "output": {
+            "branches": [
+              {
+                "auteur": "Camille Martin",
+                "date": "2026-12-14T15:18:00Z",
+                "defaut": true,
+                "dernierCommit": "Corrige le calcul de TVA",
+                "nom": "main",
+                "protegee": true
+              },
+              {
+                "auteur": "Camille Martin",
+                "date": "2026-12-14T15:10:00Z",
+                "defaut": false,
+                "dernierCommit": "Ajoute le gabarit PDF",
+                "nom": "feature/export-pdf",
+                "protegee": false
+              },
+              {
+                "auteur": "Julien Robert",
+                "date": "2026-12-13T10:00:00Z",
+                "defaut": false,
+                "dernierCommit": "Refuse les cartes expirées",
+                "nom": "fix/carte-expiree",
+                "protegee": false
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-branches",
+      "input": {
+        "properties": {
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "branches"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "branches",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "branches"
+            ],
+            "schema": true
+          },
+          "input": {
+            "projet": "equipe/portail-client"
+          },
+          "name": "Branches d’un projet GitLab"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Fichiers et dossiers d’un dossier du dépôt GitLab, dossiers d’abord.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "chemin": "",
+            "projet": "equipe/portail-client",
+            "ref": ""
+          },
+          "name": "Racine",
+          "output": {
+            "chemin": "",
+            "fichiers": [
+              {
+                "chemin": ".gitlab",
+                "nom": ".gitlab",
+                "type": "dossier"
+              },
+              {
+                "chemin": "src",
+                "nom": "src",
+                "type": "dossier"
+              },
+              {
+                "chemin": "tests",
+                "nom": "tests",
+                "type": "dossier"
+              },
+              {
+                "chemin": ".gitlab-ci.yml",
+                "nom": ".gitlab-ci.yml",
+                "type": "fichier"
+              },
+              {
+                "chemin": "package.json",
+                "nom": "package.json",
+                "type": "fichier"
+              },
+              {
+                "chemin": "README.md",
+                "nom": "README.md",
+                "type": "fichier"
+              }
+            ],
+            "ref": null
+          }
+        },
+        {
+          "input": {
+            "chemin": "src",
+            "projet": "equipe/portail-client",
+            "ref": ""
+          },
+          "name": "Dossier src",
+          "output": {
+            "chemin": "src",
+            "fichiers": [
+              {
+                "chemin": "src/auth",
+                "nom": "auth",
+                "type": "dossier"
+              },
+              {
+                "chemin": "src/factures",
+                "nom": "factures",
+                "type": "dossier"
+              },
+              {
+                "chemin": "src/paiement",
+                "nom": "paiement",
+                "type": "dossier"
+              },
+              {
+                "chemin": "src/main.ts",
+                "nom": "main.ts",
+                "type": "fichier"
+              }
+            ],
+            "ref": null
+          }
+        }
+      ],
+      "id": "lister-fichiers",
+      "input": {
+        "properties": {
+          "chemin": {
+            "type": "string"
+          },
+          "projet": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "fichiers"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "fichiers",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "fichiers"
+            ],
+            "schema": true
+          },
+          "input": {
+            "chemin": "",
+            "projet": "equipe/portail-client",
+            "ref": ""
+          },
+          "name": "Fichiers et dossiers d’un dossier du dépôt GitLab, dossiers "
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Contenu d’un fichier du dépôt GitLab (texte ; un fichier binaire est signalé sans contenu).",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "chemin": "README.md",
+            "projet": "equipe/portail-client",
+            "ref": ""
+          },
+          "name": "README",
+          "output": {
+            "binaire": false,
+            "chemin": "README.md",
+            "contenu": "# portail-client\n\nPortail web des clients : factures, paiements et suivi des commandes.\n\n## Démarrer\n\n```bash\nnpm ci\nnpm run dev\n```\n\n## Tests\n\n`npm run test` lance les tests avec Vitest.\n",
+            "ref": null,
+            "taille": 188
+          }
+        }
+      ],
+      "id": "lire-fichier",
+      "input": {
+        "properties": {
+          "chemin": {
+            "type": "string"
+          },
+          "projet": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "chemin"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "contenu"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "fichier",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "contenu"
+            ],
+            "schema": true
+          },
+          "input": {
+            "chemin": "README.md",
+            "projet": "equipe/portail-client",
+            "ref": ""
+          },
+          "name": "Contenu d’un fichier du dépôt GitLab (texte ; un fichier bin"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Les 30 derniers commits d’une branche GitLab.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "projet": "equipe/portail-client",
+            "ref": ""
+          },
+          "name": "Commits de main",
+          "output": {
+            "commits": [
+              {
+                "auteur": "Camille Martin",
+                "date": "2026-12-14T15:18:00Z",
+                "sha": "9c1e2f7a",
+                "titre": "Corrige le calcul de TVA",
+                "url": "https://gitlab.com/equipe/portail-client/-/commit/9c1e2f7a"
+              },
+              {
+                "auteur": "Julien Robert",
+                "date": "2026-12-13T17:55:00Z",
+                "sha": "3f0e9b11",
+                "titre": "Met à jour Vitest",
+                "url": "https://gitlab.com/equipe/portail-client/-/commit/3f0e9b11"
+              },
+              {
+                "auteur": "Sophie Leroy",
+                "date": "2026-12-12T11:20:00Z",
+                "sha": "77ad0c4e",
+                "titre": "Ajoute la page Mes commandes",
+                "url": "https://gitlab.com/equipe/portail-client/-/commit/77ad0c4e"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-commits",
+      "input": {
+        "properties": {
+          "projet": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "commits"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "commits",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "commits"
+            ],
+            "schema": true
+          },
+          "input": {
+            "projet": "equipe/portail-client",
+            "ref": ""
+          },
+          "name": "Les 30 derniers commits d’une branche GitLab."
+        }
+      ],
+      "tool": true
+    }
+  ],
+  "id": "glab",
+  "name": "GitLab",
+  "pages": [
+    {
+      "description": "Projets GitLab : fichiers, branches, commits et merge requests",
+      "icon": "folder-git-2",
+      "id": "depots",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Dépôts"
+    },
+    {
+      "description": "Tickets ouverts d’un projet GitLab",
+      "icon": "circle-dot",
+      "id": "tickets",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Tickets"
+    },
+    {
+      "description": "Pipelines d’un projet GitLab, leurs jobs et leurs journaux",
+      "icon": "workflow",
+      "id": "ci",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "CI"
+    },
+    {
+      "description": "Montre dans la conversation les tickets, merge requests, pipelines et fichiers GitLab que l’agent trouve",
+      "icon": "eye",
+      "id": "apercu",
+      "placement": {
+        "kind": "conversation"
+      },
+      "title": "Aperçu"
+    }
+  ],
+  "sections": [
+    {
+      "icon": "icons/principal.svg",
+      "id": "principal",
+      "label": "GitLab"
+    }
+  ],
+  "setup": {
+    "welcome": "Vos projets GitLab : fichiers, branches, merge requests, tickets et CI. Il faut l’outil glab, relié à votre compte (glab auth login)."
+  },
+  "skill": "glab",
+  "states": [
+    {
+      "description": "Projets GitLab dont vous êtes membre, du plus récemment actif au moins actif.",
+      "id": "projets",
+      "maxAge": 900,
+      "refresh": {
+        "every": 900,
+        "function": "lister-projets"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Résumé d’un projet GitLab pour une carte : merge requests et tickets ouverts, pipelines en cours, dernier pipeline.",
+      "id": "resume-projet",
+      "maxAge": 120,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        }
+      ],
+      "refresh": {
+        "every": 120,
+        "function": "resume-projet"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Merge requests ouvertes d’un projet GitLab.",
+      "id": "merge-requests",
+      "maxAge": 300,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        }
+      ],
+      "refresh": {
+        "every": 300,
+        "function": "lister-merge-requests"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Une merge request GitLab avec description et commentaires.",
+      "id": "merge-request",
+      "maxAge": 120,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        },
+        {
+          "description": "Numéro de la merge request dans le projet",
+          "example": 58,
+          "id": "iid"
+        }
+      ],
+      "refresh": {
+        "every": 120,
+        "function": "lire-merge-request"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Tickets ouverts d’un projet GitLab.",
+      "id": "tickets",
+      "maxAge": 300,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        }
+      ],
+      "refresh": {
+        "every": 300,
+        "function": "lister-tickets"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Un ticket GitLab avec description et commentaires.",
+      "id": "ticket",
+      "maxAge": 120,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        },
+        {
+          "description": "Numéro du ticket dans le projet",
+          "example": 142,
+          "id": "iid"
+        }
+      ],
+      "refresh": {
+        "every": 120,
+        "function": "lire-ticket"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Les 20 derniers pipelines d’un projet GitLab.",
+      "id": "pipelines",
+      "maxAge": 60,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        }
+      ],
+      "refresh": {
+        "every": 60,
+        "function": "lister-pipelines"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Un pipeline GitLab et ses jobs.",
+      "id": "pipeline",
+      "maxAge": 30,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        },
+        {
+          "description": "Identifiant du pipeline",
+          "example": 4567,
+          "id": "id"
+        }
+      ],
+      "refresh": {
+        "every": 60,
+        "function": "lire-pipeline"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Journal d’un job GitLab.",
+      "id": "journal-job",
+      "maxAge": 20,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        },
+        {
+          "description": "Identifiant du job",
+          "example": 8910,
+          "id": "job"
+        }
+      ],
+      "refresh": {
+        "every": 60,
+        "function": "lire-journal-job"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Branches d’un projet GitLab.",
+      "id": "branches",
+      "maxAge": 300,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        }
+      ],
+      "refresh": {
+        "every": 300,
+        "function": "lister-branches"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Contenu d’un dossier du dépôt GitLab.",
+      "id": "fichiers",
+      "maxAge": 600,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        },
+        {
+          "description": "Branche, étiquette ou commit ; vide pour la branche par défaut",
+          "example": "main",
+          "id": "ref"
+        },
+        {
+          "description": "Chemin du dossier ou du fichier dans le dépôt ; vide pour la racine",
+          "example": "src",
+          "id": "chemin"
+        }
+      ],
+      "refresh": {
+        "every": 600,
+        "function": "lister-fichiers"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Un fichier du dépôt GitLab.",
+      "id": "fichier",
+      "maxAge": 600,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        },
+        {
+          "description": "Branche, étiquette ou commit ; vide pour la branche par défaut",
+          "example": "main",
+          "id": "ref"
+        },
+        {
+          "description": "Chemin du fichier dans le dépôt",
+          "example": "README.md",
+          "id": "chemin"
+        }
+      ],
+      "refresh": {
+        "every": 600,
+        "function": "lire-fichier"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Derniers commits d’une branche GitLab.",
+      "id": "commits",
+      "maxAge": 300,
+      "params": [
+        {
+          "description": "Chemin du projet GitLab (groupe/projet)",
+          "example": "equipe/portail-client",
+          "id": "projet"
+        },
+        {
+          "description": "Branche, étiquette ou commit ; vide pour la branche par défaut",
+          "example": "main",
+          "id": "ref"
+        }
+      ],
+      "refresh": {
+        "every": 300,
+        "function": "lister-commits"
+      },
+      "schema": {
+        "type": "object"
+      }
+    }
+  ],
+  "version": "0.1.0"
+}
