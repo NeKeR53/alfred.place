@@ -1,0 +1,1322 @@
+{
+  "cli": {
+    "atls": {
+      "command": "atls",
+      "install": {
+        "linux": "uv tool install atls",
+        "mac": "uv tool install atls",
+        "windows": "uv tool install atls"
+      },
+      "version": ">=0.4"
+    }
+  },
+  "description": "Jira, Confluence et Bitbucket (Server/DC) par l’outil atls du poste : tickets, documentation et dépôts.",
+  "functions": [
+    {
+      "description": "Tickets Jira d’un filtre JQL, 100 au plus : clé, titre, statut, type, priorité, assigné.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "jql": "project = \"PORTAIL\" AND resolution = Unresolved ORDER BY updated DESC"
+          },
+          "name": "Tickets ouverts du portail",
+          "output": {
+            "tickets": [
+              {
+                "assigne": "Julien Robert",
+                "categorie": "en-cours",
+                "cle": "PORTAIL-42",
+                "majLe": "2026-12-14T14:30:00.000+0100",
+                "priorite": "Haute",
+                "projet": "PORTAIL",
+                "rapporteur": "Sophie Leroy",
+                "statut": "En cours",
+                "titre": "Le paiement accepte une carte expirée",
+                "type": "Bug",
+                "url": "https://jira.exemple.fr/browse/PORTAIL-42"
+              },
+              {
+                "assigne": "Camille Martin",
+                "categorie": "en-cours",
+                "cle": "PORTAIL-39",
+                "majLe": "2026-12-14T11:05:00.000+0100",
+                "priorite": "Moyenne",
+                "projet": "PORTAIL",
+                "rapporteur": "Alexandre Dubois",
+                "statut": "En revue",
+                "titre": "Exporter les factures en PDF",
+                "type": "Story",
+                "url": "https://jira.exemple.fr/browse/PORTAIL-39"
+              },
+              {
+                "assigne": null,
+                "categorie": "a-faire",
+                "cle": "PORTAIL-37",
+                "majLe": "2026-12-12T17:45:00.000+0100",
+                "priorite": "Moyenne",
+                "projet": "PORTAIL",
+                "rapporteur": "Sophie Leroy",
+                "statut": "À faire",
+                "titre": "Lenteur de la page d’accueil sur mobile",
+                "type": "Bug",
+                "url": "https://jira.exemple.fr/browse/PORTAIL-37"
+              },
+              {
+                "assigne": "Julien Robert",
+                "categorie": "a-faire",
+                "cle": "PORTAIL-31",
+                "majLe": "2026-12-08T09:20:00.000+0100",
+                "priorite": "Basse",
+                "projet": "PORTAIL",
+                "rapporteur": "Alexandre Dubois",
+                "statut": "À faire",
+                "titre": "Ajouter la double authentification",
+                "type": "Story",
+                "url": "https://jira.exemple.fr/browse/PORTAIL-31"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-tickets",
+      "input": {
+        "properties": {
+          "jql": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "jql"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "tickets"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "tickets",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "tickets"
+            ],
+            "schema": true
+          },
+          "input": {
+            "jql": "project = \"PORTAIL\" AND resolution = Unresolved ORDER BY updated DESC"
+          },
+          "name": "Tickets Jira d’un filtre JQL"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Un ticket Jira : description en Markdown, statut, personnes et commentaires.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "cle": "PORTAIL-42"
+          },
+          "name": "Carte expirée",
+          "output": {
+            "assigne": "Julien Robert",
+            "categorie": "en-cours",
+            "cle": "PORTAIL-42",
+            "commentaires": [
+              {
+                "auteur": "Sophie Leroy",
+                "date": "2026-12-14T09:12:00.000+0100",
+                "texte": "Reproduit en recette."
+              },
+              {
+                "auteur": "Julien Robert",
+                "date": "2026-12-14T14:30:00.000+0100",
+                "texte": "Correctif proposé dans la pull request 15."
+              }
+            ],
+            "creeLe": "2026-12-14T09:00:00.000+0100",
+            "description": "## Constat\n\nUne carte expirée est acceptée au paiement.\n\n## Étapes\n\n1. Ajouter une carte expirée en 11/2026\n2. Payer une facture\n\n**Attendu** : refus.",
+            "majLe": "2026-12-14T14:30:00.000+0100",
+            "priorite": "Haute",
+            "projet": "PORTAIL",
+            "rapporteur": "Sophie Leroy",
+            "statut": "En cours",
+            "titre": "Le paiement accepte une carte expirée",
+            "type": "Bug",
+            "url": "https://jira.exemple.fr/browse/PORTAIL-42"
+          }
+        },
+        {
+          "input": {
+            "cle": "PORTAIL-39"
+          },
+          "name": "Export PDF",
+          "output": {
+            "assigne": "Camille Martin",
+            "categorie": "en-cours",
+            "cle": "PORTAIL-39",
+            "commentaires": [],
+            "creeLe": "2026-12-01T10:00:00.000+0100",
+            "description": "En tant que client, je veux télécharger mes factures en PDF.",
+            "majLe": "2026-12-14T11:05:00.000+0100",
+            "priorite": "Moyenne",
+            "projet": "PORTAIL",
+            "rapporteur": "Alexandre Dubois",
+            "statut": "En revue",
+            "titre": "Exporter les factures en PDF",
+            "type": "Story",
+            "url": "https://jira.exemple.fr/browse/PORTAIL-39"
+          }
+        }
+      ],
+      "id": "lire-ticket",
+      "input": {
+        "properties": {
+          "cle": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cle"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "cle"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "ticket",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "cle"
+            ],
+            "schema": true
+          },
+          "input": {
+            "cle": "PORTAIL-42"
+          },
+          "name": "Un ticket Jira"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Pages Confluence d’une recherche CQL, 50 au plus : titre, espace, auteur, date, extrait.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "cql": "space = \"PORT\" AND type = page ORDER BY lastmodified DESC"
+          },
+          "name": "Pages de l’espace PORT",
+          "output": {
+            "pages": [
+              {
+                "auteur": "Camille Martin",
+                "espace": "PORT",
+                "extrait": "Le portail est une application web qui parle à l’API de facturation et au service de paiement.",
+                "id": "123456",
+                "majLe": "2026-12-13T16:00:00.000+01:00",
+                "titre": "Architecture du portail client",
+                "url": "https://wiki.exemple.fr/pages/viewpage.action?pageId=123456"
+              },
+              {
+                "auteur": "Julien Robert",
+                "espace": "PORT",
+                "extrait": "Chaque mise en production passe par la recette, puis par une validation du responsable.",
+                "id": "123470",
+                "majLe": "2026-12-10T10:30:00.000+01:00",
+                "titre": "Procédure de mise en production",
+                "url": "https://wiki.exemple.fr/pages/viewpage.action?pageId=123470"
+              },
+              {
+                "auteur": "Sophie Leroy",
+                "espace": "PORT",
+                "extrait": "Livré : export CSV, nouveau tunnel de paiement. Reporté : export PDF.",
+                "id": "123502",
+                "majLe": "2026-12-06T17:15:00.000+01:00",
+                "titre": "Compte rendu – revue de sprint 24",
+                "url": "https://wiki.exemple.fr/pages/viewpage.action?pageId=123502"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "chercher-pages",
+      "input": {
+        "properties": {
+          "cql": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cql"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "pages"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "pages",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "pages"
+            ],
+            "schema": true
+          },
+          "input": {
+            "cql": "space = \"PORT\" AND type = page ORDER BY lastmodified DESC"
+          },
+          "name": "Pages Confluence d’une recherche CQL"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Une page Confluence en Markdown : titre, espace, version, auteur, contenu.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "id": "123456"
+          },
+          "name": "Architecture",
+          "output": {
+            "auteur": "Camille Martin",
+            "contenu": "# Architecture du portail client\n\nLe portail est une application web (TypeScript) qui parle à deux services :\n\n- **API de facturation** : factures, avoirs, exports comptables ;\n- **Service de paiement** : cartes et prélèvements.\n\n## Déploiement\n\n| Environnement | Adresse | Déploiement |\n|---|---|---|\n| Recette | recette.portail.exemple.fr | à chaque fusion sur `main` |\n| Production | portail.exemple.fr | manuel, le mardi |\n\n## Points d’attention\n\n1. Les cartes expirées doivent être refusées côté serveur (PORTAIL-42).\n2. L’export PDF reprend le gabarit de l’API de facturation.\n",
+            "espace": "PORT",
+            "id": "123456",
+            "majLe": "2026-12-13T16:00:00.000+01:00",
+            "titre": "Architecture du portail client",
+            "url": "https://wiki.exemple.fr/pages/viewpage.action?pageId=123456",
+            "version": 12
+          }
+        }
+      ],
+      "id": "lire-page",
+      "input": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "contenu"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "page",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "contenu"
+            ],
+            "schema": true
+          },
+          "input": {
+            "id": "123456"
+          },
+          "name": "Une page Confluence en Markdown"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Espaces Confluence visibles : clé, nom, adresse.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {},
+          "name": "Trois espaces",
+          "output": {
+            "espaces": [
+              {
+                "cle": "PORT",
+                "nom": "Portail client",
+                "url": "https://wiki.exemple.fr/display/PORT"
+              },
+              {
+                "cle": "FACT",
+                "nom": "Facturation",
+                "url": "https://wiki.exemple.fr/display/FACT"
+              },
+              {
+                "cle": "EQUIPE",
+                "nom": "Vie de l’équipe",
+                "url": "https://wiki.exemple.fr/display/EQUIPE"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-espaces",
+      "input": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "espaces"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "espaces",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "espaces"
+            ],
+            "schema": true
+          },
+          "input": {},
+          "name": "Espaces Confluence visibles"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Dépôts Bitbucket d’un projet (ou de tous) : clé PROJET/dépôt, nom, branche par défaut.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "projet": ""
+          },
+          "name": "Dépôts du projet PORT",
+          "output": {
+            "depots": [
+              {
+                "brancheDefaut": "main",
+                "cle": "PORT/portail-client",
+                "nom": "portail-client",
+                "projet": "PORT",
+                "url": "https://git.exemple.fr/projects/PORT/repos/portail-client/browse"
+              },
+              {
+                "brancheDefaut": "main",
+                "cle": "PORT/portail-mobile",
+                "nom": "portail-mobile",
+                "projet": "PORT",
+                "url": "https://git.exemple.fr/projects/PORT/repos/portail-mobile/browse"
+              },
+              {
+                "brancheDefaut": "develop",
+                "cle": "FACT/api-facturation",
+                "nom": "api-facturation",
+                "projet": "FACT",
+                "url": "https://git.exemple.fr/projects/FACT/repos/api-facturation/browse"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-depots",
+      "input": {
+        "properties": {
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "depots"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "depots",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "depots"
+            ],
+            "schema": true
+          },
+          "input": {
+            "projet": ""
+          },
+          "name": "Dépôts Bitbucket d’un projet (ou de tous)"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Pull requests ouvertes d’un dépôt Bitbucket : titre, auteur, branches, relecteurs.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "depot": "portail-client",
+            "projet": "PORT"
+          },
+          "name": "Deux pull requests",
+          "output": {
+            "pullRequests": [
+              {
+                "auteur": "Camille Martin",
+                "cible": "main",
+                "etat": "open",
+                "id": 17,
+                "majLe": "2026-12-14T15:10:00Z",
+                "relecteurs": [
+                  {
+                    "approuve": true,
+                    "nom": "Julien Robert"
+                  },
+                  {
+                    "approuve": false,
+                    "nom": "Sophie Leroy"
+                  }
+                ],
+                "source": "feature/PORTAIL-39-export-pdf",
+                "titre": "PORTAIL-39 Export PDF des factures",
+                "url": "https://git.exemple.fr/projects/PORT/repos/portail-client/pull-requests/17"
+              },
+              {
+                "auteur": "Julien Robert",
+                "cible": "main",
+                "etat": "open",
+                "id": 15,
+                "majLe": "2026-12-13T10:02:00Z",
+                "relecteurs": [
+                  {
+                    "approuve": false,
+                    "nom": "Camille Martin"
+                  }
+                ],
+                "source": "bugfix/PORTAIL-42-carte-expiree",
+                "titre": "PORTAIL-42 Refuser les cartes expirées",
+                "url": "https://git.exemple.fr/projects/PORT/repos/portail-client/pull-requests/15"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-pull-requests",
+      "input": {
+        "properties": {
+          "depot": {
+            "type": "string"
+          },
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "depot"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "pullRequests"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "pull-requests",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "pullRequests"
+            ],
+            "schema": true
+          },
+          "input": {
+            "depot": "portail-client",
+            "projet": "PORT"
+          },
+          "name": "Pull requests ouvertes d’un dépôt Bitbucket"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Une pull request Bitbucket : description, relecteurs et commentaires.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "depot": "portail-client",
+            "id": 17,
+            "projet": "PORT"
+          },
+          "name": "Export PDF",
+          "output": {
+            "auteur": "Camille Martin",
+            "cible": "main",
+            "commentaires": [
+              {
+                "auteur": "Julien Robert",
+                "date": "2026-12-14T11:00:00Z",
+                "texte": "Il manque le numéro de TVA dans le pied de page."
+              }
+            ],
+            "creeLe": "2026-12-10T08:30:00Z",
+            "description": "Ajoute l’export PDF des factures.\n\n- Bouton **Exporter**\n- Gabarit aux couleurs du client",
+            "etat": "open",
+            "id": 17,
+            "majLe": "2026-12-14T15:10:00Z",
+            "relecteurs": [
+              {
+                "approuve": true,
+                "nom": "Julien Robert"
+              },
+              {
+                "approuve": false,
+                "nom": "Sophie Leroy"
+              }
+            ],
+            "source": "feature/PORTAIL-39-export-pdf",
+            "titre": "PORTAIL-39 Export PDF des factures",
+            "url": "https://git.exemple.fr/projects/PORT/repos/portail-client/pull-requests/17"
+          }
+        }
+      ],
+      "id": "lire-pull-request",
+      "input": {
+        "properties": {
+          "depot": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "depot",
+          "id"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "pull-request",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "id"
+            ],
+            "schema": true
+          },
+          "input": {
+            "depot": "portail-client",
+            "id": 17,
+            "projet": "PORT"
+          },
+          "name": "Une pull request Bitbucket"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Branches d’un dépôt Bitbucket : défaut, dernier commit, auteur, date.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "depot": "portail-client",
+            "projet": "PORT"
+          },
+          "name": "Trois branches",
+          "output": {
+            "branches": [
+              {
+                "auteur": "Camille Martin",
+                "commit": "9c1e2f7a4b",
+                "date": "2026-12-14T15:18:00Z",
+                "defaut": true,
+                "message": "Corrige le calcul de TVA",
+                "nom": "main"
+              },
+              {
+                "auteur": "Camille Martin",
+                "commit": "a41b7d02c3",
+                "date": "2026-12-14T15:10:00Z",
+                "defaut": false,
+                "message": "Ajoute le gabarit PDF",
+                "nom": "feature/PORTAIL-39-export-pdf"
+              },
+              {
+                "auteur": "Julien Robert",
+                "commit": "e52c90d1f0",
+                "date": "2026-12-13T10:00:00Z",
+                "defaut": false,
+                "message": "Refuse les cartes expirées",
+                "nom": "bugfix/PORTAIL-42-carte-expiree"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-branches",
+      "input": {
+        "properties": {
+          "depot": {
+            "type": "string"
+          },
+          "projet": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "depot"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "branches"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "branches",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "branches"
+            ],
+            "schema": true
+          },
+          "input": {
+            "depot": "portail-client",
+            "projet": "PORT"
+          },
+          "name": "Branches d’un dépôt Bitbucket"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Contenu d’un dossier d’un dépôt Bitbucket : dossiers d’abord, puis fichiers.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "chemin": "",
+            "depot": "portail-client",
+            "projet": "PORT",
+            "ref": ""
+          },
+          "name": "Racine",
+          "output": {
+            "chemin": "",
+            "elements": [
+              {
+                "chemin": "src",
+                "nom": "src",
+                "taille": null,
+                "type": "dossier"
+              },
+              {
+                "chemin": "tests",
+                "nom": "tests",
+                "taille": null,
+                "type": "dossier"
+              },
+              {
+                "chemin": "Jenkinsfile",
+                "nom": "Jenkinsfile",
+                "taille": 1840,
+                "type": "fichier"
+              },
+              {
+                "chemin": "package.json",
+                "nom": "package.json",
+                "taille": 1312,
+                "type": "fichier"
+              },
+              {
+                "chemin": "README.md",
+                "nom": "README.md",
+                "taille": 133,
+                "type": "fichier"
+              }
+            ],
+            "ref": null
+          }
+        }
+      ],
+      "id": "lister-fichiers",
+      "input": {
+        "properties": {
+          "chemin": {
+            "type": "string"
+          },
+          "depot": {
+            "type": "string"
+          },
+          "projet": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "depot"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "elements"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "fichiers",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "elements"
+            ],
+            "schema": true
+          },
+          "input": {
+            "chemin": "",
+            "depot": "portail-client",
+            "projet": "PORT",
+            "ref": ""
+          },
+          "name": "Contenu d’un dossier d’un dépôt Bitbucket"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Contenu d’un fichier d’un dépôt Bitbucket (texte ; un binaire est signalé sans contenu).",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "chemin": "README.md",
+            "depot": "portail-client",
+            "projet": "PORT",
+            "ref": ""
+          },
+          "name": "README",
+          "output": {
+            "binaire": false,
+            "chemin": "README.md",
+            "contenu": "# portail-client\n\nPortail web des clients : factures, paiements et suivi des commandes.\n\n## Démarrer\n\n```bash\nnpm ci\nnpm run dev\n```\n",
+            "ref": null,
+            "taille": 133
+          }
+        }
+      ],
+      "id": "lire-fichier",
+      "input": {
+        "properties": {
+          "chemin": {
+            "type": "string"
+          },
+          "depot": {
+            "type": "string"
+          },
+          "projet": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "depot",
+          "chemin"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "contenu"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "fichier",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "contenu"
+            ],
+            "schema": true
+          },
+          "input": {
+            "chemin": "README.md",
+            "depot": "portail-client",
+            "projet": "PORT",
+            "ref": ""
+          },
+          "name": "Contenu d’un fichier d’un dépôt Bitbucket (texte ; un binair"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Les derniers commits d’une branche d’un dépôt Bitbucket.",
+      "effect": "read",
+      "examples": [
+        {
+          "input": {
+            "depot": "portail-client",
+            "projet": "PORT",
+            "ref": ""
+          },
+          "name": "Commits de main",
+          "output": {
+            "commits": [
+              {
+                "auteur": "Camille Martin",
+                "court": "9c1e2f7a4b",
+                "date": "2026-12-14T15:18:00Z",
+                "id": "9c1e2f7a4b8d",
+                "message": "Corrige le calcul de TVA"
+              },
+              {
+                "auteur": "Julien Robert",
+                "court": "3f0e9b11aa",
+                "date": "2026-12-13T17:55:00Z",
+                "id": "3f0e9b11aa02",
+                "message": "Met à jour les dépendances"
+              }
+            ]
+          }
+        }
+      ],
+      "id": "lister-commits",
+      "input": {
+        "properties": {
+          "depot": {
+            "type": "string"
+          },
+          "projet": {
+            "type": "string"
+          },
+          "ref": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "projet",
+          "depot"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "required": [
+          "commits"
+        ],
+        "type": "object"
+      },
+      "runtime": "python",
+      "state": "commits",
+      "tests": [
+        {
+          "expect": {
+            "has": [
+              "commits"
+            ],
+            "schema": true
+          },
+          "input": {
+            "depot": "portail-client",
+            "projet": "PORT",
+            "ref": ""
+          },
+          "name": "Les derniers commits d’une branche d’un dépôt Bitbucket."
+        }
+      ],
+      "tool": true
+    }
+  ],
+  "id": "atls",
+  "name": "Atlassian",
+  "pages": [
+    {
+      "description": "Tickets Jira, par filtre",
+      "icon": "ticket",
+      "id": "tickets",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Tickets"
+    },
+    {
+      "description": "Pages Confluence : récentes, d’un espace ou d’une recherche",
+      "icon": "book-open",
+      "id": "documentation",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Documentation"
+    },
+    {
+      "description": "Dépôts Bitbucket : fichiers, branches, commits et pull requests",
+      "icon": "folder-git-2",
+      "id": "depots",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Dépôts"
+    },
+    {
+      "description": "Montre dans la conversation les tickets Jira, pages Confluence et pull requests que l’agent trouve",
+      "icon": "eye",
+      "id": "apercu",
+      "placement": {
+        "kind": "conversation"
+      },
+      "title": "Aperçu"
+    }
+  ],
+  "sections": [
+    {
+      "icon": "icons/principal.svg",
+      "id": "principal",
+      "label": "Atlassian"
+    }
+  ],
+  "setup": {
+    "welcome": "Vos tickets Jira, votre documentation Confluence et vos dépôts Bitbucket. Il faut l’outil atls, relié à vos serveurs (atls setup)."
+  },
+  "skill": "atls",
+  "states": [
+    {
+      "description": "Tickets Jira d’un filtre JQL.",
+      "id": "tickets",
+      "maxAge": 300,
+      "params": [
+        {
+          "description": "Filtre JQL des tickets",
+          "example": "project = \"PORTAIL\" AND resolution = Unresolved ORDER BY updated DESC",
+          "id": "jql"
+        }
+      ],
+      "refresh": {
+        "every": 300,
+        "function": "lister-tickets"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Un ticket Jira avec description et commentaires.",
+      "id": "ticket",
+      "maxAge": 120,
+      "params": [
+        {
+          "description": "Clé du ticket Jira",
+          "example": "PORTAIL-42",
+          "id": "cle"
+        }
+      ],
+      "refresh": {
+        "every": 120,
+        "function": "lire-ticket"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Pages Confluence d’une recherche CQL.",
+      "id": "pages",
+      "maxAge": 600,
+      "params": [
+        {
+          "description": "Recherche CQL des pages",
+          "example": "space = \"PORT\" AND type = page ORDER BY lastmodified DESC",
+          "id": "cql"
+        }
+      ],
+      "refresh": {
+        "every": 600,
+        "function": "chercher-pages"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Une page Confluence en Markdown.",
+      "id": "page",
+      "maxAge": 600,
+      "params": [
+        {
+          "description": "Identifiant de la page Confluence",
+          "example": "123456",
+          "id": "id"
+        }
+      ],
+      "refresh": {
+        "every": 600,
+        "function": "lire-page"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Espaces Confluence visibles.",
+      "id": "espaces",
+      "maxAge": 3600,
+      "refresh": {
+        "every": 3600,
+        "function": "lister-espaces"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Dépôts Bitbucket d’un projet, ou de tous.",
+      "id": "depots",
+      "maxAge": 900,
+      "params": [
+        {
+          "description": "Clé du projet Bitbucket ; vide pour tous les projets",
+          "example": "PORT",
+          "id": "projet"
+        }
+      ],
+      "refresh": {
+        "every": 900,
+        "function": "lister-depots"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Pull requests ouvertes d’un dépôt Bitbucket.",
+      "id": "pull-requests",
+      "maxAge": 300,
+      "params": [
+        {
+          "description": "Clé du projet Bitbucket",
+          "example": "PORT",
+          "id": "projet"
+        },
+        {
+          "description": "Nom court (slug) du dépôt Bitbucket",
+          "example": "portail-client",
+          "id": "depot"
+        }
+      ],
+      "refresh": {
+        "every": 300,
+        "function": "lister-pull-requests"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Une pull request Bitbucket avec description et commentaires.",
+      "id": "pull-request",
+      "maxAge": 120,
+      "params": [
+        {
+          "description": "Clé du projet Bitbucket",
+          "example": "PORT",
+          "id": "projet"
+        },
+        {
+          "description": "Nom court (slug) du dépôt Bitbucket",
+          "example": "portail-client",
+          "id": "depot"
+        },
+        {
+          "description": "Numéro de la pull request",
+          "example": 17,
+          "id": "id"
+        }
+      ],
+      "refresh": {
+        "every": 120,
+        "function": "lire-pull-request"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Branches d’un dépôt Bitbucket.",
+      "id": "branches",
+      "maxAge": 300,
+      "params": [
+        {
+          "description": "Clé du projet Bitbucket",
+          "example": "PORT",
+          "id": "projet"
+        },
+        {
+          "description": "Nom court (slug) du dépôt Bitbucket",
+          "example": "portail-client",
+          "id": "depot"
+        }
+      ],
+      "refresh": {
+        "every": 300,
+        "function": "lister-branches"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Contenu d’un dossier d’un dépôt Bitbucket.",
+      "id": "fichiers",
+      "maxAge": 600,
+      "params": [
+        {
+          "description": "Clé du projet Bitbucket",
+          "example": "PORT",
+          "id": "projet"
+        },
+        {
+          "description": "Nom court (slug) du dépôt Bitbucket",
+          "example": "portail-client",
+          "id": "depot"
+        },
+        {
+          "description": "Branche ou commit ; vide pour la branche par défaut",
+          "example": "main",
+          "id": "ref"
+        },
+        {
+          "description": "Chemin du dossier ; vide pour la racine",
+          "example": "src",
+          "id": "chemin"
+        }
+      ],
+      "refresh": {
+        "every": 600,
+        "function": "lister-fichiers"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Un fichier d’un dépôt Bitbucket.",
+      "id": "fichier",
+      "maxAge": 600,
+      "params": [
+        {
+          "description": "Clé du projet Bitbucket",
+          "example": "PORT",
+          "id": "projet"
+        },
+        {
+          "description": "Nom court (slug) du dépôt Bitbucket",
+          "example": "portail-client",
+          "id": "depot"
+        },
+        {
+          "description": "Branche ou commit ; vide pour la branche par défaut",
+          "example": "main",
+          "id": "ref"
+        },
+        {
+          "description": "Chemin du fichier",
+          "example": "README.md",
+          "id": "chemin"
+        }
+      ],
+      "refresh": {
+        "every": 600,
+        "function": "lire-fichier"
+      },
+      "schema": {
+        "type": "object"
+      }
+    },
+    {
+      "description": "Derniers commits d’une branche Bitbucket.",
+      "id": "commits",
+      "maxAge": 300,
+      "params": [
+        {
+          "description": "Clé du projet Bitbucket",
+          "example": "PORT",
+          "id": "projet"
+        },
+        {
+          "description": "Nom court (slug) du dépôt Bitbucket",
+          "example": "portail-client",
+          "id": "depot"
+        },
+        {
+          "description": "Branche ou commit ; vide pour la branche par défaut",
+          "example": "main",
+          "id": "ref"
+        }
+      ],
+      "refresh": {
+        "every": 300,
+        "function": "lister-commits"
+      },
+      "schema": {
+        "type": "object"
+      }
+    }
+  ],
+  "version": "0.1.0"
+}
