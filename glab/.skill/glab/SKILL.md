@@ -367,19 +367,19 @@ longer works, a wrong flag, or incorrect API behavior:
 
 ## Dans Alfred : la vue Aperçu
 
-Quand l’utilisateur veut voir un élément GitLab que vous avez trouvé, montrez-le à droite de la conversation. Chaque élément y prend un onglet, lu en direct par les fonctions du module GitLab.
+Quand l’utilisateur veut voir un élément GitLab que vous avez trouvé, montrez-le à droite de la conversation, lu en direct par les fonctions du module GitLab. Un élément = un onglet, à côté de « Détails » : lance la commande une fois par élément, avec sa clé (`--key`) et son nom (`--title`, le texte de l’onglet). La même clé met l’onglet à jour. Ne regroupe jamais plusieurs éléments dans un seul `data`.
 
 ```bash
-alfred view open glab/apercu --data '<data>'
+alfred view open glab/apercu --key merge-request:equipe/portail-client:55 --title "!55" --data '{"type":"merge-request","projet":"equipe/portail-client","iid":55}'
 ```
 
-`<data>` est un seul élément, ou `{"type":"liste","elements":[…]}` pour en montrer plusieurs (un onglet chacun). `projet` est le chemin complet du projet (`groupe/projet`).
+`projet` est le chemin complet du projet (`groupe/projet`).
 
-| Élément | `data` |
-|---|---|
-| Ticket | `{"type":"ticket-gitlab","projet":"equipe/portail-client","iid":42}` |
-| Merge request | `{"type":"merge-request","projet":"equipe/portail-client","iid":55}` |
-| Pipeline (jobs et journal) | `{"type":"pipeline-gitlab","projet":"equipe/portail-client","id":4567}` ; `"job":<id>` ouvre le journal de ce job |
-| Fichier du dépôt | `{"type":"fichier-gitlab","projet":"equipe/portail-client","ref":"main","chemin":"README.md"}` (`ref` facultatif : branche par défaut) |
+| Élément | `--key` | `--title` | `--data` |
+|---|---|---|---|
+| Ticket | `ticket-gitlab:<projet>:42` | `#42` | `{"type":"ticket-gitlab","projet":"equipe/portail-client","iid":42}` |
+| Merge request | `merge-request:<projet>:55` | `!55` | `{"type":"merge-request","projet":"equipe/portail-client","iid":55}` |
+| Pipeline (jobs et journal) | `pipeline-gitlab:<projet>:4567` | `Pipeline 4567` | `{"type":"pipeline-gitlab","projet":"equipe/portail-client","id":4567}` ; `"job":<id>` ouvre le journal de ce job |
+| Fichier du dépôt | `fichier-gitlab:<projet>:README.md` | le nom du fichier | `{"type":"fichier-gitlab","projet":"equipe/portail-client","ref":"main","chemin":"README.md"}` (`ref` facultatif : branche par défaut) |
 
-Un élément de plusieurs services (Jira, Jenkins, projet suivi) va plutôt dans `projets/apercu` (skill `projets`).
+Un élément d’un autre service s’ouvre avec la vue de son module : `atls/apercu` (Jira, Confluence, Bitbucket), `jk/apercu` (Jenkins).
