@@ -1,0 +1,143 @@
+{
+  "cli": {
+    "hurl": {
+      "account": {
+        "client": "api",
+        "env": {
+          "HURL_HEADER": "{headers}",
+          "HURL_INSECURE": "{insecure}",
+          "HURL_SECRET_authorization": "{credential}",
+          "HURL_SECRET_password": "{password}",
+          "HURL_SECRET_token": "{token}",
+          "HURL_SECRET_username": "{username}",
+          "HURL_VARIABLE_base_url": "{url}"
+        }
+      },
+      "command": "hurl",
+      "install": {
+        "linux": "brew install hurl",
+        "mac": "brew install hurl",
+        "windows": "choco install hurl"
+      },
+      "version": ">=6.0"
+    }
+  },
+  "clients": [
+    {
+      "client": {
+        "id": "api",
+        "label": "API",
+        "methods": [
+          {
+            "id": "libre",
+            "label": "Sans authentification",
+            "type": "none",
+            "urlExample": "https://api.exemple.fr"
+          },
+          {
+            "help": "Le jeton part dans l’en-tête « Authorization: Bearer … ».",
+            "id": "jeton",
+            "label": "Jeton",
+            "type": "bearer",
+            "urlExample": "https://api.exemple.fr"
+          },
+          {
+            "id": "identifiant",
+            "label": "Identifiant et mot de passe",
+            "type": "basic",
+            "urlExample": "https://api.exemple.fr"
+          },
+          {
+            "header": "X-API-Key",
+            "id": "cle",
+            "label": "Clé d’API (X-API-Key)",
+            "type": "apiKey",
+            "urlExample": "https://api.exemple.fr"
+          },
+          {
+            "authorizationUrl": "https://{sso}/realms/{realm}/protocol/openid-connect/auth",
+            "help": "Vous vous connectez dans le navigateur avec votre compte. L’application Keycloak doit permettre l’adresse de retour montrée ici. Le jeton se renouvelle seul.",
+            "id": "sso-navigateur",
+            "label": "SSO Keycloak (navigateur)",
+            "params": [
+              {
+                "example": "sso.exemple.fr",
+                "help": "Le nom du serveur Keycloak, sans https:// ni port.",
+                "id": "sso",
+                "label": "Serveur SSO"
+              },
+              {
+                "example": "equipe",
+                "help": "Le royaume (realm) où l’application est déclarée.",
+                "id": "realm",
+                "label": "Royaume"
+              }
+            ],
+            "scopes": [
+              "openid"
+            ],
+            "tokenUrl": "https://{sso}/realms/{realm}/protocol/openid-connect/token",
+            "type": "oauth2",
+            "urlExample": "https://api.exemple.fr"
+          },
+          {
+            "help": "L’identifiant et le secret d’une application Keycloak dont les comptes de service sont activés. Le jeton se renouvelle seul.",
+            "id": "sso-service",
+            "label": "SSO Keycloak (compte de service)",
+            "params": [
+              {
+                "example": "sso.exemple.fr",
+                "help": "Le nom du serveur Keycloak, sans https:// ni port.",
+                "id": "sso",
+                "label": "Serveur SSO"
+              },
+              {
+                "example": "equipe",
+                "help": "Le royaume (realm) où l’application est déclarée.",
+                "id": "realm",
+                "label": "Royaume"
+              }
+            ],
+            "scopes": [
+              "openid"
+            ],
+            "tokenUrl": "https://{sso}/realms/{realm}/protocol/openid-connect/token",
+            "type": "clientCredentials",
+            "urlExample": "https://api.exemple.fr"
+          }
+        ]
+      },
+      "help": "Un compte par API et par façon de se connecter : jeton, mot de passe, clé ou SSO.",
+      "id": "api",
+      "label": "API",
+      "optional": true
+    }
+  ],
+  "description": "Tests d’API en fichiers .hurl",
+  "id": "hurl",
+  "name": "Hurl",
+  "pages": [
+    {
+      "description": "Les dossiers de tests .hurl et les requêtes enregistrées : les lancer avec un compte, lire les vérifications en échec et l’historique.",
+      "icon": "flask-conical",
+      "id": "tests",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Tests"
+    }
+  ],
+  "sections": [
+    {
+      "color": "pink",
+      "icon": "flask-conical",
+      "id": "principal",
+      "label": "Hurl"
+    }
+  ],
+  "setup": {
+    "welcome": "Lancez vos tests d’API écrits en fichiers .hurl, depuis n’importe quel dossier, avec le compte de votre choix. Il faut l’outil hurl. Ajoutez un compte par API et par façon de vous connecter."
+  },
+  "version": "0.1.0"
+}
