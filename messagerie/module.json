@@ -1,0 +1,1367 @@
+{
+  "ai": [
+    {
+      "capability": "transcription",
+      "help": "Écrit ce qui se dit pendant la réunion.",
+      "label": "Transcription",
+      "required": true
+    },
+    {
+      "capability": "diarization",
+      "help": "Dit qui parle, et compte les personnes détectées.",
+      "label": "Séparation des voix",
+      "required": true
+    },
+    {
+      "capability": "llm",
+      "help": "Rédige comptes rendus, tâches et mails de suivi à partir de la transcription.",
+      "label": "Analyses",
+      "required": false
+    },
+    {
+      "capability": "decisions",
+      "help": "Donne une priorité à chaque mail, sur cet ordinateur.",
+      "label": "Tri des mails",
+      "required": false
+    }
+  ],
+  "description": "Boîte de réception, calendrier et enregistrements de réunions (transcription en direct, voix détectées, analyses par l’IA). Données d’exemple tant que les fonctions de lecture ne sont pas branchées sur un service : voir BRANCHER.md.",
+  "functions": [
+    {
+      "description": "Les dossiers de la messagerie (boîte de réception, suivis, envoyés, archives, corbeille), avec le nombre de mails et de non-lus de chacun.",
+      "effect": "read",
+      "id": "lister-dossiers",
+      "input": {
+        "properties": {},
+        "type": "object"
+      },
+      "output": {
+        "items": {
+          "properties": {
+            "icone": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "nom": {
+              "type": "string"
+            },
+            "nonLus": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "nom",
+            "icone",
+            "nonLus",
+            "total"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "state": "dossiers",
+      "tests": [
+        {
+          "expect": {
+            "nonEmpty": [
+              "0.id"
+            ],
+            "schema": true
+          },
+          "input": {},
+          "name": "Rend les cinq dossiers"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Les mails d’un dossier (reception, suivis, envoyes, archives, corbeille), du plus récent au plus ancien : expéditeur, destinataires, objet, aperçu, date, lu, suivi, pièce jointe et priorité donnée par le tri.",
+      "effect": "read",
+      "id": "lister-mails",
+      "input": {
+        "properties": {
+          "dossier": {
+            "description": "Dossier : reception (par défaut), suivis, envoyes, archives ou corbeille.",
+            "type": "string"
+          },
+          "max": {
+            "description": "Nombre de mails au plus (200 par défaut).",
+            "maximum": 500,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "output": {
+        "items": {
+          "properties": {
+            "a": {
+              "type": "string"
+            },
+            "apercu": {
+              "type": "string"
+            },
+            "cc": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "de": {
+              "type": "string"
+            },
+            "dossier": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "lu": {
+              "type": "boolean"
+            },
+            "objet": {
+              "type": "string"
+            },
+            "pieceJointe": {
+              "type": "boolean"
+            },
+            "priorite": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "suivi": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "dossier",
+            "de",
+            "a",
+            "cc",
+            "objet",
+            "apercu",
+            "date",
+            "lu",
+            "suivi",
+            "pieceJointe",
+            "priorite"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "state": "mails",
+      "tests": [
+        {
+          "expect": {
+            "schema": true
+          },
+          "input": {
+            "dossier": "reception"
+          },
+          "name": "Boîte de réception"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Un mail lu en entier, avec son corps HTML ; « mail » vaut null s’il n’existe plus. Ne le marque pas comme lu.",
+      "effect": "read",
+      "id": "lire-mail",
+      "input": {
+        "properties": {
+          "id": {
+            "description": "Identifiant du mail (état mails).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "mail": {
+            "properties": {
+              "a": {
+                "type": "string"
+              },
+              "apercu": {
+                "type": "string"
+              },
+              "cc": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "de": {
+                "type": "string"
+              },
+              "dossier": {
+                "type": "string"
+              },
+              "html": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "lu": {
+                "type": "boolean"
+              },
+              "objet": {
+                "type": "string"
+              },
+              "pieceJointe": {
+                "type": "boolean"
+              },
+              "priorite": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "suivi": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "dossier",
+              "de",
+              "a",
+              "cc",
+              "objet",
+              "apercu",
+              "date",
+              "lu",
+              "suivi",
+              "pieceJointe",
+              "priorite",
+              "html"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "mail"
+        ],
+        "type": "object"
+      },
+      "state": "mail",
+      "tests": [
+        {
+          "expect": {
+            "schema": true
+          },
+          "input": {
+            "id": "m01"
+          },
+          "name": "Mail du budget"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Range ou marque des mails : archiver, supprimer (vers la corbeille ; définitif depuis la corbeille), restaurer, lu, non-lu, suivre, ne-plus-suivre, priorite.",
+      "effect": "write",
+      "id": "modifier-mails",
+      "input": {
+        "properties": {
+          "action": {
+            "enum": [
+              "archiver",
+              "supprimer",
+              "restaurer",
+              "lu",
+              "non-lu",
+              "suivre",
+              "ne-plus-suivre",
+              "priorite"
+            ],
+            "type": "string"
+          },
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "priorite": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ids",
+          "action"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "modifies": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "modifies"
+        ],
+        "type": "object"
+      },
+      "tool": true,
+      "touches": [
+        "mails",
+        "dossiers",
+        "mail"
+      ]
+    },
+    {
+      "description": "Envoie un mail (nouveau, réponse ou transfert). Données d’exemple : il est rangé dans Envoyés, rien ne part.",
+      "effect": "write",
+      "id": "envoyer-mail",
+      "input": {
+        "properties": {
+          "a": {
+            "type": "string"
+          },
+          "cc": {
+            "type": "string"
+          },
+          "corps": {
+            "type": "string"
+          },
+          "objet": {
+            "type": "string"
+          },
+          "reponseA": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "a",
+          "objet",
+          "corps"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "tool": true,
+      "touches": [
+        "mails",
+        "dossiers"
+      ]
+    },
+    {
+      "description": "Trie la boîte de réception : les règles de tri d’abord (priorité, archivage, suivi), puis l’IA (décision locale) pour la priorité des autres mails. « tous » retrie les mails déjà triés.",
+      "effect": "write",
+      "id": "trier-mails",
+      "input": {
+        "properties": {
+          "tous": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "parIa": {
+            "type": "integer"
+          },
+          "parRegle": {
+            "type": "integer"
+          },
+          "simples": {
+            "type": "integer"
+          },
+          "tries": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tries",
+          "parRegle",
+          "parIa",
+          "simples"
+        ],
+        "type": "object"
+      },
+      "tool": true,
+      "touches": [
+        "mails",
+        "dossiers"
+      ]
+    },
+    {
+      "description": "Les réunions d’aujourd’hui et des jours suivants (jours, 2 par défaut), avec lieu, visio, organisateur, participants (obligatoire ou facultatif) et leurs réponses.",
+      "effect": "read",
+      "id": "lister-evenements",
+      "input": {
+        "properties": {
+          "jours": {
+            "description": "Nombre de jours à partir d’aujourd’hui (2 par défaut : aujourd’hui et demain).",
+            "maximum": 31,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "evenements": {
+            "items": {
+              "properties": {
+                "debut": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "fin": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "lieu": {
+                  "type": "string"
+                },
+                "organisateur": {
+                  "type": "string"
+                },
+                "participants": {
+                  "items": {
+                    "properties": {
+                      "email": {
+                        "type": "string"
+                      },
+                      "nom": {
+                        "type": "string"
+                      },
+                      "reponse": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "nom",
+                      "email",
+                      "role",
+                      "reponse"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "relanceLe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "titre": {
+                  "type": "string"
+                },
+                "visio": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "titre",
+                "debut",
+                "fin",
+                "lieu",
+                "visio",
+                "description",
+                "organisateur",
+                "participants",
+                "relanceLe"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "moi": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "moi",
+          "evenements"
+        ],
+        "type": "object"
+      },
+      "state": "evenements",
+      "tests": [
+        {
+          "expect": {
+            "nonEmpty": [
+              "evenements"
+            ],
+            "schema": true
+          },
+          "input": {
+            "jours": 2
+          },
+          "name": "Aujourd’hui et demain"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Les personnes à inviter à une réunion : nom et adresse.",
+      "effect": "read",
+      "id": "lister-contacts",
+      "input": {
+        "properties": {},
+        "type": "object"
+      },
+      "output": {
+        "items": {
+          "properties": {
+            "email": {
+              "type": "string"
+            },
+            "nom": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "nom",
+            "email"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      },
+      "state": "contacts",
+      "tests": [
+        {
+          "expect": {
+            "nonEmpty": [
+              "0.email"
+            ],
+            "schema": true
+          },
+          "input": {},
+          "name": "Contacts"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Les 10 prochains créneaux où l’utilisateur et tous les participants obligatoires sont libres (jours ouvrés, 9 h – 12 h et 14 h – 18 h), à partir d’une date ; chaque créneau dit quels facultatifs sont pris.",
+      "effect": "read",
+      "id": "chercher-creneaux",
+      "input": {
+        "properties": {
+          "debut": {
+            "description": "Premier jour cherché, AAAA-MM-JJ (aujourd’hui par défaut).",
+            "type": "string"
+          },
+          "duree": {
+            "description": "Durée en minutes (30 par défaut).",
+            "maximum": 240,
+            "minimum": 15,
+            "type": "integer"
+          },
+          "facultatifs": {
+            "description": "Adresses des participants facultatifs, séparées par des virgules.",
+            "type": "string"
+          },
+          "obligatoires": {
+            "description": "Adresses des participants obligatoires, séparées par des virgules.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "creneaux": {
+            "items": {
+              "properties": {
+                "debut": {
+                  "type": "string"
+                },
+                "facultatifsAbsents": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "fin": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "debut",
+                "fin",
+                "facultatifsAbsents"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "creneaux"
+        ],
+        "type": "object"
+      },
+      "state": "creneaux",
+      "tests": [
+        {
+          "expect": {
+            "nonEmpty": [
+              "creneaux"
+            ],
+            "schema": true
+          },
+          "input": {
+            "duree": 30,
+            "obligatoires": "camille.martin@exemple.fr"
+          },
+          "name": "Créneaux avec Camille"
+        }
+      ],
+      "tool": true
+    },
+    {
+      "description": "Répond à une invitation à une réunion : accepted, tentative ou declined.",
+      "effect": "write",
+      "id": "repondre-invitation",
+      "input": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reponse": {
+            "enum": [
+              "accepted",
+              "tentative",
+              "declined"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reponse"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "reponse": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "reponse"
+        ],
+        "type": "object"
+      },
+      "tool": true,
+      "touches": [
+        "evenements"
+      ]
+    },
+    {
+      "description": "Supprime une réunion que l’utilisateur organise.",
+      "effect": "write",
+      "id": "supprimer-reunion",
+      "input": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "tool": true,
+      "touches": [
+        "evenements",
+        "creneaux"
+      ]
+    },
+    {
+      "description": "Crée une réunion organisée par l’utilisateur et invite les participants obligatoires et facultatifs (adresses séparées par des virgules).",
+      "effect": "write",
+      "id": "creer-reunion",
+      "input": {
+        "properties": {
+          "debut": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "facultatifs": {
+            "type": "string"
+          },
+          "fin": {
+            "type": "string"
+          },
+          "lieu": {
+            "type": "string"
+          },
+          "obligatoires": {
+            "type": "string"
+          },
+          "titre": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "titre",
+          "debut",
+          "fin"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "tool": true,
+      "touches": [
+        "evenements",
+        "creneaux"
+      ]
+    },
+    {
+      "description": "Écrit aux invités qui n’ont pas répondu à une réunion que l’utilisateur organise, pour savoir s’ils viendront.",
+      "effect": "write",
+      "id": "relancer-participants",
+      "input": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "relances": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "relances"
+        ],
+        "type": "object"
+      },
+      "tool": true,
+      "touches": [
+        "evenements",
+        "mails",
+        "dossiers"
+      ]
+    },
+    {
+      "description": "Arrête l’enregistrement de réunion en cours.",
+      "effect": "write",
+      "id": "arreter-enregistrement",
+      "input": {
+        "properties": {},
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "arrete": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "arrete"
+        ],
+        "type": "object"
+      },
+      "tool": true,
+      "touches": []
+    },
+    {
+      "description": "Propose d’arrêter l’enregistrement en cours quand sa réunion est finie (ou après deux heures sans réunion prévue), par une notification.",
+      "effect": "write",
+      "id": "surveiller-fin-reunion",
+      "input": {
+        "properties": {},
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "notifie": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "notifie"
+        ],
+        "type": "object"
+      },
+      "tool": false,
+      "touches": []
+    },
+    {
+      "description": "Supprime les enregistrements plus vieux que la durée de conservation réglée (30 jours par défaut), avec leurs analyses.",
+      "effect": "write",
+      "id": "purger-enregistrements",
+      "input": {
+        "properties": {},
+        "type": "object"
+      },
+      "output": {
+        "properties": {
+          "supprimes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "supprimes"
+        ],
+        "type": "object"
+      },
+      "tool": false,
+      "touches": []
+    }
+  ],
+  "id": "messagerie",
+  "name": "Messagerie",
+  "pages": [
+    {
+      "description": "Les mails d’un dossier dans un tableau, triés par l’IA ; Archiver et Supprimer sur chaque ligne ; un clic ouvre le mail à droite.",
+      "icon": "inbox",
+      "id": "boite",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Boîte de réception"
+    },
+    {
+      "description": "Les réunions d’aujourd’hui et de demain dans un tableau : répondre, lancer, enregistrer ou arrêter depuis la ligne ; et les créneaux libres pour une nouvelle réunion.",
+      "icon": "calendar-days",
+      "id": "calendrier",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Calendrier"
+    },
+    {
+      "description": "Un enregistrement par réunion, dans un tableau : réécoute, transcription, analyses et personnes reconnues.",
+      "icon": "audio-lines",
+      "id": "enregistrements",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Enregistrements"
+    },
+    {
+      "description": "Tri par l’IA, règles de tri, conservation des enregistrements et rappel de fin de réunion.",
+      "icon": "mail",
+      "id": "reglages",
+      "placement": {
+        "kind": "settings"
+      },
+      "title": "Messagerie"
+    }
+  ],
+  "schedules": [
+    {
+      "description": "Propose d’arrêter l’enregistrement quand la réunion est finie.",
+      "everyMinutes": 1,
+      "function": "surveiller-fin-reunion",
+      "id": "fin-de-reunion"
+    },
+    {
+      "description": "Supprime les enregistrements plus vieux que la durée de conservation.",
+      "everyMinutes": 360,
+      "function": "purger-enregistrements",
+      "id": "conservation"
+    }
+  ],
+  "sections": [
+    {
+      "color": "blue",
+      "icon": "mail",
+      "id": "principal",
+      "label": "Messagerie"
+    }
+  ],
+  "setup": {
+    "welcome": "Vos mails, vos réunions du jour et de demain, et l’enregistrement de vos réunions avec leur transcription et leur analyse."
+  },
+  "states": [
+    {
+      "description": "Les dossiers de la messagerie et leurs nombres de mails et de non-lus.",
+      "id": "dossiers",
+      "maxAge": 120,
+      "refresh": {
+        "every": 120,
+        "function": "lister-dossiers"
+      },
+      "schema": {
+        "items": {
+          "properties": {
+            "icone": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "nom": {
+              "type": "string"
+            },
+            "nonLus": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "nom",
+            "icone",
+            "nonLus",
+            "total"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    {
+      "description": "Les mails d’un dossier, du plus récent au plus ancien.",
+      "id": "mails",
+      "maxAge": 120,
+      "params": [
+        {
+          "description": "Dossier : reception, suivis, envoyes, archives ou corbeille.",
+          "example": "reception",
+          "id": "dossier"
+        }
+      ],
+      "refresh": {
+        "every": 120,
+        "function": "lister-mails"
+      },
+      "schema": {
+        "items": {
+          "properties": {
+            "a": {
+              "type": "string"
+            },
+            "apercu": {
+              "type": "string"
+            },
+            "cc": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            },
+            "de": {
+              "type": "string"
+            },
+            "dossier": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "lu": {
+              "type": "boolean"
+            },
+            "objet": {
+              "type": "string"
+            },
+            "pieceJointe": {
+              "type": "boolean"
+            },
+            "priorite": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "suivi": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "dossier",
+            "de",
+            "a",
+            "cc",
+            "objet",
+            "apercu",
+            "date",
+            "lu",
+            "suivi",
+            "pieceJointe",
+            "priorite"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    {
+      "description": "Un mail lu en entier, par son identifiant ; « mail » vaut null s’il n’existe plus.",
+      "id": "mail",
+      "maxAge": 600,
+      "params": [
+        {
+          "description": "Identifiant du mail (champ id d’un mail de l’état mails).",
+          "example": "m01",
+          "id": "id"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "mail": {
+            "properties": {
+              "a": {
+                "type": "string"
+              },
+              "apercu": {
+                "type": "string"
+              },
+              "cc": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string"
+              },
+              "de": {
+                "type": "string"
+              },
+              "dossier": {
+                "type": "string"
+              },
+              "html": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "lu": {
+                "type": "boolean"
+              },
+              "objet": {
+                "type": "string"
+              },
+              "pieceJointe": {
+                "type": "boolean"
+              },
+              "priorite": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "suivi": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "dossier",
+              "de",
+              "a",
+              "cc",
+              "objet",
+              "apercu",
+              "date",
+              "lu",
+              "suivi",
+              "pieceJointe",
+              "priorite",
+              "html"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "mail"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "description": "Les réunions d’aujourd’hui et des jours suivants, avec leurs participants et leurs réponses.",
+      "id": "evenements",
+      "maxAge": 300,
+      "params": [
+        {
+          "description": "Nombre de jours à partir d’aujourd’hui.",
+          "example": 2,
+          "id": "jours"
+        }
+      ],
+      "refresh": {
+        "every": 300,
+        "function": "lister-evenements"
+      },
+      "schema": {
+        "properties": {
+          "evenements": {
+            "items": {
+              "properties": {
+                "debut": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "fin": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "lieu": {
+                  "type": "string"
+                },
+                "organisateur": {
+                  "type": "string"
+                },
+                "participants": {
+                  "items": {
+                    "properties": {
+                      "email": {
+                        "type": "string"
+                      },
+                      "nom": {
+                        "type": "string"
+                      },
+                      "reponse": {
+                        "type": "string"
+                      },
+                      "role": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "nom",
+                      "email",
+                      "role",
+                      "reponse"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "relanceLe": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "titre": {
+                  "type": "string"
+                },
+                "visio": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "titre",
+                "debut",
+                "fin",
+                "lieu",
+                "visio",
+                "description",
+                "organisateur",
+                "participants",
+                "relanceLe"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "moi": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "moi",
+          "evenements"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "description": "Les personnes à inviter : nom et adresse.",
+      "id": "contacts",
+      "maxAge": 3600,
+      "schema": {
+        "items": {
+          "properties": {
+            "email": {
+              "type": "string"
+            },
+            "nom": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "nom",
+            "email"
+          ],
+          "type": "object"
+        },
+        "type": "array"
+      }
+    },
+    {
+      "description": "Les 10 prochains créneaux libres pour une réunion, selon ses participants, sa durée et le premier jour cherché.",
+      "id": "creneaux",
+      "maxAge": 120,
+      "params": [
+        {
+          "description": "Adresses des participants obligatoires, séparées par des virgules.",
+          "example": "camille.martin@exemple.fr",
+          "id": "obligatoires"
+        },
+        {
+          "description": "Adresses des participants facultatifs, séparées par des virgules.",
+          "example": "lea.moreau@exemple.fr",
+          "id": "facultatifs"
+        },
+        {
+          "description": "Durée de la réunion en minutes.",
+          "example": 30,
+          "id": "duree"
+        },
+        {
+          "description": "Premier jour cherché, AAAA-MM-JJ.",
+          "example": "2026-12-21",
+          "id": "debut"
+        }
+      ],
+      "schema": {
+        "properties": {
+          "creneaux": {
+            "items": {
+              "properties": {
+                "debut": {
+                  "type": "string"
+                },
+                "facultatifsAbsents": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "fin": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "debut",
+                "fin",
+                "facultatifsAbsents"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "creneaux"
+        ],
+        "type": "object"
+      }
+    }
+  ],
+  "version": "0.1.0"
+}
