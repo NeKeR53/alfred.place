@@ -1,0 +1,156 @@
+{
+  "cli": {
+    "mqttx": {
+      "account": {
+        "client": "broker",
+        "file": {
+          "arg": "--load-options",
+          "content": {
+            "conn": {
+              "hostname": "{host}",
+              "mqttVersion": "{version|number}",
+              "password": "{password}",
+              "port": "{port|number}",
+              "protocol": "{scheme}",
+              "username": "{username}"
+            },
+            "pub": {
+              "hostname": "{host}",
+              "mqttVersion": "{version|number}",
+              "password": "{password}",
+              "port": "{port|number}",
+              "protocol": "{scheme}",
+              "username": "{username}"
+            },
+            "sub": {
+              "hostname": "{host}",
+              "mqttVersion": "{version|number}",
+              "password": "{password}",
+              "port": "{port|number}",
+              "protocol": "{scheme}",
+              "username": "{username}"
+            }
+          },
+          "name": "mqttx-options.json"
+        }
+      },
+      "allow": [
+        "pub",
+        "sub",
+        "conn"
+      ],
+      "install": {
+        "linux": "npm install --global mqttx-cli",
+        "mac": "brew tap emqx/mqttx && brew install emqx/mqttx/mqttx-cli",
+        "windows": "npm install --global mqttx-cli"
+      },
+      "version": ">=1.11"
+    }
+  },
+  "clients": [
+    {
+      "client": {
+        "methods": [
+          {
+            "help": "L’identifiant et le mot de passe que le broker attend. Adresse en mqtts:// ou wss:// pour une connexion chiffrée.",
+            "id": "identifiant",
+            "label": "Identifiant et mot de passe",
+            "params": [
+              {
+                "default": "5",
+                "example": "5",
+                "help": "5 pour MQTT 5.0, 4 pour MQTT 3.1.1, 3 pour MQTT 3.1.",
+                "id": "version",
+                "label": "Version MQTT"
+              }
+            ],
+            "type": "basic",
+            "urlExample": "mqtt://broker.exemple.fr:1883"
+          },
+          {
+            "help": "Un broker ouvert, sans identifiant (souvent un broker de test ou du réseau local).",
+            "id": "anonyme",
+            "label": "Sans identifiant",
+            "params": [
+              {
+                "default": "5",
+                "example": "5",
+                "help": "5 pour MQTT 5.0, 4 pour MQTT 3.1.1, 3 pour MQTT 3.1.",
+                "id": "version",
+                "label": "Version MQTT"
+              }
+            ],
+            "type": "none",
+            "urlExample": "mqtt://broker.local:1883"
+          }
+        ],
+        "schemes": [
+          "mqtt",
+          "mqtts",
+          "ws",
+          "wss"
+        ]
+      },
+      "help": "L’adresse du broker, et son identifiant et son mot de passe s’il en demande. Ajoutez un compte par broker.",
+      "id": "broker",
+      "label": "Broker MQTT"
+    }
+  ],
+  "description": "Brokers MQTT : messages sauvegardés à envoyer sur un topic, avec le QoS choisi, et écoute d’un topic.",
+  "id": "mqtt",
+  "name": "MQTT",
+  "pages": [
+    {
+      "description": "Messages sauvegardés (topic, contenu, QoS) à envoyer sur un broker.",
+      "icon": "send",
+      "id": "messages",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Messages",
+      "uses": {
+        "clients": [
+          "broker"
+        ]
+      }
+    },
+    {
+      "id": "message",
+      "placement": {
+        "kind": "panel",
+        "page": "mqtt/messages",
+        "role": "detail"
+      },
+      "title": "Message"
+    },
+    {
+      "description": "Messages reçus en écoutant un topic sur un broker.",
+      "icon": "radio",
+      "id": "ecoute",
+      "placement": {
+        "kind": "tab",
+        "section": "principal"
+      },
+      "title": "Écoute",
+      "uses": {
+        "clients": [
+          "broker"
+        ]
+      }
+    }
+  ],
+  "sections": [
+    {
+      "color": "teal",
+      "icon": "radio-tower",
+      "id": "principal",
+      "label": "MQTT"
+    }
+  ],
+  "setup": {
+    "welcome": "Envoie des messages enregistrés sur un topic, vers le broker de votre choix, et écoute ce qui passe sur un topic. Il vous faut l’adresse de vos brokers (mqtt://, mqtts://, ws:// ou wss://) et, s’ils en demandent, leur identifiant et leur mot de passe. L’outil MQTTX CLI doit être installé sur ce poste."
+  },
+  "skill": "mqttx-cli",
+  "version": "0.1.0"
+}
