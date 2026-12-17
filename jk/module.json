@@ -674,7 +674,7 @@
       "title": "CI"
     },
     {
-      "description": "Montre dans la conversation les exécutions Jenkins que l’agent trouve, avec leur journal",
+      "description": "Une exécution Jenkins (état, étapes, tests, journal), lue en direct par les fonctions du module. À ouvrir quand l’utilisateur veut voir une exécution trouvée : un `alfred view open` par exécution, jamais plusieurs dans un `data` ; la même clé met l’onglet à jour. `job` est le chemin complet (`dossier/job`) : `--key portail/deploiement#128 --title \"deploiement #128\" --data '{\"type\":\"execution-jenkins\",\"job\":\"portail/deploiement\",\"numero\":128}'`. GitLab s’ouvre dans `glab/apercu`, Jira, Confluence et Bitbucket dans `atls/apercu`.",
       "icon": "eye",
       "id": "apercu",
       "placement": {
@@ -775,5 +775,5 @@
       }
     }
   ],
-  "version": "0.1.1"
+  "version": "0.1.2"
 }
