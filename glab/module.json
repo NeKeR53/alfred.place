@@ -1151,7 +1151,7 @@
       "title": "CI"
     },
     {
-      "description": "Montre dans la conversation les tickets, merge requests, pipelines et fichiers GitLab que l’agent trouve",
+      "description": "Un ticket, une merge request, un pipeline ou un fichier GitLab, lu en direct par les fonctions du module. À ouvrir quand l’utilisateur veut voir un élément trouvé : un `alfred view open` par élément, jamais plusieurs dans un `data` ; la même clé met l’onglet à jour. `projet` est le chemin complet (`groupe/projet`). Ticket : `--key ticket-gitlab:<projet>:42 --title \"#42\" --data '{\"type\":\"ticket-gitlab\",\"projet\":\"equipe/portail-client\",\"iid\":42}'`. Merge request : `--key merge-request:<projet>:55 --title \"!55\" --data '{\"type\":\"merge-request\",\"projet\":\"equipe/portail-client\",\"iid\":55}'`. Pipeline : `--key pipeline-gitlab:<projet>:4567 --title \"Pipeline 4567\" --data '{\"type\":\"pipeline-gitlab\",\"projet\":\"equipe/portail-client\",\"id\":4567}'`, avec `\"job\":<id>` pour le journal d’un job. Fichier : `--key fichier-gitlab:<projet>:README.md --title \"README.md\" --data '{\"type\":\"fichier-gitlab\",\"projet\":\"equipe/portail-client\",\"ref\":\"main\",\"chemin\":\"README.md\"}'` (`ref` facultatif : branche par défaut). Jira, Confluence et Bitbucket s’ouvrent dans `atls/apercu`, Jenkins dans `jk/apercu`.",
       "icon": "eye",
       "id": "apercu",
       "placement": {
@@ -1458,5 +1458,5 @@
       }
     }
   ],
-  "version": "0.1.1"
+  "version": "0.1.2"
 }
