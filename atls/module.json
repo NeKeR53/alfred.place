@@ -1015,7 +1015,7 @@
       "title": "Dépôts"
     },
     {
-      "description": "Montre dans la conversation les tickets Jira, pages Confluence et pull requests que l’agent trouve",
+      "description": "Un ticket Jira, une page Confluence ou une pull request Bitbucket, lu en direct par les fonctions du module. À ouvrir quand l’utilisateur veut voir un élément trouvé : un `alfred view open` par élément, jamais plusieurs dans un `data` ; la même clé met l’onglet à jour. Ticket : `--key jira:PORTAIL-42 --title \"PORTAIL-42\" --data '{\"type\":\"ticket-jira\",\"cle\":\"PORTAIL-42\"}'`. Page : `--key page:123456 --title \"<titre de la page>\" --data '{\"type\":\"page-confluence\",\"id\":\"123456\",\"titre\":\"<titre de la page>\"}'`. Pull request : `--key pr:PORT/portail-client:17 --title \"PR 17\" --data '{\"type\":\"pull-request\",\"projet\":\"PORT\",\"depot\":\"portail-client\",\"id\":17}'`. GitLab s’ouvre dans `glab/apercu`, Jenkins dans `jk/apercu`.",
       "icon": "eye",
       "id": "apercu",
       "placement": {
@@ -1318,5 +1318,5 @@
       }
     }
   ],
-  "version": "0.1.1"
+  "version": "0.1.2"
 }
