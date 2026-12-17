@@ -152,5 +152,5 @@
     "welcome": "Envoie des messages enregistrés sur un topic, vers le broker de votre choix, et écoute ce qui passe sur un topic. Il vous faut l’adresse de vos brokers (mqtt://, mqtts://, ws:// ou wss://) et, s’ils en demandent, leur identifiant et leur mot de passe. L’outil MQTTX CLI doit être installé sur ce poste."
   },
   "skill": "mqttx-cli",
-  "version": "0.1.0"
+  "version": "0.1.1"
 }

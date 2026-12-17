@@ -1,3 +1,7 @@
+## 0.1.1 — 2026-12-17
+
+Le skill mqttx-cli n’est plus livré avec le module : c’est une dépendance, à installer à part (Plugins → Skills). Sans lui, le module ne sert pas.
+
 ## 0.1.0 — 2026-12-16
 
 - Premier module MQTT, par l’outil MQTTX CLI du poste : messages sauvegardés (topic, contenu, QoS, retain) à envoyer sur le broker de votre choix.
